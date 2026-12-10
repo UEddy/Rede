@@ -57,6 +57,7 @@ fun HomeScreen(
     onCheck: (CheckMode) -> Unit,
     onSignIn: () -> Unit = {},
     onGuard: () -> Unit = {},
+    onAlerts: () -> Unit = {},
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -93,6 +94,7 @@ fun HomeScreen(
             }
         }
         item { GuardCard(state.guard, onGuard, Modifier.padding(horizontal = 16.dp)) }
+        if (state.guard.on) item { WeeklyCard(state.week, Modifier.padding(horizontal = 16.dp)) }
         if (state.guard.remoteAccess.isNotEmpty()) {
             item { RemoteAccessCard(state.guard.remoteAccess, Modifier.padding(horizontal = 16.dp)) }
         }
@@ -113,6 +115,7 @@ fun HomeScreen(
                 }
             }
         }
+        item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 16.dp)) }
         item {
             Eyebrow("Something feel off? Check it", Modifier.padding(start = 28.dp, top = 10.dp, bottom = 2.dp))
         }

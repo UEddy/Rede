@@ -1,5 +1,6 @@
 import { type Context, Hono } from "hono";
 import { issueNonce, readSession, verifySiws, type SiwsInput } from "./auth.js";
+import { latestAlerts } from "./alerts.js";
 import { checkClaim, type Claim } from "./claims.js";
 import { ICON_PNG_BASE64 } from "./icon.js";
 import { CoinGecko, CoinGeckoError, type FetchLike } from "./coingecko.js";
@@ -231,6 +232,12 @@ export function createApp(deps: Deps) {
     const b = await body(c);
     return c.json(await prepareExecute(chain, await payer, c.req.param("multisig"), b.member, b.index));
   }));
+
+  /** Safety alerts: recent breaches, what to do, and the scam messages that follow them. */
+  app.get("/v1/alerts", (c) => {
+    c.header("cache-control", "public, max-age=900");
+    return c.json(latestAlerts());
+  });
 
   /** F5: is this trading site a real exchange? */
   app.get("/v1/platform", async (c) => {

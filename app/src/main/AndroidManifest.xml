@@ -30,6 +30,9 @@
         <package android:name="com.binance.dev" />
         <package android:name="com.okinc.okex.gp" />
         <package android:name="com.bybit.app" />
+        <!-- Apps named in breach alerts, to say "on your phone". -->
+        <package android:name="io.safepal.wallet" />
+        <package android:name="com.ledger.live" />
         <package android:name="com.anydesk.anydeskandroid" />
         <package android:name="com.teamviewer.quicksupport.market" />
         <package android:name="com.teamviewer.host.market" />

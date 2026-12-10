@@ -9,6 +9,8 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import app.reved.guard.GuardStore
+import app.reved.guard.ProtectionEvent
+import app.reved.guard.ProtectionLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,6 +39,7 @@ class ChatListener : NotificationListenerService() {
         val text = latestText(n.extras) ?: return
         PressureRules.check(text)?.let { match ->
             store.recordChat(app, match.quote, System.currentTimeMillis(), match.target, match.kinds.first().label)
+            ProtectionLog(this).add(ProtectionEvent.PushyMessage)
         }
         // Links and quoted profits are checked automatically, whether or not the message is pushy.
         if (store.enabled) scope.launch { ChatScanner.scan(this@ChatListener, app, text) }

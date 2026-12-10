@@ -12,6 +12,8 @@ import app.reved.R
 import app.reved.check.ProfitClaims
 import app.reved.guard.GuardService
 import app.reved.guard.GuardStore
+import app.reved.guard.ProtectionEvent
+import app.reved.guard.ProtectionLog
 import app.reved.net.ClaimsResult
 import app.reved.net.PlatformResult
 import app.reved.net.RevedApi
@@ -72,6 +74,7 @@ object ChatScanner {
         val prefs = context.getSharedPreferences("scan", Context.MODE_PRIVATE)
         val api = RevedApi { store.apiBase ?: BuildConfig.API_BASE }
         val cryptoTalk = PressureRules.isCrypto(text)
+        val log = ProtectionLog(context)
 
         fun allowed(): Boolean {
             val hour = now / 3_600_000L
@@ -86,7 +89,11 @@ object ChatScanner {
             prefs.edit { putLong("seen.$domain", now) }
             val r = runCatching { api.platform(domain) }.getOrNull() ?: continue
             store.recordScan(app, domain, r.headline, now)
-            linkAlert(r, cryptoTalk)?.let { alert(context, store, app, text, domain, it, now) }
+            log.add(ProtectionEvent.LinkChecked, now)
+            linkAlert(r, cryptoTalk)?.let {
+                log.add(ProtectionEvent.LinkCaught, now)
+                alert(context, store, app, text, domain, it, now)
+            }
         }
 
         val claims = ProfitClaims.parse(text)
@@ -94,7 +101,11 @@ object ChatScanner {
             val r = runCatching { api.claims(claims) }.getOrNull() ?: return
             val first = r.results.firstOrNull() ?: return
             store.recordScan(app, first.symbol ?: first.read.asset, first.headline, now)
-            claimsAlert(r)?.let { alert(context, store, app, text, text, it, now) }
+            log.add(ProtectionEvent.ClaimsChecked, now)
+            claimsAlert(r)?.let {
+                log.add(ProtectionEvent.ClaimsCaught, now)
+                alert(context, store, app, text, text, it, now)
+            }
         }
     }
 

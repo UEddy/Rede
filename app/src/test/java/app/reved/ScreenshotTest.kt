@@ -21,6 +21,11 @@ import androidx.compose.ui.unit.dp
 import app.reved.check.ProfitClaim
 import app.reved.net.ClaimCheck
 import app.reved.net.ClaimsResult
+import app.reved.guard.ProtectionEvent
+import app.reved.guard.WeekSummary
+import app.reved.net.AlertsFeed
+import app.reved.net.SafetyAlert
+import app.reved.ui.screens.AlertsScreen
 import app.reved.net.PlatformResult
 import app.reved.net.VaultState
 import app.reved.net.Withdrawal
@@ -99,6 +104,34 @@ class ScreenshotTest {
         value = 3_105.0,
         currency = "ngn",
         serverNow = vaultNow,
+    )
+    // Two of the API's alerts (server/src/alerts.ts), SafePal marked as installed.
+    private val alerts = AlertsFeed(
+        listOf(
+            SafetyAlert(
+                "safepal-2026-orders", "2026-11-28", "SafePal",
+                "SafePal customers' names and addresses leaked, and scammers are using them",
+                "A flaw in SafePal's order tracking exposed the names, addresses and contact details of people who bought SafePal devices. It was disclosed in August with 39,798 orders and widened in November by 37,542 older orders. SafePal says seed phrases and private keys were not exposed.",
+                listOf(
+                    "Your wallet itself is not affected. Don't move funds because a message tells you to.",
+                    "Treat any letter, email or call about your SafePal as fake, even if it has your real name and address.",
+                    "Never scan a QR code from a letter or type your recovery phrase anywhere. SafePal will never ask for it.",
+                ),
+                listOf("Printed letters with a QR code asking you to \"verify\" or \"upgrade\" your device"),
+                listOf("io.safepal.wallet"),
+                listOf("The Block" to "https://www.theblock.co", "CoinDesk" to "https://www.coindesk.com"),
+                onPhone = true,
+            ),
+            SafetyAlert(
+                "binance-2026-hot-wallet", "2026-10-29", "Binance", "Binance hot wallets hacked; withdrawals paused, then restored",
+                "Attackers sent billions of dollars out of Binance's hot wallets on 29 October.", listOf("There is nothing to claim and no fee to pay."),
+                listOf("\"Binance compensation\" links"), listOf("com.binance.dev"), listOf("Bloomberg" to "https://www.bloomberg.com"),
+            ),
+        ),
+        listOf("No real support team asks for your recovery phrase. Anyone who does is stealing."),
+    )
+    private val week = WeekSummary(
+        mapOf(ProtectionEvent.LinkChecked to 9, ProtectionEvent.LinkCaught to 1, ProtectionEvent.PushyMessage to 1, ProtectionEvent.ClaimsChecked to 2, ProtectionEvent.Warning to 1),
     )
     private val pad = PaddingValues(top = 40.dp, bottom = 120.dp)
 
@@ -239,5 +272,15 @@ class ScreenshotTest {
         val v = VaultUi(guarded = Load.Ready(vault), myKey = vault.trusted)
         VaultScreen(signedIn.copy(vault = v), pad, clock = { vaultNow })
         Nav(2)
+    }
+
+    @Test fun homeWeek() = shot("13_home_week_and_alerts") {
+        HomeScreen(signedIn.copy(week = week, alerts = Load.Ready(alerts)), pad, {}, {})
+        Nav(0)
+    }
+
+    @Test fun alertsScreen() = shot("14_breach_alerts") {
+        AlertsScreen(Load.Ready(alerts), pad) {}
+        Nav(0)
     }
 }

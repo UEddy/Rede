@@ -15,7 +15,10 @@ import app.reved.check.ProfitClaim
 import app.reved.check.ProfitClaims
 import app.reved.check.ScreenshotReader
 import app.reved.net.ApiException
+import app.reved.net.AlertsFeed
 import app.reved.net.ClaimsResult
+import app.reved.guard.WeekSummary
+import app.reved.safety.SafetyAlerts
 import app.reved.net.Prepared
 import app.reved.net.VaultState
 import app.reved.vault.DeviceKey
@@ -33,6 +36,8 @@ import app.reved.guard.GuardService
 import app.reved.guard.GuardSignals
 import app.reved.guard.GuardStore
 import app.reved.guard.Packages
+import app.reved.guard.ProtectionEvent
+import app.reved.guard.ProtectionLog
 import app.reved.wallet.PhantomLink
 import com.solanamobile.seekerconnect.DappIdentity
 import com.solanamobile.seekerconnect.SeekerConnect
@@ -80,6 +85,10 @@ data class AppState(
     val platform: Load<PlatformResult> = Load.Idle,
     val screenshot: Load<ScreenshotCheck> = Load.Idle,
     val vault: VaultUi = VaultUi(),
+    /** Breaches to know about, newest first, marked when they touch an app on this phone. */
+    val alerts: Load<AlertsFeed> = Load.Idle,
+    /** What Reved did in the last seven days. */
+    val week: WeekSummary = WeekSummary(emptyMap()),
     val apiBase: String = BuildConfig.API_BASE,
     val guard: GuardStatus = GuardStatus(),
     /** Something to check, handed over from the warning ("Check what they sent me"). */
@@ -141,6 +150,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val dialogs = SeekerConnectDialogState()
     private val prefs = application.getSharedPreferences("reved", Context.MODE_PRIVATE)
+    private val protection = ProtectionLog(application)
+    private val myKey by lazy { DeviceKey.mine(getApplication()) }
+    private val standIn by lazy { DeviceKey.demoTrusted(getApplication()) }
 
     private val seekerConnect = SeekerConnect(
         SeekerConnectConfig(
@@ -187,6 +199,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .launchIn(viewModelScope)
         viewModelScope.launch { runCatching { seekerConnect.restore() } }
         loadVault()
+        loadAlerts()
         // The guard and its warning screen run outside this screen, so they read these from GuardStore.
         state.map { Triple(if (it.signedIn) it.address else null, it.currency, it.apiBase) }
             .distinctUntilChanged()
@@ -220,7 +233,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             lastScan = guardStore.lastScan,
             scanCount = guardStore.scanCount,
         )
-        _state.update { it.copy(guard = status) }
+        _state.update { it.copy(guard = status, week = protection.week()) }
         // Keep the service in step with the switch (it may have been stopped by the system).
         if (status.on && status.ready) GuardService.start(app)
     }
@@ -455,6 +468,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (url.isBlank()) return@launch
         _state.update { it.copy(platform = Load.Loading) }
         val r = runCatching { api.platform(url.trim()) }
+        r.getOrNull()?.let {
+            protection.add(ProtectionEvent.LinkChecked)
+            if (it.verdict == "impersonation") protection.add(ProtectionEvent.LinkCaught)
+        }
         _state.update { s -> s.copy(platform = r.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "Check failed.") })) }
     }
 
@@ -487,6 +504,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         _state.update { it.copy(screenshot = Load.Loading) }
         val r = runCatching { api.claims(claims) }
+        r.getOrNull()?.let {
+            protection.add(ProtectionEvent.ClaimsChecked)
+            if (it.verdict == "fake_price" || it.verdict == "inflated_gain") protection.add(ProtectionEvent.ClaimsCaught)
+        }
         _state.update { s ->
             s.copy(screenshot = r.fold({ Load.Ready(ScreenshotCheck(claims, it, source)) }, { Load.Failed(it.message ?: "Check failed.") }))
         }
@@ -523,10 +544,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         refreshVault()
     }
 
+    fun loadAlerts() = viewModelScope.launch {
+        val r = runCatching { api.alerts() }
+        r.getOrNull()?.let { feed ->
+            val marked = withContext(Dispatchers.Default) { SafetyAlerts.markOnPhone(feed, getApplication<Application>().packageManager) }
+            _state.update { it.copy(alerts = Load.Ready(marked)) }
+        } ?: _state.update { if (it.alerts is Load.Ready) it else it.copy(alerts = Load.Failed("Couldn't load the latest alerts.")) }
+    }
+
     // F8: the Cool-off Vault.
 
-    private val myKey by lazy { DeviceKey.mine(getApplication()) }
-    private val standIn by lazy { DeviceKey.demoTrusted(getApplication()) }
 
     private fun updateVault(f: (VaultUi) -> VaultUi) = _state.update { it.copy(vault = f(it.vault)) }
 
@@ -575,6 +602,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val multisig = _state.value.vault.multisig ?: return@vaultAction null
         val key = if (asTrusted) standIn else myKey
         signAndSend(api.prepareCancel(multisig, key.address, index), key)
+        protection.add(ProtectionEvent.VaultCancel)
         "Cancelled. The SOL stays in the vault."
     }
 

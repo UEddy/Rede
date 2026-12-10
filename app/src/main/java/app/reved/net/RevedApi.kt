@@ -63,6 +63,9 @@ class RevedApi(private val baseUrl: () -> String) {
         post("/v1/vault/submit", JSONObject().put("tx", p.tx).put("signer", p.signer).put("signature", android.util.Base64.encodeToString(signature, android.util.Base64.NO_WRAP)))
             .getString("signature")
 
+    /** Recent breaches, what to do, and the scam messages that follow them. */
+    suspend fun alerts(): AlertsFeed = AlertsFeed.from(get("/v1/alerts"))
+
     suspend fun nonce(): String = get("/v1/auth/nonce").getString("nonce")
 
     suspend fun signIn(address: String, signedMessage: String, signature: String): Session {
@@ -286,6 +289,40 @@ data class VaultState(
                 value = value?.dbl("amount"),
                 currency = value?.str("currency"),
                 serverNow = j.optLong("now"),
+            )
+        }
+    }
+}
+
+data class SafetyAlert(
+    val id: String,
+    val date: String,
+    val who: String,
+    val title: String,
+    val what: String,
+    val steps: List<String>,
+    val expect: List<String>,
+    val packages: List<String>,
+    val sources: List<Pair<String, String>>,
+    /** One of the affected apps is installed on this phone. */
+    val onPhone: Boolean = false,
+)
+
+data class AlertsFeed(val alerts: List<SafetyAlert>, val basics: List<String>) {
+    companion object {
+        fun from(j: JSONObject): AlertsFeed {
+            val arr = j.optJSONArray("alerts") ?: JSONArray()
+            return AlertsFeed(
+                List(arr.length()) { i ->
+                    val a = arr.getJSONObject(i)
+                    val src = a.optJSONArray("sources") ?: JSONArray()
+                    SafetyAlert(
+                        a.getString("id"), a.getString("date"), a.getString("who"), a.getString("title"), a.getString("what"),
+                        a.optJSONArray("steps").strings(), a.optJSONArray("expect").strings(), a.optJSONArray("packages").strings(),
+                        List(src.length()) { k -> src.getJSONObject(k).let { it.getString("name") to it.getString("url") } },
+                    )
+                },
+                j.optJSONArray("basics").strings(),
             )
         }
     }

@@ -117,6 +117,7 @@ class WarningActivity : ComponentActivity() {
                     },
                     onCoolOff = {
                         store.coolOffUntil = System.currentTimeMillis() + GuardRules.COOL_OFF_MS
+                        ProtectionLog(this).add(ProtectionEvent.CoolOff)
                         goHome()
                     },
                     onContinue = {

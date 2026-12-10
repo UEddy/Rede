@@ -1,0 +1,176 @@
+package app.reved.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Campaign
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import app.reved.Load
+import app.reved.guard.WeekSummary
+import app.reved.net.AlertsFeed
+import app.reved.net.SafetyAlert
+import app.reved.net.Tone
+import app.reved.ui.components.Eyebrow
+import app.reved.ui.components.ReasonRow
+import app.reved.ui.components.RevedCard
+import app.reved.ui.components.ToneChip
+import app.reved.ui.components.WavyProgress
+import app.reved.ui.components.toneColors
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val MONTH = DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault())
+private fun month(date: String) = runCatching { LocalDate.parse(date).format(MONTH) }.getOrDefault(date)
+
+/** Home: what Reved did this week. */
+@Composable
+fun WeeklyCard(week: WeekSummary, modifier: Modifier = Modifier) {
+    RevedCard(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Insights, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(10.dp))
+            Eyebrow("Your week")
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(week.headline, style = MaterialTheme.typography.titleLarge)
+        week.lines.forEach { line ->
+            Text("· $line", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+/** Home: the newest breach, or the one that touches an app on this phone. */
+@Composable
+fun SafetyNewsCard(alerts: Load<AlertsFeed>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val feed = (alerts as? Load.Ready)?.value ?: return
+    val top = feed.alerts.firstOrNull { it.onPhone } ?: feed.alerts.firstOrNull() ?: return
+    val mine = feed.alerts.count { it.onPhone }
+    RevedCard(modifier, color = if (top.onPhone) toneColors(Tone.Caution).bg else MaterialTheme.colorScheme.surfaceContainerLowest, onClick = onOpen) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Campaign, null, tint = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.width(10.dp))
+            Eyebrow("Breach alerts")
+            Spacer(Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
+        }
+        Spacer(Modifier.height(8.dp))
+        if (top.onPhone) ToneChip(Tone.Caution, "On your phone")
+        Text(top.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 6.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(
+            when {
+                mine > 1 -> "$mine alerts touch apps on your phone. See what to do."
+                else -> "${month(top.date)} · What to do, and the scam messages that follow it."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+fun AlertsScreen(alerts: Load<AlertsFeed>, contentPadding: PaddingValues, onBack: () -> Unit) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item {
+            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                Text("Breach alerts", style = MaterialTheme.typography.headlineLarge)
+            }
+            Text(
+                "After every hack or leak, scammers send fake refunds and \"move your funds\" messages. Here's what really happened and what to do.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+            )
+        }
+        when (alerts) {
+            is Load.Ready -> {
+                val sorted = alerts.value.alerts.sortedByDescending { it.onPhone }
+                items(sorted, key = { it.id }) { AlertCard(it, Modifier.padding(horizontal = 16.dp)) }
+                item { BasicsCard(alerts.value.basics, Modifier.padding(horizontal = 16.dp)) }
+            }
+            is Load.Failed -> item { Text(alerts.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp)) }
+            else -> item { WavyProgress(Modifier.padding(24.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun AlertCard(a: SafetyAlert, modifier: Modifier = Modifier) {
+    val uri = LocalUriHandler.current
+    RevedCard(modifier, color = if (a.onPhone) toneColors(Tone.Caution).bg else MaterialTheme.colorScheme.surfaceContainerLowest) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Eyebrow("${a.who} · ${month(a.date)}")
+            Spacer(Modifier.weight(1f))
+            if (a.onPhone) ToneChip(Tone.Caution, "On your phone")
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(a.title, style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.height(6.dp))
+        Text(a.what, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.height(10.dp))
+        Text("What to do", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        a.steps.forEach { ReasonRow(Tone.Safe, it) }
+        if (a.expect.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Text("Scams to expect", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            a.expect.forEach { ReasonRow(Tone.Danger, it) }
+        }
+        Spacer(Modifier.height(4.dp))
+        FlowRow {
+            a.sources.forEach { (name, url) -> TextButton(onClick = { uri.openUri(url) }) { Text("Source: $name") } }
+        }
+    }
+}
+
+@Composable
+private fun BasicsCard(basics: List<String>, modifier: Modifier = Modifier) {
+    RevedCard(modifier, color = MaterialTheme.colorScheme.secondaryContainer) {
+        Eyebrow("After any breach", color = MaterialTheme.colorScheme.onSecondaryContainer)
+        Spacer(Modifier.height(6.dp))
+        basics.forEachIndexed { i, b ->
+            Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
+                Box(
+                    Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center,
+                ) { Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer) }
+                Spacer(Modifier.width(10.dp))
+                Text(b, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}

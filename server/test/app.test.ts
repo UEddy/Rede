@@ -142,3 +142,19 @@ describe("health", () => {
     expect(await res.json()).toMatchObject({ ok: true, version: { id: "abc", deployedAt: "2026-12-10T10:00:00Z" } });
   });
 });
+
+describe("safety alerts", () => {
+  it("lists breaches newest first, each with steps and sources", async () => {
+    const body = await (await app().app.request("/v1/alerts")).json();
+    expect(body.alerts.length).toBeGreaterThan(3);
+    expect(body.updated).toBe(body.alerts[0].date);
+    const dates = body.alerts.map((a: { date: string }) => a.date);
+    expect([...dates].sort().reverse()).toEqual(dates);
+    for (const a of body.alerts) {
+      expect(a.steps.length).toBeGreaterThan(0);
+      expect(a.sources.length).toBeGreaterThan(0);
+      for (const s of a.sources) expect(s.url).toMatch(/^https:\/\//);
+    }
+    expect(body.basics.length).toBeGreaterThan(3);
+  });
+});

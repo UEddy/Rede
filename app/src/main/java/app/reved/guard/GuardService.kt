@@ -17,6 +17,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.reved.MainActivity
 import app.reved.R
+import app.reved.safety.SafetyAlerts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -56,6 +57,14 @@ class GuardService : Service() {
                     runCatching { tick(foreground.poll()) }
                 }
                 delay(700)
+            }
+        }
+        // Breach alerts every six hours, and the weekly summary when it's due.
+        scope.launch {
+            while (isActive) {
+                runCatching { SafetyAlerts.checkForNew(this@GuardService) }
+                runCatching { SafetyAlerts.weeklyIfDue(this@GuardService) }
+                delay(6 * 3_600_000L)
             }
         }
     }
@@ -101,6 +110,7 @@ class GuardService : Service() {
         private const val WARNING_ID = 2
         const val CHANNEL_GUARD = "guard"
         const val CHANNEL_WARNING = "warnings"
+        const val CHANNEL_NEWS = "news"
 
         fun start(context: Context) {
             GuardStore(context).enabled = true
@@ -116,6 +126,7 @@ class GuardService : Service() {
             val nm = context.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(NotificationChannel(CHANNEL_GUARD, "Guard running", NotificationManager.IMPORTANCE_MIN))
             nm.createNotificationChannel(NotificationChannel(CHANNEL_WARNING, "Warnings", NotificationManager.IMPORTANCE_HIGH))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_NEWS, "Breach alerts and weekly summary", NotificationManager.IMPORTANCE_DEFAULT))
         }
 
         /**
@@ -123,6 +134,7 @@ class GuardService : Service() {
          * background; without it, a heads-up notification opens it instead.
          */
         fun showWarning(context: Context, wallet: String, preview: Boolean = false) {
+            if (!preview) ProtectionLog(context).add(ProtectionEvent.Warning)
             val intent = Intent(context, WarningActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra(WarningActivity.EXTRA_WALLET, wallet)

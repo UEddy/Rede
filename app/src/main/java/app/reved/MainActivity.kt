@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.reved.ui.components.NavItem
 import app.reved.ui.components.PillNav
+import app.reved.ui.screens.AlertsScreen
 import app.reved.ui.screens.CheckMode
 import app.reved.ui.screens.CheckScreen
 import app.reved.ui.screens.GuardScreen
@@ -80,6 +81,12 @@ class MainActivity : ComponentActivity() {
             return
         }
         data?.let { vm.onWalletLink(this, it) }
+        if (intent?.getIntExtra(EXTRA_TAB, -1) == TAB_ALERTS) {
+            if (!vm.state.value.signedIn) vm.browseAsGuest()
+            vm.loadAlerts()
+            tabRequest.value = TAB_ALERTS
+            return
+        }
         if (intent?.getIntExtra(EXTRA_TAB, -1) == TAB_CHECK) {
             if (!vm.state.value.signedIn) vm.browseAsGuest()
             tabRequest.value = TAB_CHECK
@@ -139,18 +146,27 @@ class MainActivity : ComponentActivity() {
         var tab by rememberSaveable { mutableIntStateOf(0) }
         var mode by rememberSaveable { mutableStateOf(CheckMode.Site) }
         var guardOpen by rememberSaveable { mutableStateOf(false) }
+        var alertsOpen by rememberSaveable { mutableStateOf(false) }
         val requested = tabRequest.value
         LaunchedEffect(requested) {
             if (requested != null) {
                 tab = requested
                 guardOpen = false
+                alertsOpen = requested == TAB_ALERTS
+                if (requested == TAB_ALERTS) tab = 0
                 tabRequest.value = null
             }
         }
         LaunchedEffect(state.checkPrefill) {
             state.checkPrefill?.let { mode = it.mode }
         }
-        BackHandler(enabled = tab != 0 || guardOpen) { if (guardOpen) guardOpen = false else tab = 0 }
+        BackHandler(enabled = tab != 0 || guardOpen || alertsOpen) {
+            when {
+                guardOpen -> guardOpen = false
+                alertsOpen -> alertsOpen = false
+                else -> tab = 0
+            }
+        }
 
         val insets = WindowInsets.safeDrawing.asPaddingValues()
         val dir = LocalLayoutDirection.current
@@ -164,7 +180,9 @@ class MainActivity : ComponentActivity() {
         Box(Modifier.fillMaxSize()) {
             AnimatedContent(tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { t ->
                 when (t) {
-                    0 -> if (guardOpen) {
+                    0 -> if (alertsOpen) {
+                        AlertsScreen(state.alerts, padding, onBack = { alertsOpen = false })
+                    } else if (guardOpen) {
                         GuardScreen(
                             state.guard, padding,
                             onBack = { guardOpen = false },
@@ -177,7 +195,7 @@ class MainActivity : ComponentActivity() {
                             onClearChat = vm::clearChat,
                         )
                     } else {
-                        HomeScreen(state, padding, onRefresh = vm::refreshWallet, onCheck = { mode = it; tab = 1 }, onSignIn = vm::leaveGuest, onGuard = { guardOpen = true })
+                        HomeScreen(state, padding, onRefresh = vm::refreshWallet, onCheck = { mode = it; tab = 1 }, onSignIn = vm::leaveGuest, onGuard = { guardOpen = true }, onAlerts = { alertsOpen = true; vm.loadAlerts() })
                     }
                     1 -> CheckScreen(state, mode, padding, onMode = { mode = it }, onCheckSite = vm::checkPlatform,
                         onScreenshot = vm::checkScreenshot, onSampleScreenshot = vm::checkSampleScreenshot)
@@ -220,6 +238,8 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_TAB = "tab"
         const val TAB_CHECK = 1
         const val TAB_VAULT = 2
+        /** Home with the breach alerts open, from an alert notification. */
+        const val TAB_ALERTS = 10
         const val EXTRA_CHECK = "check"
     }
 }
