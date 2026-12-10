@@ -12,7 +12,7 @@ object PressureRules {
         UnlockFee("asks for a fee or tax before you can withdraw"),
         GuaranteedReturns("promises guaranteed or impossible returns"),
         FakeSupport("claims to be support and asks you to verify your wallet"),
-        UrgentSend("pushes you to send crypto right now"),
+        UrgentSend("pushes you to send or buy right now"),
     }
 
     data class Match(val kinds: List<Kind>, val quote: String, val target: String?)
@@ -48,7 +48,9 @@ object PressureRules {
             """\b(support|security|compliance|helpdesk|help desk)\s*(team|agent|department|desk)\b""",
         ),
         Kind.UrgentSend to listOf(
-            """\b(send|transfer|deposit|pay|move)\b.{0,50}\b(now|immediately|asap|urgent\w*|right away|today|within \d+\s*(min|mins|minutes|hours?|hrs?))\b""",
+            """\b(send|transfer|deposit|pay|move|buy|invest|ape|join)\b.{0,50}\b(now|immediately|asap|urgent\w*|right away|today|tonight|within \d+\s*(min|mins|minutes|hours?|hrs?))\b""",
+            """\b(buy|invest|get in|ape)\b.{0,40}\b(before|until)\b.{0,30}\b(pump|moon|launch|listing|it'?s gone|sold out|ends|closes|too late)\b""",
+            """\b(presale|pre-sale|whitelist|allocation|private sale)\b.{0,40}\b(ends?|closes?|closing|last|only|left|spots?)\b""",
             """\b(urgent\w*|immediately|right now|last chance|before it'?s too late|expires? (today|soon|in))\b""",
         ),
     ).map { (k, ps) -> k to ps.map { Regex(it, RegexOption.IGNORE_CASE) } }

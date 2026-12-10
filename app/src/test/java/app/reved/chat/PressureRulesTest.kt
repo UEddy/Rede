@@ -19,6 +19,9 @@ class PressureRulesTest {
         assertTrue(Kind.GuaranteedReturns in kinds("Double your SOL in 24 hours with our bot"))
         assertTrue(Kind.FakeSupport in kinds("Binance security team: verify your wallet at the link below"))
         assertTrue(Kind.UrgentSend in kinds("Send the USDT now, the offer closes within 30 minutes"))
+        assertTrue(Kind.UrgentSend in kinds("Buy this Solana token now before it pumps, trust me"))
+        assertTrue(Kind.UrgentSend in kinds("Presale ends tonight, only 3 spots left. Send SOL to join"))
+        assertTrue(Kind.UrgentSend in kinds("Invest in this coin before the listing on Binance"))
     }
 
     @Test fun ordinaryMessagesStayQuiet() {
@@ -31,6 +34,8 @@ class PressureRulesTest {
             "The delivery fee is 1500 naira",
             "Happy birthday! 🎉",
             "Meeting moved to 3pm",
+            "Buy bread before the shop closes",
+            "Can you buy the tickets today?",
         ).forEach { assertNull(it, PressureRules.check(it)) }
     }
 

@@ -200,7 +200,7 @@ fun WarningScreen(
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "You opened $wallet. Real banks, exchanges and support teams never need you to move crypto while they wait.",
+                    "You opened $wallet. Real banks, exchanges and support teams never need you to send or buy crypto while they wait.",
                     style = if (short) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -263,7 +263,7 @@ fun WarningScreen(
 @Composable
 private fun WhyRow(r: Reason, now: Long, danger: Color) {
     val (icon, text) = when (r) {
-        Reason.Call -> Icons.Rounded.Call to "You're on a call. Scammers keep you talking so you send before you think."
+        Reason.Call -> Icons.Rounded.Call to "You're on a call. Scammers keep you talking so you send or buy before you think."
         Reason.SimulatedCall -> Icons.Rounded.Science to "Demo: a simulated call is on. This is what a real call would show."
         is Reason.RemoteAccess -> Icons.Rounded.ScreenShare to "${r.app} was open in the last 30 minutes. It lets someone see and control your phone."
         is Reason.Chat -> Icons.Rounded.Chat to
