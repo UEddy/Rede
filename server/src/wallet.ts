@@ -26,7 +26,7 @@ interface ParsedTokenAccount {
 
 export class RpcError extends Error {}
 
-async function rpc<T>(fetchImpl: FetchLike, url: string, method: string, params: unknown[]): Promise<T> {
+export async function rpc<T>(fetchImpl: FetchLike, url: string, method: string, params: unknown[]): Promise<T> {
   const res = await fetchImpl(url, {
     method: "POST",
     headers: { "content-type": "application/json", "user-agent": "reved-api/1.0" },

@@ -1,5 +1,6 @@
 import { type Context, Hono } from "hono";
 import { issueNonce, readSession, verifySiws, type SiwsInput } from "./auth.js";
+import { seekerStatus } from "./seeker.js";
 import { latestAlerts } from "./alerts.js";
 import { checkClaim, type Claim } from "./claims.js";
 import { ICON_PNG_BASE64 } from "./icon.js";
@@ -273,6 +274,17 @@ export function createApp(deps: Deps) {
     const currency = (c.req.query("currency") ?? "usd").slice(0, 8);
     const cluster = c.req.query("cluster") === "devnet" ? deps.rpcDevnet : deps.rpcMainnet;
     const result = await walletValue(deps.cg, deps.fetch, cluster, owner, currency);
+    return c.json({ ...result, attribution: ATTRIBUTION });
+  });
+
+  /** Seeker: the wallet's Genesis Token, its SKR in your currency, and any fake SKR in it. Mainnet. */
+  app.get("/v1/seeker", async (c) => {
+    const owner = c.req.query("owner") ?? "";
+    const signedIn = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
+    if (!signedIn) return c.json({ error: "Sign in with your wallet first." }, 401);
+    if (signedIn !== owner) return c.json({ error: "You can only check the wallet you signed in with." }, 403);
+    const currency = (c.req.query("currency") ?? "usd").slice(0, 8);
+    const result = await seekerStatus(deps.cg, deps.fetch, deps.rpcMainnet, owner, currency);
     return c.json({ ...result, attribution: ATTRIBUTION });
   });
 

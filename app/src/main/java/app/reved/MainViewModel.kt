@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 import app.reved.ui.screens.CheckMode
 import app.reved.net.PlatformResult
 import app.reved.net.RevedApi
+import app.reved.net.SeekerStatus
 import app.reved.net.WalletValue
 import app.reved.chat.ChatListener
 import app.reved.chat.ChatScanner
@@ -82,6 +83,7 @@ data class AppState(
     val message: String? = null,
     val currency: String = "usd",
     val wallet: Load<WalletValue> = Load.Idle,
+    val seeker: Load<SeekerStatus> = Load.Idle,
     val platform: Load<PlatformResult> = Load.Idle,
     val screenshot: Load<ScreenshotCheck> = Load.Idle,
     val vault: VaultUi = VaultUi(),
@@ -444,7 +446,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         phantom.forget()
         prefs.edit().remove("session").apply()
         guardStore.session = null
-        _state.update { it.copy(address = null, signedIn = false, wallet = Load.Idle) }
+        _state.update { it.copy(address = null, signedIn = false, wallet = Load.Idle, seeker = Load.Idle) }
     }
 
     fun refreshWallet() {
@@ -461,7 +463,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
             _state.update { s -> s.copy(wallet = r.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "Couldn't price your wallet.") })) }
+            if (r.isSuccess) loadSeeker(address)
         }
+    }
+
+    /** Seeker Genesis Token, SKR and fake SKR for the signed-in wallet. Quietly hidden if it fails. */
+    private suspend fun loadSeeker(address: String) {
+        val r = runCatching { api.seeker(address, _state.value.currency, prefs.getString("session", null)) }
+        _state.update { s -> s.copy(seeker = r.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "") })) }
     }
 
     fun checkPlatform(url: String) = viewModelScope.launch {

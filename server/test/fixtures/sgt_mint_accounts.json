@@ -1,0 +1,65 @@
+{
+ "context": {
+  "apiVersion": "4.5.0-rc.1",
+  "slot": 479826786
+ },
+ "value": [
+  {
+   "data": {
+    "parsed": {
+     "info": {
+      "decimals": 0,
+      "extensions": [
+       {
+        "extension": "metadataPointer",
+        "state": {
+         "authority": "GT2zuHVaZQYZSyQMgJPLzvkmyztfyXg2NJunqFp4p3A4",
+         "metadataAddress": "GT22s89nU4iWFkNXj1Bw6uYhJJWDRPpShHt4Bk8f99Te"
+        }
+       },
+       {
+        "extension": "permanentDelegate",
+        "state": {
+         "delegate": "GT2zuHVaZQYZSyQMgJPLzvkmyztfyXg2NJunqFp4p3A4"
+        }
+       },
+       {
+        "extension": "mintCloseAuthority",
+        "state": {
+         "closeAuthority": "GT2zuHVaZQYZSyQMgJPLzvkmyztfyXg2NJunqFp4p3A4"
+        }
+       },
+       {
+        "extension": "groupMemberPointer",
+        "state": {
+         "authority": "GT2zuHVaZQYZSyQMgJPLzvkmyztfyXg2NJunqFp4p3A4",
+         "memberAddress": "FmGvLp8Z611FkUcYHos4bC6Ze8THaqbzBkL18pRMbvbG"
+        }
+       },
+       {
+        "extension": "tokenGroupMember",
+        "state": {
+         "group": "GT22s89nU4iWFkNXj1Bw6uYhJJWDRPpShHt4Bk8f99Te",
+         "memberNumber": 122027,
+         "mint": "FmGvLp8Z611FkUcYHos4bC6Ze8THaqbzBkL18pRMbvbG"
+        }
+       }
+      ],
+      "freezeAuthority": "GT2zuHVaZQYZSyQMgJPLzvkmyztfyXg2NJunqFp4p3A4",
+      "isInitialized": true,
+      "mintAuthority": "GT2zuHVaZQYZSyQMgJPLzvkmyztfyXg2NJunqFp4p3A4",
+      "supply": "1"
+     },
+     "type": "mint"
+    },
+    "program": "spl-token-2022",
+    "space": 450
+   },
+   "executable": false,
+   "lamports": 1488350,
+   "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "rentEpoch": 18446744073709551615,
+   "space": 450
+  }
+ ]
+}

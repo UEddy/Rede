@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import app.reved.net.SeekerStatus
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.GppMaybe
 import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
@@ -114,6 +118,9 @@ fun HomeScreen(
                     )
                 }
             }
+        }
+        (state.seeker as? Load.Ready)?.value?.let { seeker ->
+            item { SeekerCard(seeker, Modifier.padding(horizontal = 16.dp)) }
         }
         item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 16.dp)) }
         item {
@@ -210,6 +217,66 @@ private fun WalletCard(state: AppState, onRefresh: () -> Unit, modifier: Modifie
         Attribution()
     }
 }
+
+/** Seeker Genesis Token, SKR in your currency, and a warning if the wallet holds fake SKR. */
+@Composable
+fun SeekerCard(seeker: SeekerStatus, modifier: Modifier = Modifier) {
+    val fake = seeker.lookalikes.firstOrNull()
+    val container = if (fake != null) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLowest
+    val onContainer = if (fake != null) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface
+    RevedCard(modifier, color = container) {
+        if (fake != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.GppMaybe, null, tint = onContainer, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Eyebrow("Fake SKR in this wallet", color = onContainer)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text("\u201c${fake.name}\u201d isn't the real SKR", style = MaterialTheme.typography.titleLarge, color = onContainer)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "It uses the symbol ${fake.symbol}, but its address is ${short(fake.mint)}. Real SKR is ${short(SeekerStatus.SKR_MINT)}. " +
+                    "Don't swap it, and ignore any site that asks you to claim or verify it.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = onContainer.copy(alpha = 0.85f),
+            )
+            Spacer(Modifier.height(14.dp))
+        }
+        Eyebrow("Seeker", color = onContainer.copy(alpha = 0.7f))
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                if (seeker.genesisMint != null) Icons.Rounded.Verified else Icons.Rounded.Info,
+                null,
+                tint = if (seeker.genesisMint != null) MaterialTheme.colorScheme.primary else onContainer.copy(alpha = 0.5f),
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(
+                    if (seeker.genesisMint != null) "Seeker Genesis Token${seeker.memberNumber?.let { " #$it" } ?: ""}" else "No Seeker Genesis Token in this wallet",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = onContainer,
+                )
+                if (seeker.genesisMint != null) {
+                    Text("Checked on Solana: mint authority, metadata and group all match", style = MaterialTheme.typography.bodySmall, color = onContainer.copy(alpha = 0.7f))
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("%,.0f SKR".format(seeker.skrAmount), style = MaterialTheme.typography.headlineSmall, color = onContainer)
+            Spacer(Modifier.width(10.dp))
+            seeker.skrValue?.let {
+                Text(formatMoney(it, seeker.currency), style = MaterialTheme.typography.bodyLarge, color = onContainer.copy(alpha = 0.75f), modifier = Modifier.padding(bottom = 2.dp))
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Attribution()
+    }
+}
+
+private fun short(a: String) = "${a.take(4)}\u2026${a.takeLast(4)}"
 
 @Composable
 private fun CheckTile(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {

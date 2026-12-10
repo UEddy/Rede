@@ -22,6 +22,9 @@ class RevedApi(private val baseUrl: () -> String) {
     suspend fun walletValue(owner: String, currency: String, session: String?): WalletValue =
         WalletValue.from(request("GET", "/v1/wallet/value?owner=${enc(owner)}&currency=${enc(currency)}", null, session))
 
+    suspend fun seeker(owner: String, currency: String, session: String?): SeekerStatus =
+        SeekerStatus.from(request("GET", "/v1/seeker?owner=${enc(owner)}&currency=${enc(currency)}", null, session))
+
     suspend fun platform(url: String): PlatformResult = PlatformResult.from(get("/v1/platform?url=${enc(url)}"))
 
     /** F6: only the numbers read from a screenshot are sent, never the picture. */
@@ -130,6 +133,40 @@ data class WalletValue(
             tokens = j.optJSONArray("holdings")?.length() ?: 0,
             unpriced = j.optInt("unpriced"),
         )
+    }
+}
+
+/** A token in the wallet that calls itself SKR or Seeker but isn't the real SKR mint. */
+data class FakeToken(val mint: String, val name: String, val symbol: String, val amount: Double)
+
+/** The wallet's Seeker side: Genesis Token, SKR priced by CoinGecko, and any fake SKR. */
+data class SeekerStatus(
+    val genesisMint: String?,
+    val memberNumber: Int?,
+    val skrAmount: Double,
+    val skrValue: Double?,
+    val currency: String,
+    val lookalikes: List<FakeToken>,
+) {
+    companion object {
+        const val SKR_MINT = "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3"
+
+        fun from(j: JSONObject): SeekerStatus {
+            val g = j.optJSONObject("genesis")
+            val skr = j.getJSONObject("skr")
+            val fakes = j.optJSONArray("lookalikes")
+            return SeekerStatus(
+                genesisMint = g?.getString("mint"),
+                memberNumber = g?.takeIf { !it.isNull("memberNumber") }?.getInt("memberNumber"),
+                skrAmount = skr.getDouble("amount"),
+                skrValue = skr.takeIf { !it.isNull("value") }?.getDouble("value"),
+                currency = skr.getString("currency"),
+                lookalikes = (0 until (fakes?.length() ?: 0)).map { i ->
+                    val f = fakes!!.getJSONObject(i)
+                    FakeToken(f.getString("mint"), f.getString("name"), f.getString("symbol"), f.getDouble("amount"))
+                },
+            )
+        }
     }
 }
 

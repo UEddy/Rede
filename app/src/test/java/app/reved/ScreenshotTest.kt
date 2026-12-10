@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
@@ -24,6 +25,9 @@ import app.reved.net.ClaimsResult
 import app.reved.guard.ProtectionEvent
 import app.reved.guard.WeekSummary
 import app.reved.net.AlertsFeed
+import app.reved.net.FakeToken
+import app.reved.net.SeekerStatus
+import app.reved.ui.screens.SeekerCard
 import app.reved.net.SafetyAlert
 import app.reved.ui.screens.AlertsScreen
 import app.reved.net.PlatformResult
@@ -282,5 +286,22 @@ class ScreenshotTest {
     @Test fun alertsScreen() = shot("14_breach_alerts") {
         AlertsScreen(Load.Ready(alerts), pad) {}
         Nav(0)
+    }
+
+    // A real Seeker owner's Genesis Token (member #122027), and the "Seeker | Solana Mobile" look-alike.
+    private val seeker = SeekerStatus("FmGvLp8Z611FkUcYHos4bC6Ze8THaqbzBkL18pRMbvbG", 122027, 2500.0, 28_825.0, "ngn", emptyList())
+
+    @Test fun homeSeeker() = shot("15_home_seeker") {
+        HomeScreen(signedIn.copy(seeker = Load.Ready(seeker)), pad, {}, {})
+        Nav(0)
+    }
+
+    @Test fun seekerFakeSkr() = shot("16_fake_skr") {
+        Column(Modifier.padding(top = 48.dp)) {
+            SeekerCard(
+                seeker.copy(lookalikes = listOf(FakeToken("ExQRYF7ha2C7dgJ9f1keMXwHpnJWub1A7jNJTQKDpump", "Seeker | Solana Mobile", "SKR", 900_000.0))),
+                Modifier.padding(horizontal = 16.dp),
+            )
+        }
     }
 }
