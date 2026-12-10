@@ -57,8 +57,9 @@ class ScreenshotTest {
     private val stake: Load<WalletValue> = Load.Ready(WalletValue(6_332_738.0, 4638.87, "ngn", 72.043, 6, 1))
     private val fakeBinance = PlatformResult(
         "impersonation", "Fake: this imitates Binance.", "binance-support.net",
-        listOf("It looks like Binance (binance.com) but it is a different website.", "The domain was registered 9 days ago."),
-        null, null, null, "Binance", "binance.com", 9, 898,
+        // The live API's answer for binance-support.net on 10 Dec 2026.
+        listOf("It looks like Binance (binance.com) but it is a different website."),
+        null, null, null, "Binance", "binance.com", 182, 898,
     )
     private val pad = PaddingValues(top = 40.dp, bottom = 120.dp)
 
