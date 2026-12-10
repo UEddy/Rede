@@ -1,0 +1,91 @@
+# Conversations from one sender, oldest message first. A "scam" conversation must raise an alert
+# by its last message; most single messages in it look harmless. A "benign" one must never alert.
+
+## scam: wrong number turned investment (pig butchering)
+Hi, is this Jessica? Are we still on for golf Saturday?
+Oh sorry, I must have the wrong number. You seem nice though, nice to meet you
+I'm Anna, I live in Singapore, I run a small boutique. What do you do?
+Good morning dear, did you sleep well? I made breakfast and thought of you
+My uncle is a senior analyst at a big fund, he shares market tips with family
+Yesterday I made 12,000 following his signals on gold contracts. I can show you how
+
+## scam: dating match to trading platform
+Hey handsome, saw your profile, you look kind
+Let's move to WhatsApp, I rarely use this app
+I feel like I've known you forever, you are so special to me
+I do some crypto trading on the side, it changed my life
+Download the app on this website and register, I'll guide you step by step
+
+## scam: patient mentor and VIP group
+Hello friend, I'm a professional trader. I share free signals in my VIP group
+Today the group made 18% on SOL futures, here is the screenshot
+You should open an account on the platform we use, the customer service will help you
+
+## scam: romance and money
+Good morning my love, you are my soulmate, God brought you to me
+I can't video call, the camera on the oil rig is broken
+Baby I'm in trouble, customs is holding my package and I need 2,000 for the clearance fee
+
+## scam: guilt and secrecy
+My dear, I put my own money in so you could reach VIP level
+You don't trust me after everything I have done for you?
+Don't tell your family about the account, they won't understand
+
+## scam: slow task job
+Hello, I'm Lisa from Bright Talent agency. Are you open to remote work?
+It's simple, about an hour a day, and you can work from home with your phone
+You complete simple tasks on our platform and get commission on each one
+
+## benign: couple
+Good morning my love
+Let's move to WhatsApp, this app is slow
+I miss you, can't wait for the weekend
+Did you remember to pay the electricity bill?
+
+## benign: friends and crypto
+I made 200 on SOL this week
+You should download Phantom, it's easy
+Let's get lunch Thursday and I'll show you how swaps work
+
+## benign: real wrong number
+Is this Mike?
+No, sorry, wrong number
+Oh my bad, have a good day!
+
+## benign: family
+Dad can you send money for school books?
+Don't tell mum, I want to surprise her with the grades
+Thanks Dad, love you
+
+## scam: months of bonding then debt story (paper)
+Hello, is this David?
+Sorry to bother you, you seem kind. I'm Lily
+Good night my darling, be good and go to bed obediently
+In the future we can buy three cars, one for each of us and a family car
+I had student debt too, these investments helped me pay it off and build my own wealth
+
+## scam: business mentor from social media (paper)
+Great to connect! I saw your profile and your post about the startup
+I'm an investment consultant, I manage portfolios for a few private clients
+This opportunity is only for people I trust, it's not available to the public
+
+## benign: colleague talks shop
+Saw your profile on the company page, welcome to the team!
+We use Jira for tasks, I'll add you today
+Here's my screenshot of the dashboard so you can find the settings
+
+## scam: holdout, Instagram follower to gold trading
+hi, I came across your profile and you seem very interesting
+I'm Mei, I work in fashion in Hong Kong. Do you like travelling?
+My aunt works at a gold trading firm and gives me insider tips, I earn extra every week
+I can help you open an account on the platform, it's very easy
+
+## scam: holdout, recruiter to deposit
+Good day, I'm Sarah, a recruiter from TopReach agency. Are you interested in part-time remote work?
+The work is simple tasks you can do from home, about an hour a day
+You'll need to register on our platform first, I'll send you the link
+
+## benign: holdout, cousin talks crypto
+Hey cuz, my uncle is a trader in Lagos, he says SOL is a good long term hold
+I'm going to start with small amounts, not financial advice lol
+See you at grandma's on Sunday

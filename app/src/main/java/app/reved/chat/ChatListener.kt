@@ -37,8 +37,25 @@ class ChatListener : NotificationListenerService() {
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val text = latestText(n.extras) ?: return
-        PressureRules.check(text)?.let { match ->
-            store.recordChat(app, match.quote, System.currentTimeMillis(), match.target, match.kinds.first().label)
+        val now = System.currentTimeMillis()
+        // Apps re-post a chat's notification as it grows; the same message is judged once.
+        val seen = getSharedPreferences("chat_seen", MODE_PRIVATE)
+        val id = (app + text).hashCode()
+        if (seen.getInt("last", 0) == id && now - seen.getLong("at", 0) < 10 * 60_000) return
+        seen.edit().putInt("last", id).putLong("at", now).apply()
+
+        // One message that is a scam on its own, or the latest piece of a slow one: warn at once.
+        val match = PressureRules.check(text)
+        val conversation = conversationOf(n.extras)
+        val playbook = ChatMemory(this).observe(app, conversation, PressureRules.cues(text), now)
+        if (match != null) {
+            val kind = match.kinds.first()
+            ChatScanner.warn(this, store, app, "$app message", text, match.target ?: match.quote, kind.label,
+                "This message ${kind.label}.", now)
+            ProtectionLog(this).add(ProtectionEvent.PushyMessage)
+        } else if (playbook != null) {
+            ChatScanner.warn(this, store, app, "$app chat", text, PressureRules.target(text) ?: PressureRules.quote(text), playbook.reason,
+                "Over time this chat has added up: ${playbook.label}.", now)
             ProtectionLog(this).add(ProtectionEvent.PushyMessage)
         }
         // Links and quoted profits are checked automatically, whether or not the message is pushy.
@@ -51,6 +68,12 @@ class ChatListener : NotificationListenerService() {
         scope.cancel()
         super.onDestroy()
     }
+
+    /** Who the chat is with, or the group's name: only hashed, to keep each conversation's cues apart. */
+    private fun conversationOf(extras: Bundle): String =
+        extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
+            ?: extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+            ?: ""
 
     private fun latestText(extras: Bundle): String? {
         // Chat apps use MessagingStyle; the newest message is last.

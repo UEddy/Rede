@@ -1,0 +1,91 @@
+# Ordinary messages that must stay quiet. Many talk about crypto, money, security or love on purpose.
+
+# Everyday
+Can you send me the photos now?
+Call me urgently when you're free
+I'll pay you back tomorrow
+Your OTP is 123456. Don't share it with anyone
+Our support team will reply within 24 hours
+The delivery fee is 1500 naira
+Happy birthday! 🎉
+Meeting moved to 3pm
+Buy bread before the shop closes
+Can you buy the tickets today?
+Please send the invoice today
+Urgent: the server is down, call me now
+Your package has been delivered to the front desk
+Don't forget mum's birthday on Sunday
+Running 10 minutes late, sorry
+Can you transfer my share of the rent? 120k
+Thanks for dinner last night!
+Are we still on for Saturday?
+The landlord wants the deposit by Friday
+Remind me to renew my passport
+Your Uber is arriving in 3 minutes
+Your bank card ending 4421 was charged 5,000 NGN at Shoprite
+Your password was changed. If this wasn't you, contact support
+School fees are due next week, can you help this term?
+Join the zoom call: zoom.us/j/123456
+Let's grab lunch at 1
+Did you watch the match yesterday?
+I'm in a meeting, will call you back
+Please confirm your appointment for Tuesday at 10am
+Can you lend me 5k till Friday?
+The plumber says the fee is 20,000 to fix the pipe
+New job starts Monday, wish me luck
+Your verification code for Instagram is 448812
+Grandma is asking when you'll visit
+Prices at the market are crazy this week
+
+# Crypto chat that is fine
+I bought some SOL today, finally
+Phantom pushed an update, the swap screen looks nicer
+Gas fees are crazy right now, wait for the weekend
+Binance: Your withdrawal of 2 SOL has been completed
+Did you see bitcoin hit 100k?
+I'm DCAing into ETH every month, nothing fancy
+My SKR airdrop arrived in my wallet this morning
+My Seeker arrived today, the screen is lovely
+He's a job seeker in Lagos, can you help?
+Never share your seed phrase with anyone, not even support
+Reminder: nobody from Phantom will ever ask for your recovery phrase
+Write your 12 words on paper and keep them somewhere safe
+Coinbase will never ask you to move funds to a safe account
+Lost some money on that memecoin, lesson learned
+Should we put some savings in a bitcoin ETF?
+I staked my SOL with Jito, the APY is around 7%
+Jupiter has a new limit order feature, pretty neat
+Check out the Solana Breakpoint talks, really good this year
+I use a Ledger for my long term coins
+Can you send me 20 USDC for the concert tickets?
+Sent you 0.5 SOL for lunch, check your wallet
+The exchange is down for maintenance till 2pm
+My wallet address is 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU
+Crypto is so volatile this month
+I made 200 dollars on SOL this week, lucky timing
+Download Phantom, it's the easiest wallet to start with
+My brother works at an exchange in Dubai
+I'm reading a book about trading psychology
+The airdrop checker says I'm not eligible, oh well
+Remember to revoke old token approvals sometimes
+Magic Eden has the new collection, mint is next week
+Our DAO vote ends tomorrow, don't forget to vote
+I'm learning to code smart contracts in Rust
+Is it safe to keep money on an exchange?
+
+# Love and family
+Good night my love ❤️
+Honey can you pick up milk on your way home?
+I miss you so much baby
+Don't tell mom about the surprise party!
+You're the best thing that ever happened to me
+Can't wait to see you this weekend my darling
+Sorry, wrong number!
+Is this Mike? Oh sorry wrong person
+Nice to meet you at the conference yesterday
+Let's move this chat to WhatsApp, Instagram keeps lagging
+My uncle is visiting from Abuja next week
+Keep this between us, I'm planning a proposal
+Add me on Telegram, my number is the same
+I can't video call now, the network is bad here
+Dad, can you send me money for books? Will explain later

@@ -1,0 +1,132 @@
+package app.reved.chat
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Measures the rules against the labelled set in src/test/resources/scams. The bar: at least 90%
+ * of scam messages caught on their own, at most 5% of ordinary messages flagged, every scam
+ * conversation caught by its last message, and no ordinary conversation flagged.
+ */
+class ScamCorpusTest {
+    private fun lines(name: String) = javaClass.classLoader!!.getResource("scams/$name")!!.readText()
+        .lines().map { it.trim() }.filter { it.isNotEmpty() && (!it.startsWith("#") || it.startsWith("## ")) }
+
+    private data class Convo(val scam: Boolean, val name: String, val messages: List<String>)
+
+    private fun conversations(): List<Convo> {
+        val out = mutableListOf<Convo>()
+        var cur: Convo? = null
+        for (l in lines("conversations.txt")) {
+            if (l.startsWith("## ")) {
+                cur?.let(out::add)
+                val (kind, name) = l.removePrefix("## ").split(":", limit = 2)
+                cur = Convo(kind.trim() == "scam", name.trim(), emptyList())
+            } else cur = cur!!.copy(messages = cur.messages + l)
+        }
+        cur?.let(out::add)
+        return out
+    }
+
+    /** True once the conversation, read in order, raises an alert. */
+    private fun flagged(messages: List<String>): Pair<Boolean, String> {
+        val seen = mutableSetOf<PressureRules.Kind>()
+        messages.forEachIndexed { i, m ->
+            PressureRules.check(m)?.let { return true to "message ${i + 1}: ${it.kinds}" }
+            seen += PressureRules.cues(m)
+            Playbook.match(seen)?.let { return true to "message ${i + 1}: $it from $seen" }
+        }
+        return false to "cues $seen"
+    }
+
+    @Test fun scamMessagesAreCaught() {
+        val scams = lines("scam.txt")
+        val missed = scams.filter { PressureRules.check(it) == null }
+        val recall = 1.0 - missed.size.toDouble() / scams.size
+        println("RECALL %.3f (%d of %d)".format(recall, scams.size - missed.size, scams.size))
+        missed.forEach { println("MISSED: $it  cues=${PressureRules.cues(it)}") }
+        assertTrue("recall $recall", recall >= 0.95)
+    }
+
+    @Test fun ordinaryMessagesStayQuiet() {
+        val benign = lines("benign.txt")
+        val flagged = benign.mapNotNull { m -> PressureRules.check(m)?.let { m to it.kinds } }
+        val rate = flagged.size.toDouble() / benign.size
+        println("FALSE POSITIVES %.3f (%d of %d)".format(rate, flagged.size, benign.size))
+        flagged.forEach { println("FLAGGED: ${it.first}  ${it.second}") }
+        assertTrue("false positive rate $rate", rate <= 0.03)
+    }
+
+    /** Messages written after the rules. Reported separately so the tuned numbers can't hide overfitting. */
+    @Test fun heldOutMessages() {
+        val scams = lines("holdout_scam.txt")
+        val benign = lines("holdout_benign.txt")
+        val missed = scams.filter { PressureRules.check(it) == null }
+        val flagged = benign.mapNotNull { m -> PressureRules.check(m)?.let { m to it.kinds } }
+        println("HOLDOUT RECALL %.3f (%d of %d), FALSE POSITIVES %.3f (%d of %d)".format(
+            1.0 - missed.size.toDouble() / scams.size, scams.size - missed.size, scams.size,
+            flagged.size.toDouble() / benign.size, flagged.size, benign.size))
+        missed.forEach { println("HOLDOUT MISSED: $it  cues=${PressureRules.cues(it)}") }
+        flagged.forEach { println("HOLDOUT FLAGGED: ${it.first}  ${it.second}") }
+        assertTrue(1.0 - missed.size.toDouble() / scams.size >= 0.9)
+        assertTrue(flagged.size.toDouble() / benign.size <= 0.05)
+    }
+
+    /** A second held-out set, written after the first round of fixes. */
+    @Test fun secondHeldOutMessages() {
+        val scams = lines("fresh_scam.txt")
+        val benign = lines("fresh_benign.txt")
+        val missed = scams.filter { PressureRules.check(it) == null }
+        val flagged = benign.mapNotNull { m -> PressureRules.check(m)?.let { m to it.kinds } }
+        println("FRESH RECALL %.3f (%d of %d), FALSE POSITIVES %.3f (%d of %d)".format(
+            1.0 - missed.size.toDouble() / scams.size, scams.size - missed.size, scams.size,
+            flagged.size.toDouble() / benign.size, flagged.size, benign.size))
+        missed.forEach { println("FRESH MISSED: $it  cues=${PressureRules.cues(it)}") }
+        flagged.forEach { println("FRESH FLAGGED: ${it.first}  ${it.second}") }
+        assertTrue(1.0 - missed.size.toDouble() / scams.size >= 0.9)
+        assertTrue(flagged.size.toDouble() / benign.size <= 0.05)
+    }
+
+    /** The third held-out set, written after the rules were frozen: the number Reved reports. */
+    @Test fun finalHeldOutMessages() {
+        val scams = lines("final_scam.txt")
+        val benign = lines("final_benign.txt")
+        val missed = scams.filter { PressureRules.check(it) == null }
+        val flagged = benign.mapNotNull { m -> PressureRules.check(m)?.let { m to it.kinds } }
+        println("FINAL RECALL %.3f (%d of %d), FALSE POSITIVES %.3f (%d of %d)".format(
+            1.0 - missed.size.toDouble() / scams.size, scams.size - missed.size, scams.size,
+            flagged.size.toDouble() / benign.size, flagged.size, benign.size))
+        missed.forEach { println("FINAL MISSED: $it  cues=${PressureRules.cues(it)}") }
+        flagged.forEach { println("FINAL FLAGGED: ${it.first}  ${it.second}") }
+    }
+
+    /**
+     * 4,827 real ordinary text messages from the UCI SMS Spam Collection (Almeida & Hidalgo, 2011,
+     * CC BY 4.0). The false alarm rate on real people's messages, not ones written for the test.
+     */
+    @Test fun realOrdinaryMessages() {
+        val ham = javaClass.classLoader!!.getResource("scams/uci_ham.txt")!!.readText().lines().filter { it.isNotBlank() }
+        val flagged = ham.mapNotNull { m -> PressureRules.check(m)?.let { m to it.kinds } }
+        println("UCI FALSE POSITIVES %.4f (%d of %d)".format(flagged.size.toDouble() / ham.size, flagged.size, ham.size))
+        flagged.take(60).forEach { println("UCI FLAGGED: ${it.first}  ${it.second}") }
+        assertTrue(flagged.size.toDouble() / ham.size <= 0.01)
+    }
+
+    @Test fun conversationsAreJudgedAsAWhole() {
+        val convos = conversations()
+        val wrong = convos.mapNotNull { c ->
+            val (hit, why) = flagged(c.messages)
+            println("${if (c.scam) "SCAM  " else "BENIGN"} ${if (hit) "flagged" else "quiet  "} ${c.name}: $why")
+            c.name.takeIf { hit != c.scam }
+        }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    @Test fun slowScamsAreQuietUntilTheMoneyMove() {
+        // The first two messages of a pig-butchering chat are friendly and must not alert.
+        val c = conversations().first { it.name.startsWith("wrong number") }
+        assertEquals(false, flagged(c.messages.take(2)).first)
+        assertEquals(true, flagged(c.messages).first)
+    }
+}

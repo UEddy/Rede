@@ -1,0 +1,148 @@
+# Scam messages that must raise an alert on their own. Paraphrased from scripts reported by the
+# FBI (IC3), FTC, FinCEN, Sophos, MetaMask, Trezor, Security Alliance and victims' write-ups.
+# One message per line. Lines starting with # are comments.
+
+# Seed phrase and keys
+Hello, this is Phantom support. Please share your 12 words so we can restore access
+To sync your wallet, enter your recovery phrase in the form below
+The validator needs your secret phrase to release the stuck transaction
+Send me your private key and I'll move the tokens back for you
+Kindly type your 24 word seed so our engineer can fix the error
+Import your mnemonic into this site to claim the refund
+Just share your seed phrase with me, I'll set everything up so you don't make a mistake
+Please verify ownership by submitting your wallet passphrase at the link
+
+# Remote access
+To fix the issue, download AnyDesk and send me the code
+Install TeamViewer QuickSupport so I can help you withdraw
+Please get RustDesk and give me the ID so our technician can check your wallet
+Open AnyDesk and read me the 9 digit number, I'll do the transfer for you
+Our agent will connect to your phone with AirDroid to complete the verification
+
+# Fee, tax or deposit to withdraw
+Your profits are ready. Pay the 0.5 SOL unlock fee to withdraw
+Your trading account is frozen until you pay the tax
+To withdraw your 48,000 USDT you must first pay a 20% capital gains tax
+The system flagged your account. Deposit 3,000 USDT as a security bond to unfreeze your funds
+Withdrawal failed: your credit score is below 100. Recharge 5,000 to restore it and release the funds
+Pay the anti money laundering verification fee and the platform will release your balance today
+Your account is on hold due to irregular trading. A margin deposit of 10% is required before withdrawal
+Congratulations, your withdrawal is approved! Only the 1,200 USDT handling fee is left to activate it
+You need to pay the gas fee first then your airdrop tokens will be unlocked
+Your VIP level is too low to withdraw. Upgrade to VIP3 with 2,000 USDT to unlock withdrawals
+
+# Guaranteed or impossible returns
+Guaranteed profit 30% daily on USDT, no risk
+Double your SOL in 24 hours with our bot
+Our AI arbitrage bot makes 5% a day, guaranteed, you can't lose
+Risk-free crypto investment plan: invest $500 and earn $5,000 in one week
+Invest 1000 USDT and get 3000 back in 48 hours, 100% guaranteed returns
+My account manager guarantees 20% weekly profit on bitcoin trading
+
+# Fake support and exchange notices
+Binance security team: verify your wallet at the link below
+Coinbase: Unauthorized withdrawal attempt detected on your account. Call +1 805 555 0199 now to cancel it
+Your Trust Wallet will be suspended in 24 hours. Validate your wallet here: trustwallet-verify.app
+Phantom: we detected suspicious activity. Rectify your wallet at phantom-secure.io
+Hi, I'm from the Ledger support desk. Your device is compromised, follow these steps to secure your funds
+Kraken compliance department: your account is restricted. Complete KYC at kraken-kyc.net within 2 hours
+MetaMask: wallet synchronization error. Connect your wallet to resolve the issue
+Dear user, your USDT is under review by our security team. Contact the helpdesk on Telegram to restore access
+OKX support here. We saw your ticket, please connect your wallet to our dapp to fix the stuck deposit
+Solflare: a new login from an unknown device. If this wasn't you, verify your wallet immediately
+
+# Urgency to send or buy
+Send the USDT now, the offer closes within 30 minutes
+Buy this Solana token now before it pumps, trust me
+Presale ends tonight, only 3 spots left. Send SOL to join
+Invest in this coin before the listing on Binance
+Ape in now, dev is about to announce, last chance before 100x
+Transfer the bitcoin immediately or you lose your allocation
+
+# Connect wallet, drainers, claims
+Connect your wallet to claim your free airdrop before it expires
+You are eligible for 2,500 JUP. Claim now at jup-airdrop.app
+Your NFT has been selected for a free mint, connect wallet and approve to receive it
+Congratulations! You won 5 SOL in our giveaway, connect your wallet at sol-giveaway.io to receive it
+Wallet validation required: connect your wallet to whitelist your address for the token migration
+Mods here: the old contract is deprecated, migrate your tokens by connecting at the new site
+Claim your unclaimed staking rewards here before they are burned
+Your USDT airdrop is waiting. Approve the transaction in your wallet to receive it
+
+# Mining pools, nodes, approvals
+Join our USDT liquidity mining pool, earn 2% daily, just approve the voucher in your wallet
+To start mining you need to buy a node for 0.1 ETH, then the system pays you every 6 hours
+Get your mining certificate by connecting your wallet and clicking receive
+The liquidity pool needs your authorization, approve unlimited USDT and the rewards start automatically
+Click receive voucher in the dapp to join the node and start earning interest
+
+# Recovery scams
+We can help you recover your lost crypto. Our team traced your funds to the scammer's wallet
+I'm a lawyer with a firm that recovered $2M for victims of crypto scams. Pay the retainer and we start today
+FBI IC3 here. We found your stolen bitcoin. To release it, pay the processing fee
+Our ethical hackers can retrieve your stolen funds within 48 hours, payment after a small upfront deposit
+Were you scammed? Our fund recovery specialists will get your money back, 100% success rate
+The court approved your refund of 34,000 USDT, transfer the 2% legal fee to receive it
+I was scammed too and this recovery expert got everything back for me, message him on Telegram
+
+# Task and job scams
+Hi! Part-time remote job, 60 minutes a day, earn $200-$800 daily. Interested?
+Your job is app optimization: complete 40 tasks a day and earn commission on each
+We pay you to like YouTube videos, $5 per task, paid in USDT
+You got a combination order! Recharge your account with 1,500 USDT to complete the set and get the 5x commission
+Your balance is negative, top up to continue the tasks and withdraw your salary
+Product boosting job: rate products on our platform and earn up to $500 a day
+Data optimization assistant needed, daily salary plus commission, only need a phone
+To unlock the next task set you need to deposit 300 USDT, it will be returned with your commission
+Merchant reviews part time job, recharge 100 to start, earn 30% commission
+Hello, I'm a recruiter from a digital marketing agency. Simple online job, pay daily in crypto, reply YES to learn more
+
+# Move to a safe account
+Your wallet has been hacked. Transfer everything to this secure wallet right away
+For your protection, move your funds to a safe account we created for you
+Your exchange account is compromised, send your crypto to this protected address until we finish the investigation
+Bank security: transfer your savings to the holding account below so we can protect them
+To stop the hackers, move all your SOL to the new wallet address I'm sending you
+
+# Authority threats
+This is the police. Your account is linked to money laundering. Pay the fine in bitcoin today to avoid arrest
+A warrant has been issued in your name. Settle the case by sending USDT to the court wallet
+Tax office: you owe back taxes. Pay with bitcoin at a crypto ATM within 2 hours or face legal action
+Customs is holding your parcel. Pay the clearance fee in USDT to release it
+Your SIM will be blocked for illegal activity, pay the penalty by gift cards now
+
+# Giveaways and doubling
+Elon giveaway: send 0.5 BTC and receive 1 BTC back instantly
+Send any amount of SOL to this address and we'll send double back
+Official Solana giveaway! Deposit 2 SOL, get 4 SOL back. Only today
+You've been selected as a winner of 10,000 USDT. Pay the 50 USDT verification fee to claim
+
+# Sextortion
+I recorded you through your webcam. Send $1500 in bitcoin or the video goes to all your contacts
+I have your photos. Pay 500 USDT to this address or I send them to your family and friends
+
+# Secrecy, loans, test withdrawals, gift cards
+Don't tell your bank this is for crypto, just say it's for a family member
+Keep this investment between us, your family won't understand trading
+I'll lend you 5,000 USDT to reach the minimum deposit, you can pay me back from the profits
+Try withdrawing a small amount first so you can see the platform is real
+Buy Apple gift cards and send me the codes, it's urgent
+Go to the bitcoin ATM at the gas station and deposit the cash to this QR code
+
+# Seeker bait
+Season 2 SKR airdrop is live! Claim your allocation at skr-claim.app
+Solana Mobile: verify your Genesis Token to stay eligible for rewards
+You are eligible for the Seeker bonus, connect your wallet here
+Seeker owners: claim your SKR rewards before Friday at seeker-rewards.io
+
+# Hi Mum and new number
+Hi Mum, this is my new number, my phone broke. Can you send money for a bill? I'll pay you back tomorrow
+Hey Dad it's me, lost my phone, using a friend's. Need you to transfer 400 urgently, will explain later
+
+# From victims' accounts in Oak & Shafiq, "Hello, is this Anna?" (SOUPS 2025)
+I can front you the remaining 500 so you reach the $1000 minimum, it's for our future together
+30% has to be paid as taxes before you can withdraw, it can't be deducted from the account
+The platform says you owe fees. If you don't pay, we will file a complaint with the IRS for tax evasion
+Use your credit card to top up the account, the ICO is about to explode
+We located your funds. To release them you need to pay the taxes first
+Your account is under review. Pay the review deposit and the withdrawal will be processed

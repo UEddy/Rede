@@ -129,9 +129,17 @@ object ChatScanner {
         }
     }
 
-    private fun alert(context: Context, store: GuardStore, app: String, noun: String, text: String, check: String, why: String, now: Long) {
-        // Counts as pressure for the next hour: opening a wallet now shows the warning.
-        store.recordChat(app, PressureRules.quote(text), now, check, why)
+    private fun alert(context: Context, store: GuardStore, app: String, noun: String, text: String, check: String, why: String, now: Long) =
+        warn(context, store, app, noun, text, check, why, why, now)
+
+    /**
+     * Raises the alert at once, as a heads-up notification, and counts the message as pressure for
+     * the next hour so opening a wallet shows the pause. [reason] completes "A message in WhatsApp …"
+     * on the pause screen; [say] is the notification's sentence.
+     */
+    internal fun warn(context: Context, store: GuardStore, app: String, noun: String, text: String, check: String, reason: String, say: String, now: Long) {
+        val why = say
+        store.recordChat(app, PressureRules.quote(text), now, check, reason)
         GuardService.createChannels(context)
         val open = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
