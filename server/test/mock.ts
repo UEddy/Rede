@@ -43,6 +43,7 @@ export const coingeckoRoutes: Route[] = [
   [/\/search\?query=qc$/i, () => fixture("search_qc.json")],
   [/\/search\?query=/, () => ({ coins: [] })],
   [/\/coins\/solana\/market_chart\?/, () => fixture("mc_solana_30d.json")],
+  [/\/coins\/solana\/market_chart\/range\?/, () => fixture("mc_range_solana_2024_synthetic.json")],
   [/\/coins\/uquid-coin\?/, () => ({ platforms: { ethereum: "0x8806926Ab68EB5a7b909DcAf6FdBe5d93271D6e2" } })],
   [/\/simple\/price\?/, () => fixture("simple_price.json")],
   [/\/simple\/networks\/solana\/token_price\//, () => fixture("gt_token_price.json")],

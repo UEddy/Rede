@@ -192,10 +192,12 @@ data class PlatformResult(
     val imitatesDomain: String?,
     val domainAgeDays: Int?,
     val exchangesTracked: Int,
+    /** "wallet" or "app" when the site is a wallet or Solana app on Reved's list. */
+    val appKind: String? = null,
 ) {
     val tone: Tone
         get() = when (verdict) {
-            "known_exchange" -> Tone.Safe
+            "known_exchange", "known_app" -> Tone.Safe
             "impersonation" -> Tone.Danger
             "not_tracked" -> Tone.Caution
             else -> Tone.Neutral
@@ -205,6 +207,7 @@ data class PlatformResult(
         fun from(j: JSONObject): PlatformResult {
             val ex = j.optJSONObject("exchange")
             val im = j.optJSONObject("imitates")
+            val app = j.optJSONObject("app")
             return PlatformResult(
                 verdict = j.getString("verdict"),
                 headline = j.getString("headline"),
@@ -217,6 +220,7 @@ data class PlatformResult(
                 imitatesDomain = im?.str("domain"),
                 domainAgeDays = if (j.has("domainAgeDays") && !j.isNull("domainAgeDays")) j.getInt("domainAgeDays") else null,
                 exchangesTracked = j.optInt("exchangesTracked"),
+                appKind = app?.str("kind"),
             )
         }
     }

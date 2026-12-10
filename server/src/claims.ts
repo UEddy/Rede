@@ -16,8 +16,9 @@ export interface Claim {
   gainPct?: number;
   /** Leverage shown next to the gain ("20x"), so the answer can quote the screen as it was. */
   leverage?: number;
-  /** Start of the period the gain is for, YYYY-MM-DD. Default 30 days ago. With a price and no
-   * date: the price may be from any day since then. */
+  /** Start of the period the gain is for, YYYY-MM-DD. Default 30 days before the end. With a
+   * price and no date: the price may be from any day since then. With a gain and a date, the
+   * gain is read as ending on that date. */
   since?: string;
 }
 
@@ -39,6 +40,8 @@ export interface ClaimResult {
 
 const DAY = 86_400_000;
 const PRICE_TOLERANCE = 0.03;
+/** Windows that start this recently use market_chart, which gives hourly prices up to 90 days. */
+const RECENT_DAYS = 85;
 
 export async function resolveAsset(cg: CoinGecko, asset: string): Promise<SearchCoin | null> {
   const q = asset.trim().replace(/^\$/, "");
@@ -86,8 +89,9 @@ export async function checkClaim(cg: CoinGecko, claim: Claim, now = Date.now()):
   let from: number;
   let to: number;
   if (claim.gainPct != null) {
-    from = claim.since ? Date.parse(claim.since) : now - 30 * DAY;
-    to = now;
+    // A gain on a dated screen ends on that date, not today.
+    to = claim.date ? Math.min(now, Date.parse(claim.date) + DAY) : now;
+    from = claim.since ? Date.parse(claim.since) : to - 30 * DAY;
   } else if (claim.date) {
     from = Date.parse(claim.date);
     to = from + DAY;
@@ -99,15 +103,23 @@ export async function checkClaim(cg: CoinGecko, claim: Claim, now = Date.now()):
     from = now - 7 * DAY;
     to = now;
   }
-  if (Number.isNaN(from) || Number.isNaN(to) || from > now) {
+  if (Number.isNaN(from) || Number.isNaN(to) || from > now || from >= to) {
     return { claim, coin: coinInfo, verdict: "no_data", headline: "The date on the screen couldn't be read." };
   }
-  const days = Math.min(365, Math.max(1, Math.ceil((now - from) / DAY) + 1));
-  const chart = await cg.get<{ prices: [number, number][] }>(
-    `/coins/${encodeURIComponent(coin.id)}/market_chart`,
-    { vs_currency: currency, days },
-    days <= 2 ? 120 : 900,
-  );
+  let chart: { prices?: [number, number][] };
+  if (now - from <= RECENT_DAYS * DAY) {
+    const days = Math.max(1, Math.ceil((now - from) / DAY) + 1);
+    chart = await cg.get(`/coins/${encodeURIComponent(coin.id)}/market_chart`, { vs_currency: currency, days }, days <= 2 ? 120 : 900);
+  } else {
+    // Older windows: ask for that window alone. market_chart counts back from today, stops at
+    // 365 days, and past 90 days gives one price a day, which can miss the day's real high.
+    // The range endpoint gives hourly prices for any window up to 90 days long.
+    chart = await cg.get(
+      `/coins/${encodeURIComponent(coin.id)}/market_chart/range`,
+      { vs_currency: currency, from: Math.floor((from - DAY) / 1000), to: Math.ceil(Math.min(now, to + DAY) / 1000) },
+      24 * 3600,
+    );
+  }
   const points = (chart.prices ?? []).filter(([t]) => t >= from - DAY / 24 && t <= to + DAY / 24);
   if (points.length === 0) {
     return { claim, coin: coinInfo, verdict: "no_data", headline: "CoinGecko has no prices for that period." };
@@ -119,7 +131,7 @@ export async function checkClaim(cg: CoinGecko, claim: Claim, now = Date.now()):
   const last = points[points.length - 1][1];
   const changePct = ((last - first) / first) * 100;
   // The points start up to an hour early for tolerance; report the period that was asked about.
-  const real = { low, high, currency, from: isoDay(Math.max(points[0][0], from)), to: isoDay(points[points.length - 1][0]), changePct };
+  const real = { low, high, currency, from: isoDay(Math.max(points[0][0], from)), to: isoDay(Math.min(points[points.length - 1][0], to - 1)), changePct };
 
   if (claim.price != null) {
     if (claim.price > high * (1 + PRICE_TOLERANCE) || claim.price < low * (1 - PRICE_TOLERANCE)) {
@@ -142,7 +154,7 @@ export async function checkClaim(cg: CoinGecko, claim: Claim, now = Date.now()):
         coin: coinInfo,
         real,
         verdict: "inflated_gain",
-        headline: `${shown(claim)}, but ${coin.symbol.toUpperCase()} actually moved ${changePct >= 0 ? "+" : ""}${changePct.toFixed(1)}% since ${real.from}.`,
+        headline: `${shown(claim)}, but ${coin.symbol.toUpperCase()} actually moved ${changePct >= 0 ? "+" : ""}${changePct.toFixed(1)}% ${to < now - DAY ? `from ${real.from} to ${real.to}` : `since ${real.from}`}.`,
       };
     }
   }

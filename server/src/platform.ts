@@ -1,4 +1,5 @@
 import type { CoinGecko, FetchLike } from "./coingecko.js";
+import { KNOWN_APPS, type KnownApp } from "./apps.js";
 import { foldHomoglyphs, imitates, parseSite, type LookalikeMatch } from "./domain.js";
 
 /** Shape of one item from CoinGecko `GET /exchanges`. */
@@ -26,12 +27,24 @@ export interface KnownExchange {
   image?: string;
 }
 
+/** A name worth checking imitations against: a well-known exchange, wallet or Solana app. */
+export interface Brand {
+  name: string;
+  domain: string;
+  label: string;
+  /** Also match near spellings (typos, swapped letters). Off for short names and plain words. */
+  fuzzy: boolean;
+}
+
 export interface ExchangeRegistry {
   byDomain: Map<string, KnownExchange>;
-  /** Brand labels worth checking imitations against (well-known exchanges only). */
-  brands: KnownExchange[];
+  apps: Map<string, KnownApp>;
+  brands: Brand[];
   count: number;
 }
+
+/** True when an exchange's name starts with the site's label: "Jup Lend AMM" for jup.ag. */
+const namesSite = (k: KnownExchange) => foldHomoglyphs(k.name.toLowerCase().replace(/[^a-z0-9]/g, "")).startsWith(foldHomoglyphs(k.label));
 
 export function buildRegistry(exchanges: CgExchange[]): ExchangeRegistry {
   const byDomain = new Map<string, KnownExchange>();
@@ -50,14 +63,25 @@ export function buildRegistry(exchanges: CgExchange[]): ExchangeRegistry {
       trustRank: e.trust_score_rank,
       image: e.image,
     };
-    // Keep the best-ranked exchange when several share a domain.
+    // Several pools can share one app's domain (Humidifi and Meteora pools under jup.ag).
+    // Prefer the one named after the site, then the best ranked.
     const prev = byDomain.get(site.domain);
-    if (!prev || (known.trustRank ?? 1e9) < (prev.trustRank ?? 1e9)) byDomain.set(site.domain, known);
+    const better =
+      !prev ||
+      (namesSite(known) && !namesSite(prev)) ||
+      (namesSite(known) === namesSite(prev) && (known.trustRank ?? 1e9) < (prev.trustRank ?? 1e9));
+    if (better) byDomain.set(site.domain, known);
   }
-  const brands = [...byDomain.values()]
-    .filter((k) => (k.trustScore ?? 0) >= 6 && k.label.length >= 4)
-    .sort((a, b) => (a.trustRank ?? 1e9) - (b.trustRank ?? 1e9));
-  return { byDomain, brands, count: exchanges.length };
+  const apps = new Map<string, KnownApp>();
+  for (const a of KNOWN_APPS) for (const d of a.domains) apps.set(d, a);
+  const exchangeBrands: Brand[] = [...byDomain.values()]
+    .filter((k) => (k.trustScore ?? 0) >= 6 && k.label.length >= 3 && !apps.has(k.domain))
+    .sort((a, b) => (a.trustRank ?? 1e9) - (b.trustRank ?? 1e9))
+    .map((k) => ({ name: k.name, domain: k.domain, label: k.label, fuzzy: k.label.length >= 4 }));
+  const appBrands: Brand[] = KNOWN_APPS.flatMap((a) =>
+    a.labels.map((label) => ({ name: a.name, domain: a.domains[0]!, label, fuzzy: a.fuzzy && label.length >= 4 })),
+  );
+  return { byDomain, apps, brands: [...exchangeBrands, ...appBrands], count: exchanges.length };
 }
 
 /** Loads every exchange CoinGecko tracks (paged, 250 per page), cached for a day. */
@@ -74,9 +98,10 @@ export async function loadRegistry(cg: CoinGecko): Promise<ExchangeRegistry> {
 export interface PlatformResult {
   input: string;
   domain: string | null;
-  verdict: "known_exchange" | "impersonation" | "not_tracked" | "invalid";
+  verdict: "known_exchange" | "known_app" | "impersonation" | "not_tracked" | "invalid";
   headline: string;
   exchange?: Omit<KnownExchange, "label">;
+  app?: { name: string; kind: KnownApp["kind"]; domain: string };
   imitates?: { name: string; domain: string; reason: LookalikeMatch["reason"] };
   domainAgeDays?: number | null;
   reasons: string[];
@@ -160,6 +185,23 @@ export async function checkPlatform(
     };
   }
 
+  const app = registry.apps.get(site.domain);
+  if (app) {
+    const asks = app.kind === "wallet" ? "your recovery phrase" : "you to send crypto";
+    return {
+      input: raw,
+      domain: site.domain,
+      verdict: "known_app",
+      headline: `This is the real ${app.name} website.`,
+      app: { name: app.name, kind: app.kind, domain: app.domains[0]! },
+      reasons: [
+        `${app.name} is ${app.what}, and ${site.domain} is its own address.`,
+        `${app.name} will never message you first or ask for ${asks}.`,
+      ],
+      exchangesTracked: registry.count,
+    };
+  }
+
   const known = registry.byDomain.get(site.domain);
   if (known) {
     const { label: _label, ...exchange } = known;
@@ -180,17 +222,27 @@ export async function checkPlatform(
     };
   }
 
-  let match: { brand: KnownExchange; m: LookalikeMatch } | null = null;
-  // Same name on another domain, e.g. kraken.co-trade.io → label "co-trade"; kraken.app → label "kraken".
-  const sameName = registry.brands.find((b) => b.label === site.label);
-  if (sameName) match = { brand: sameName, m: { brand: sameName.label, reason: "other-domain", distance: 0 } };
+  let match: { brand: Brand; m: LookalikeMatch } | null = null;
+  const folded = foldHomoglyphs(site.label);
+  // Same name on another domain, e.g. kraken.app, or l3dger.com.
+  const sameName = registry.brands.find((b) => b.label === site.label || foldHomoglyphs(b.label) === folded);
+  if (sameName) {
+    const reason = sameName.label === site.label ? "other-domain" : "homoglyph";
+    match = { brand: sameName, m: { brand: sameName.label, reason, distance: 0 } };
+  }
+  // A whole brand name as one part of a hyphenated name: okx-earn.app, phantom-app.org.
+  if (!match && site.label.includes("-")) {
+    const tokens = site.label.split("-").map(foldHomoglyphs);
+    const inName = registry.brands.find((b) => tokens.includes(foldHomoglyphs(b.label)));
+    if (inName) match = { brand: inName, m: { brand: inName.label, reason: "brand-plus-words", distance: 0 } };
+  }
   // Brand put in front of someone else's domain, e.g. binance.account-verify.com.
   if (!match && site.subdomain) {
     const parts = site.subdomain.split(/[.-]/).map(foldHomoglyphs);
     const inSub = registry.brands.find((b) => parts.includes(foldHomoglyphs(b.label)));
     if (inSub) match = { brand: inSub, m: { brand: inSub.label, reason: "brand-in-subdomain", distance: 0 } };
   }
-  for (const brand of match ? [] : registry.brands) {
+  for (const brand of match ? [] : registry.brands.filter((b) => b.fuzzy)) {
     const m = imitates(site.label, brand.label);
     if (m && (!match || m.distance < match.m.distance)) match = { brand, m };
     if (match?.m.distance === 0) break;
@@ -218,14 +270,14 @@ export async function checkPlatform(
   }
 
   reasons.unshift(
-    `${site.domain} is not one of the ${registry.count.toLocaleString("en-US")} exchanges CoinGecko tracks.`,
+    `${site.domain} is not one of the ${registry.count.toLocaleString("en-US")} exchanges CoinGecko tracks, or a wallet or Solana app on Reved's list.`,
   );
   reasons.push("Investment scams use trading sites that look real but aren't listed anywhere.");
   return {
     input: raw,
     domain: site.domain,
     verdict: "not_tracked",
-    headline: "Not a known exchange.",
+    headline: "Not a known exchange or app.",
     domainAgeDays: age,
     reasons,
     exchangesTracked: registry.count,

@@ -240,6 +240,7 @@ private fun VerdictCard(tone: Tone, chip: String, title: String, detail: String?
 private fun PlatformCard(r: PlatformResult) {
     val chip = when (r.verdict) {
         "known_exchange" -> "Real exchange"
+        "known_app" -> if (r.appKind == "wallet") "Real wallet" else "Real app"
         "impersonation" -> "Imitation"
         "not_tracked" -> "Unknown site"
         else -> "Can't read that"

@@ -68,7 +68,38 @@ describe("checkPlatform (F5)", () => {
   it("says when a site is not a tracked exchange", async () => {
     const r = await checkPlatform("https://quantumprofit-ai.io/dashboard", registry, async () => 40);
     expect(r.verdict).toBe("not_tracked");
-    expect(r.headline).toBe("Not a known exchange.");
+    expect(r.headline).toBe("Not a known exchange or app.");
+  });
+
+  it.each([
+    ["jup.ag", "Jupiter"],
+    ["https://station.jup.ag/swap", "Jupiter"],
+    ["https://swap.pump.fun", "Pump.fun"],
+    ["phantom.app", "Phantom"],
+    ["solflare.com", "Solflare"],
+  ])("names the real wallet or app behind %s, not a pool that shares its domain", async (url, name) => {
+    const r = await checkPlatform(url, registry, noAge);
+    expect(r.verdict).toBe("known_app");
+    expect(r.app?.name).toBe(name);
+  });
+
+  it.each([
+    ["okx-earn.app", "OKX"],
+    ["okx.app", "OKX"],
+    ["phantom-app.org", "Phantom"],
+    ["solfIare.com", "Solflare"],
+    ["jupiter-airdrop.com", "Jupiter"],
+    ["pump-fun.app", "Pump.fun"],
+    ["l3dger.com", "Ledger"],
+    ["seeker-claim.xyz", "Solana Mobile"],
+  ])("flags %s as imitating %s", async (url, name) => {
+    const r = await checkPlatform(url, registry, noAge);
+    expect(r.verdict).toBe("impersonation");
+    expect(r.imitates?.name).toBe(name);
+  });
+
+  it.each(["pumpkin.com", "jump.com", "tensorflow.org", "orcas.org"])("leaves ordinary words like %s alone", async (url) => {
+    expect((await checkPlatform(url, registry, noAge)).verdict).toBe("not_tracked");
   });
 
   it("rejects text without an address", async () => {
@@ -113,6 +144,25 @@ describe("checkClaim (F6)", () => {
     expect(r.verdict).toBe("inflated_gain");
     expect(r.headline).toMatch(/^The screen shows \+696% at 20x, which needs SOL to rise 34\.8%/);
     expect(r.real!.from).toBe("2026-11-15");
+  });
+
+  it("ends a dated gain on its date, not today", async () => {
+    const { cg: c } = cg();
+    const r = await checkClaim(c, { asset: "SOL", gainPct: 38, date: "2026-11-25" }, RECORDED_AT);
+    expect(r.verdict).toBe("inflated_gain");
+    expect(r.real!.to).toBe("2026-11-25");
+    expect(r.headline).toMatch(/moved -\d+\.\d% from 2026-1\d-\d\d to 2026-11-25\.$/);
+  });
+
+  it("reads prices older than a year from the range endpoint", async () => {
+    const { cg: c, f } = cg();
+    const ok = await checkClaim(c, { asset: "SOL", price: 190, date: "2024-03-16" }, RECORDED_AT);
+    expect(ok.verdict).toBe("consistent");
+    expect(ok.real!.from).toBe("2024-03-16");
+    expect(ok.real!.to).toBe("2024-03-16");
+    expect(f.calls.some((u) => u.includes("/market_chart/range?") && u.includes("from=1710460800"))).toBe(true);
+    const fake = await checkClaim(c, { asset: "SOL", price: 420, date: "2024-03-16" }, RECORDED_AT);
+    expect(fake.verdict).toBe("fake_price");
   });
 
   it("flags coins CoinGecko doesn't list", async () => {
