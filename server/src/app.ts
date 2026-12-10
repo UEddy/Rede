@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { verifySiws, type SiwsInput } from "./auth.js";
 import { checkClaim, type Claim } from "./claims.js";
 import { CoinGecko, CoinGeckoError, type FetchLike } from "./coingecko.js";
 import { checkPlatform, domainAgeDays, loadRegistry, type ExchangeRegistry } from "./platform.js";
@@ -11,6 +12,10 @@ export interface Config {
   ALLOW_PUBLIC_FALLBACK?: string;
   SOLANA_RPC_MAINNET?: string;
   SOLANA_RPC_DEVNET?: string;
+  /** Signs session tokens after Sign-In With Solana. Secret. */
+  SESSION_SECRET?: string;
+  /** Comma-separated domains a SIWS message may name. */
+  SIWS_DOMAINS?: string;
 }
 
 export interface Deps {
@@ -18,6 +23,8 @@ export interface Deps {
   fetch: FetchLike;
   rpcMainnet: string;
   rpcDevnet: string;
+  sessionSecret: string;
+  siwsDomains: string[];
   now?: () => number;
   /** Requests per minute per client. */
   rateLimit?: number;
@@ -35,7 +42,16 @@ export function depsFromConfig(cfg: Config, fetchImpl: FetchLike = (i, init) => 
     fetch: fetchImpl,
     rpcMainnet: cfg.SOLANA_RPC_MAINNET || "https://api.mainnet-beta.solana.com",
     rpcDevnet: cfg.SOLANA_RPC_DEVNET || "https://api.devnet.solana.com",
+    sessionSecret: sessionSecret(cfg),
+    siwsDomains: (cfg.SIWS_DOMAINS || "reved.pages.dev").split(",").map((d) => d.trim()).filter(Boolean),
   };
+}
+
+function sessionSecret(cfg: Config): string {
+  if (cfg.SESSION_SECRET) return cfg.SESSION_SECRET;
+  if (cfg.ALLOW_PUBLIC_FALLBACK !== "true") throw new Error("SESSION_SECRET is not set");
+  // Development only: sessions last until the process restarts.
+  return crypto.randomUUID() + crypto.randomUUID();
 }
 
 class Limiter {
@@ -76,6 +92,16 @@ export function createApp(deps: Deps) {
   });
 
   app.get("/health", (c) => c.json({ ok: true, coingecko: deps.cg.mode }));
+
+  /** F9: Sign-In With Solana. The wallet proves who you are; you get a session token back. */
+  app.post("/v1/auth/siws", async (c) => {
+    const body = await c.req.json<SiwsInput>().catch(() => null);
+    if (!body?.address || !body.signedMessage || !body.signature) {
+      return c.json({ error: "Send {address, signedMessage, signature}" }, 400);
+    }
+    const result = await verifySiws(body, { domains: deps.siwsDomains, secret: deps.sessionSecret, now: now() });
+    return result.ok ? c.json(result) : c.json({ error: result.reason }, 401);
+  });
 
   /** F5: is this trading site a real exchange? */
   app.get("/v1/platform", async (c) => {

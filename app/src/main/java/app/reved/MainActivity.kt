@@ -2,121 +2,115 @@ package app.reved
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.reved.ui.components.NavItem
+import app.reved.ui.components.PillNav
+import app.reved.ui.screens.CheckMode
+import app.reved.ui.screens.CheckScreen
+import app.reved.ui.screens.HomeScreen
+import app.reved.ui.screens.VaultScreen
+import app.reved.ui.screens.WelcomeScreen
+import app.reved.ui.screens.YouScreen
 import app.reved.ui.theme.RevedTheme
-import com.solanamobile.seekerconnect.compose.SeekerConnectButton
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogs
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
         setContent {
             RevedTheme {
-                val viewModel: MainViewModel = viewModel()
-                val state by viewModel.uiState.collectAsStateWithLifecycle()
-
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    WalletScreen(
-                        state = state,
-                        onConnect = { viewModel.connect(this) },
-                        onSignMessage = { viewModel.signMessage(this, "Hello from Reved!") },
-                        onDisconnect = { viewModel.disconnect() },
-                        modifier = Modifier.padding(innerPadding),
-                    )
+                val vm: MainViewModel = viewModel()
+                val state by vm.state.collectAsStateWithLifecycle()
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background),
+                ) {
+                    if (state.address == null || !state.signedIn) {
+                        WelcomeScreen(state.busy, state.message) { vm.signIn(this@MainActivity) }
+                    } else {
+                        RevedApp(state, vm)
+                    }
                 }
-                SeekerConnectDialogs(viewModel.dialogs)
+                SeekerConnectDialogs(vm.dialogs)
             }
         }
     }
-}
 
-@Composable
-fun WalletScreen(
-    state: WalletUiState,
-    onConnect: () -> Unit,
-    onSignMessage: () -> Unit,
-    onDisconnect: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = "Reved + Seeker Connect",
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
+    @Composable
+    private fun RevedApp(state: AppState, vm: MainViewModel) {
+        var tab by rememberSaveable { mutableIntStateOf(0) }
+        var mode by rememberSaveable { mutableStateOf(CheckMode.Site) }
+        BackHandler(enabled = tab != 0) { tab = 0 }
+
+        val insets = WindowInsets.safeDrawing.asPaddingValues()
+        val dir = LocalLayoutDirection.current
+        val padding = PaddingValues(
+            start = insets.calculateStartPadding(dir),
+            end = insets.calculateEndPadding(dir),
+            top = insets.calculateTopPadding() + 8.dp,
+            bottom = insets.calculateBottomPadding() + 104.dp,
         )
-        if (state.address == null) {
-            SeekerConnectButton(onClick = onConnect, enabled = !state.isLoading)
-        } else {
-            Text(
-                text = "Connected: ${state.address.take(4)}…${state.address.takeLast(4)}",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Button(onClick = onSignMessage, enabled = !state.isLoading) {
-                Text("Sign message")
+
+        Box(Modifier.fillMaxSize()) {
+            AnimatedContent(tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { t ->
+                when (t) {
+                    0 -> HomeScreen(state, padding, onRefresh = vm::refreshWallet, onCheck = { mode = it; tab = 1 })
+                    1 -> CheckScreen(state, mode, padding, onMode = { mode = it }, onCheckSite = vm::checkPlatform, onCheckToken = vm::checkToken)
+                    2 -> VaultScreen(padding)
+                    else -> YouScreen(state, padding, onCurrency = vm::setCurrency, onApiBase = vm::setApiBase, onSignOut = vm::disconnect)
+                }
             }
-            OutlinedButton(onClick = onDisconnect, enabled = !state.isLoading) {
-                Text("Disconnect")
-            }
-        }
-        state.message?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center,
+            PillNav(
+                items = listOf(
+                    NavItem("Home", Icons.Rounded.Home),
+                    NavItem("Check", Icons.Rounded.TravelExplore),
+                    NavItem("Vault", Icons.Rounded.Lock),
+                    NavItem("You", Icons.Rounded.Person),
+                ),
+                selected = tab,
+                onSelect = { tab = it },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 16.dp),
             )
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun WalletScreenDisconnectedPreview() {
-    RevedTheme {
-        WalletScreen(
-            state = WalletUiState(),
-            onConnect = {},
-            onSignMessage = {},
-            onDisconnect = {},
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun WalletScreenConnectedPreview() {
-    RevedTheme {
-        WalletScreen(
-            state = WalletUiState(address = "Ho5vmods3ZvjAegHJ8mZTnDa1zbp2Rw4HDNy8Ni2bjfU"),
-            onConnect = {},
-            onSignMessage = {},
-            onDisconnect = {},
-        )
     }
 }

@@ -14,6 +14,8 @@ function app(routes: Route[] = coingeckoRoutes, extra: { rateLimit?: number; api
       fetch: f,
       rpcMainnet: "https://api.mainnet-beta.solana.com",
       rpcDevnet: "https://api.devnet.solana.com",
+      sessionSecret: "test-secret",
+      siwsDomains: ["reved.pages.dev"],
       now: () => RECORDED_AT,
       rateLimit: extra.rateLimit,
     }),

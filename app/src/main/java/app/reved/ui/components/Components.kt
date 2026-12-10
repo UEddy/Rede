@@ -1,0 +1,297 @@
+package app.reved.ui.components
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.reved.net.Tone
+import app.reved.ui.rememberHaptics
+import app.reved.ui.theme.LocalForest
+import app.reved.ui.theme.LocalVerdicts
+import java.text.NumberFormat
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.sin
+
+/** Small uppercase label above a section or a number. */
+@Composable
+fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(text.uppercase(), modifier = modifier, style = MaterialTheme.typography.labelSmall, color = color)
+}
+
+@Composable
+fun RevedCard(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
+    onClick: (() -> Unit)? = null,
+    padding: Dp = 22.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val haptics = rememberHaptics()
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .then(
+                if (onClick != null) Modifier.clickable(role = Role.Button) { haptics.tick(); onClick() } else Modifier,
+            ),
+        color = color,
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Column(Modifier.padding(padding), content = content)
+    }
+}
+
+/** Full-width pill button, 56dp tall: the one obvious next step on a screen. */
+@Composable
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    container: Color = MaterialTheme.colorScheme.primary,
+    content: Color = MaterialTheme.colorScheme.onPrimary,
+    icon: ImageVector? = null,
+) {
+    val haptics = rememberHaptics()
+    Button(
+        onClick = { haptics.tick(); onClick() },
+        enabled = enabled,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(56.dp),
+        shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** An indeterminate progress line drawn as a travelling wave: calmer than a spinner. */
+@Composable
+fun WavyProgress(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
+    track: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    amplitude: Dp = 3.dp,
+    wavelength: Dp = 28.dp,
+) {
+    val phase by rememberInfiniteTransition(label = "wave").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Restart),
+        label = "phase",
+    )
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(amplitude * 2 + 6.dp)
+            .semantics { contentDescription = "Loading" },
+    ) {
+        val amp = amplitude.toPx()
+        val wl = wavelength.toPx()
+        val mid = size.height / 2
+        val stroke = 4.dp.toPx()
+        drawLine(track, start = androidx.compose.ui.geometry.Offset(0f, mid), end = androidx.compose.ui.geometry.Offset(size.width, mid), strokeWidth = stroke, cap = StrokeCap.Round)
+        val path = Path()
+        var x = 0f
+        path.moveTo(0f, mid)
+        while (x <= size.width * 0.62f) {
+            val y = mid + amp * sin(((x / wl) - phase) * 2 * PI).toFloat()
+            path.lineTo(x, y)
+            x += 2f
+        }
+        drawPath(path, color, style = Stroke(width = stroke, cap = StrokeCap.Round))
+    }
+}
+
+data class ToneColors(val fg: Color, val bg: Color, val icon: ImageVector)
+
+@Composable
+fun toneColors(tone: Tone): ToneColors {
+    val v = LocalVerdicts.current
+    return when (tone) {
+        Tone.Safe -> ToneColors(v.safe, v.safeContainer, Icons.Rounded.CheckCircle)
+        Tone.Caution -> ToneColors(v.caution, v.cautionContainer, Icons.Rounded.WarningAmber)
+        Tone.Danger -> ToneColors(v.danger, v.dangerContainer, Icons.Rounded.ErrorOutline)
+        Tone.Neutral -> ToneColors(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceContainerHigh, Icons.Rounded.Info)
+    }
+}
+
+@Composable
+fun ToneChip(tone: Tone, text: String, modifier: Modifier = Modifier) {
+    val c = toneColors(tone)
+    Row(
+        modifier
+            .clip(CircleShape)
+            .background(c.bg)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(c.icon, contentDescription = null, tint = c.fg, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = c.fg)
+    }
+}
+
+/** One line of evidence under a verdict. */
+@Composable
+fun ReasonRow(tone: Tone, text: String) {
+    val c = toneColors(tone)
+    Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
+        Box(
+            Modifier
+                .padding(top = 2.dp)
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(c.bg),
+            contentAlignment = Alignment.Center,
+        ) { Icon(c.icon, null, tint = c.fg, modifier = Modifier.size(14.dp)) }
+        Spacer(Modifier.width(12.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** CoinGecko attribution, shown wherever its data appears. */
+@Composable
+fun Attribution(modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text("Data by CoinGecko", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+data class NavItem(val label: String, val icon: ImageVector)
+
+/** Floating pill navigation. The selected item grows to show its label. */
+@Composable
+fun PillNav(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val haptics = rememberHaptics()
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = LocalForest.current.bg,
+        shadowElevation = 10.dp,
+    ) {
+        Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            items.forEachIndexed { i, item ->
+                val isSel = i == selected
+                val bg by animateColorAsState(
+                    if (isSel) LocalForest.current.accent else Color.Transparent,
+                    spring(stiffness = 500f),
+                    label = "navbg",
+                )
+                val fg = if (isSel) LocalForest.current.bg else LocalForest.current.fg
+                Row(
+                    Modifier
+                        .clip(CircleShape)
+                        .background(bg)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Tab,
+                        ) {
+                            if (!isSel) haptics.tick()
+                            onSelect(i)
+                        }
+                        .semantics { this.selected = isSel; contentDescription = item.label }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(item.icon, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
+                    AnimatedVisibility(isSel, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
+                        Text(
+                            item.label,
+                            modifier = Modifier.padding(start = 8.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = fg,
+                            maxLines = 1,
+                            overflow = TextOverflow.Clip,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val SYMBOLS = mapOf(
+    "usd" to "$", "eur" to "€", "gbp" to "£", "ngn" to "₦", "inr" to "₹", "jpy" to "¥", "cny" to "¥", "krw" to "₩",
+    "php" to "₱", "try" to "₺", "vnd" to "₫", "uah" to "₴", "brl" to "R$", "idr" to "Rp", "zar" to "R", "kes" to "KSh ",
+    "thb" to "฿", "pln" to "zł ", "cad" to "CA$", "aud" to "A$", "mxn" to "MX$", "sgd" to "S$", "hkd" to "HK$",
+)
+
+fun formatMoney(amount: Double, currency: String): String {
+    val code = currency.lowercase(Locale.ROOT)
+    val f = NumberFormat.getNumberInstance(Locale.getDefault())
+    f.maximumFractionDigits = if (amount >= 1000) 0 else 2
+    f.minimumFractionDigits = if (amount >= 1000) 0 else 2
+    val symbol = SYMBOLS[code] ?: (code.uppercase(Locale.ROOT) + " ")
+    return symbol + f.format(amount)
+}
+
+fun shortAddress(a: String) = if (a.length > 10) "${a.take(4)}…${a.takeLast(4)}" else a

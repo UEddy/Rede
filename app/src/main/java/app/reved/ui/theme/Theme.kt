@@ -1,58 +1,108 @@
 package app.reved.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+private val Light = lightColorScheme(
+    primary = Verde40, onPrimary = Color.White,
+    primaryContainer = Verde90, onPrimaryContainer = Verde10,
+    secondary = Moss40, onSecondary = Color.White,
+    secondaryContainer = Moss90, onSecondaryContainer = Verde10,
+    tertiary = Lagoon40, onTertiary = Color.White,
+    tertiaryContainer = Lagoon90, onTertiaryContainer = Color(0xFF001F25),
+    error = Coral40, onError = Color.White,
+    errorContainer = Coral90, onErrorContainer = Coral10,
+    background = Sage98, onBackground = Ink,
+    surface = Sage98, onSurface = Ink,
+    surfaceVariant = Sage90, onSurfaceVariant = Sage30,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF1F5EE),
+    surfaceContainer = Sage95,
+    surfaceContainerHigh = Sage92,
+    surfaceContainerHighest = Sage90,
+    outline = Sage50, outlineVariant = Sage80,
+    inverseSurface = Verde20, inverseOnSurface = Verde95, inversePrimary = Verde80,
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
+private val Dark = darkColorScheme(
+    primary = Verde80, onPrimary = Verde20,
+    primaryContainer = Verde30, onPrimaryContainer = Verde90,
+    secondary = Color(0xFFB3CDBC), onSecondary = Color(0xFF1F352A),
+    secondaryContainer = Color(0xFF354B3F), onSecondaryContainer = Moss90,
+    tertiary = Color(0xFF9CCFDB), onTertiary = Color(0xFF00363F),
+    tertiaryContainer = Color(0xFF144E59), onTertiaryContainer = Lagoon90,
+    error = Coral80, onError = Color(0xFF5F1200),
+    errorContainer = Color(0xFF8A2510), onErrorContainer = Coral90,
+    background = Night, onBackground = Mist,
+    surface = Night, onSurface = Mist,
+    surfaceVariant = Night4, onSurfaceVariant = MistDim,
+    surfaceContainerLowest = Color(0xFF08100C),
+    surfaceContainerLow = Night1,
+    surfaceContainer = Night2,
+    surfaceContainerHigh = Night3,
+    surfaceContainerHighest = Night4,
+    outline = Color(0xFF89958B), outlineVariant = Color(0xFF3C4840),
+    inverseSurface = Mist, inverseOnSurface = Night2, inversePrimary = Verde40,
+)
 
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+/** Colours Material has no slot for: verdict states. */
+/** Deep forest green for the guard card and the floating nav, in both themes. */
+@Immutable
+data class Forest(val bg: Color, val fg: Color, val accent: Color)
+
+private val LightForest = Forest(bg = Verde20, fg = Verde95, accent = Verde80)
+private val DarkForest = Forest(bg = Color(0xFF1C3B2D), fg = Verde95, accent = Verde80)
+val LocalForest = staticCompositionLocalOf { LightForest }
+
+@Immutable
+data class Verdicts(
+    val safe: Color, val onSafe: Color, val safeContainer: Color,
+    val caution: Color, val cautionContainer: Color,
+    val danger: Color, val onDanger: Color, val dangerContainer: Color,
+)
+
+private val LightVerdicts = Verdicts(
+    safe = Verde40, onSafe = Color.White, safeContainer = Verde95,
+    caution = Amber40, cautionContainer = Amber90,
+    danger = Coral50, onDanger = Color.White, dangerContainer = Coral90,
+)
+private val DarkVerdicts = Verdicts(
+    safe = Verde80, onSafe = Verde20, safeContainer = Color(0xFF16352A),
+    caution = Color(0xFFFFB951), cautionContainer = Color(0xFF3F2E00),
+    danger = Color(0xFFFF8A6B), onDanger = Color(0xFF3D0700), dangerContainer = Color(0xFF4A160A),
+)
+
+val LocalVerdicts = staticCompositionLocalOf { LightVerdicts }
+
+val RevedShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(30.dp),
+    extraLarge = RoundedCornerShape(40.dp),
 )
 
 @Composable
-fun RevedTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+fun RevedTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    CompositionLocalProvider(
+        LocalVerdicts provides if (darkTheme) DarkVerdicts else LightVerdicts,
+        LocalForest provides if (darkTheme) DarkForest else LightForest,
+    ) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) Dark else Light,
+            typography = Typography,
+            shapes = RevedShapes,
+            content = content,
+        )
     }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
 }

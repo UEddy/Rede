@@ -1,6 +1,15 @@
+import java.util.Properties
+
+fun localProp(key: String): String? {
+    val f = rootProject.file("local.properties")
+    if (!f.exists()) return null
+    return Properties().apply { f.inputStream().use { load(it) } }.getProperty(key)
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -15,6 +24,13 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Where the Reved API runs. Override with -PrevedApiBase=https://... or in local.properties.
+        val apiBase = (project.findProperty("revedApiBase") as String?)
+            ?: localProp("reved.apiBase")
+            ?: "http://10.0.2.2:8787"
+        buildConfigField("String", "API_BASE", "\"$apiBase\"")
+        buildConfigField("String", "SIWS_DOMAIN", "\"reved.pages.dev\"")
     }
 
     buildTypes {
@@ -31,8 +47,15 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { it.systemProperty("robolectric.pixelCopyRenderMode", "hardware") }
+        }
+    }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -40,6 +63,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
@@ -51,10 +75,20 @@ dependencies {
     implementation(libs.seeker.connect)
     implementation(libs.seeker.connect.compose)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+// Maven Central rate-limits the 160 MB 1.0.20 download from this build machine; 1.0.19 is compatible.
+configurations.configureEach {
+    resolutionStrategy.force("org.robolectric:nativeruntime-dist-compat:1.0.19")
 }

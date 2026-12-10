@@ -1,0 +1,194 @@
+package app.reved.ui.screens
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Screenshot
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Toll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.unit.dp
+import app.reved.AppState
+import app.reved.Load
+import app.reved.ui.components.Attribution
+import app.reved.ui.components.Eyebrow
+import app.reved.ui.components.RevedCard
+import app.reved.ui.components.WavyProgress
+import app.reved.ui.components.formatMoney
+import app.reved.ui.components.shortAddress
+import app.reved.ui.rememberHaptics
+import app.reved.ui.theme.LocalForest
+import app.reved.ui.theme.Serif
+
+enum class CheckMode { Site, Token, Screenshot }
+
+@Composable
+fun HomeScreen(state: AppState, contentPadding: PaddingValues, onRefresh: () -> Unit, onCheck: (CheckMode) -> Unit) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Reved", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.weight(1f))
+                state.address?.let {
+                    Row(
+                        Modifier
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(shortAddress(it), style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
+        item { GuardCard(Modifier.padding(horizontal = 16.dp)) }
+        item { WalletCard(state, onRefresh, Modifier.padding(horizontal = 16.dp)) }
+        item {
+            Eyebrow("Something feel off? Check it", Modifier.padding(start = 28.dp, top = 10.dp, bottom = 2.dp))
+        }
+        item {
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                CheckTile(Icons.Rounded.Language, "Is this trading site real?", "Compared with every exchange CoinGecko tracks") { onCheck(CheckMode.Site) }
+                CheckTile(Icons.Rounded.Toll, "Is this token what they say?", "Liquidity, holders and look-alikes") { onCheck(CheckMode.Token) }
+                CheckTile(Icons.Rounded.Screenshot, "Are these profits real?", "Screenshot prices against real history") { onCheck(CheckMode.Screenshot) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuardCard(modifier: Modifier = Modifier) {
+    val forest = LocalForest.current
+    RevedCard(modifier, color = forest.bg) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(forest.accent.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.Shield, null, tint = forest.accent) }
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Eyebrow("Pressure guard", color = forest.accent)
+                Text("Not switched on yet", style = MaterialTheme.typography.titleLarge, color = forest.fg)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "Reved will step in when your wallet opens during a call or after a pushy message. Setup arrives in the next build.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = forest.fg.copy(alpha = 0.8f),
+        )
+    }
+}
+
+@Composable
+private fun WalletCard(state: AppState, onRefresh: () -> Unit, modifier: Modifier = Modifier) {
+    val haptics = rememberHaptics()
+    RevedCard(modifier, color = MaterialTheme.colorScheme.primaryContainer) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Eyebrow("What a scammer is after", color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f))
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = { haptics.tick(); onRefresh() }, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Rounded.Refresh, "Refresh value", tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+        }
+        AnimatedContent(state.wallet, label = "wallet") { w ->
+            Column {
+                when (w) {
+                    is Load.Ready -> {
+                        Text(
+                            formatMoney(w.value.total, w.value.currency),
+                            style = MaterialTheme.typography.displayMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        Text(
+                            buildString {
+                                append("%.3f SOL".format(w.value.sol))
+                                val others = (w.value.tokens - 1).coerceAtLeast(0)
+                                if (others > 0) append(" and $others other token${if (others == 1) "" else "s"}")
+                                append(" on Solana mainnet")
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                        )
+                    }
+                    is Load.Failed -> Text(
+                        w.message,
+                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = Serif, fontStyle = FontStyle.Italic),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(vertical = 10.dp),
+                    )
+                    else -> WavyProgress(Modifier.padding(vertical = 26.dp))
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Attribution()
+    }
+}
+
+@Composable
+private fun CheckTile(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+    RevedCard(onClick = onClick, padding = 18.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(46.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer) }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+        }
+    }
+}

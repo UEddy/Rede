@@ -1,18 +1,25 @@
 package app.reved
 
 import android.app.Application
+import android.content.Context
+import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
-import com.funkatronics.encoders.Base58
+import app.reved.net.PlatformResult
+import app.reved.net.RevedApi
+import app.reved.net.TokenResult
+import app.reved.net.WalletValue
 import com.solanamobile.seekerconnect.DappIdentity
 import com.solanamobile.seekerconnect.SeekerConnect
 import com.solanamobile.seekerconnect.SeekerConnectConfig
 import com.solanamobile.seekerconnect.SeekerConnectException
+import com.solanamobile.seekerconnect.SeekerSignInPayload
 import com.solanamobile.seekerconnect.android.MwaSeekerLink
 import com.solanamobile.seekerconnect.android.SharedPreferencesAuthorizationCache
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,22 +27,40 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.security.SecureRandom
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import java.util.Currency
+import java.util.Locale
 
-data class WalletUiState(
+/** A value that is loading, loaded or failed. */
+sealed interface Load<out T> {
+    data object Idle : Load<Nothing>
+    data object Loading : Load<Nothing>
+    data class Ready<T>(val value: T) : Load<T>
+    data class Failed(val message: String) : Load<Nothing>
+}
+
+data class AppState(
     val address: String? = null,
-    val isLoading: Boolean = false,
+    val signedIn: Boolean = false,
+    val busy: Boolean = false,
     val message: String? = null,
+    val currency: String = "usd",
+    val wallet: Load<WalletValue> = Load.Idle,
+    val platform: Load<PlatformResult> = Load.Idle,
+    val token: Load<TokenResult> = Load.Idle,
+    val apiBase: String = BuildConfig.API_BASE,
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val dialogs = SeekerConnectDialogState()
+    private val prefs = application.getSharedPreferences("reved", Context.MODE_PRIVATE)
 
-    // Replace with your app's own domain and host a Digital Asset Links file there so
-    // wallets can verify your app identity: https://docs.solanamobile.com/android-native/using_mobile_wallet_adapter
     private val seekerConnect = SeekerConnect(
         SeekerConnectConfig(
-            identity = DappIdentity("Reved", "https://yourdapp.com", "favicon.ico"),
+            identity = DappIdentity("Reved", "https://${BuildConfig.SIWS_DOMAIN}", "favicon.ico"),
             chain = "solana:devnet",
         ),
         MwaSeekerLink(application),
@@ -43,41 +68,135 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         dialogs,
     )
 
-    private val _uiState = MutableStateFlow(WalletUiState())
-    val uiState: StateFlow<WalletUiState> = _uiState.asStateFlow()
+    private val _state = MutableStateFlow(
+        AppState(
+            currency = prefs.getString("currency", null) ?: localCurrency(),
+            apiBase = prefs.getString("apiBase", null) ?: BuildConfig.API_BASE,
+            signedIn = prefs.getString("session", null) != null,
+        ),
+    )
+    val state: StateFlow<AppState> = _state.asStateFlow()
+
+    private val api = RevedApi { _state.value.apiBase }
+    private var walletJob: Job? = null
 
     init {
         seekerConnect.authorization
-            .onEach { authorization -> _uiState.update { it.copy(address = authorization?.accounts?.first()?.address) } }
+            .onEach { auth ->
+                val address = auth?.accounts?.firstOrNull()?.address
+                val changed = address != _state.value.address
+                _state.update { it.copy(address = address, signedIn = it.signedIn && address != null) }
+                if (address != null && changed) refreshWallet()
+                if (address == null) _state.update { it.copy(wallet = Load.Idle) }
+            }
             .launchIn(viewModelScope)
-        viewModelScope.launch { seekerConnect.restore() }
+        viewModelScope.launch { runCatching { seekerConnect.restore() } }
     }
 
-    fun connect(host: ComponentActivity) = host.lifecycleScope.launch {
-        perform { seekerConnect.connect(host); null }
-    }
-
-    fun signMessage(host: ComponentActivity, message: String) = host.lifecycleScope.launch {
-        perform {
-            val address = checkNotNull(_uiState.value.address)
-            val signature = seekerConnect.signMessages(host, listOf(address), listOf(message.encodeToByteArray())).single()
-            "Signature: ${Base58.encodeToString(signature)}"
+    /**
+     * Connect and Sign-In With Solana in one wallet prompt. The signed message proves to the
+     * Reved API that this phone controls the wallet; nothing is spent and no funds move.
+     */
+    fun signIn(host: ComponentActivity) = host.lifecycleScope.launch {
+        _state.update { it.copy(busy = true, message = null) }
+        try {
+            val now = Instant.now()
+            val result = seekerConnect.signIn(
+                host,
+                SeekerSignInPayload(
+                    domain = BuildConfig.SIWS_DOMAIN,
+                    statement = "Sign in to Reved. This doesn't cost anything and can't move your funds.",
+                    uri = "https://${BuildConfig.SIWS_DOMAIN}",
+                    version = "1",
+                    chainId = "devnet",
+                    nonce = nonce(),
+                    issuedAt = now.toString(),
+                    expirationTime = now.plus(10, ChronoUnit.MINUTES).toString(),
+                ),
+            )
+            val b64 = { b: ByteArray -> Base64.encodeToString(b, Base64.NO_WRAP) }
+            val session = runCatching { api.signIn(result.address, b64(result.signedMessage), b64(result.signature)) }
+            session.onSuccess { s -> prefs.edit().putString("session", s.token).apply() }
+            _state.update {
+                it.copy(
+                    signedIn = true,
+                    message = if (session.isSuccess) null else "Signed in. Reved's server couldn't be reached, so checks may be unavailable.",
+                )
+            }
+            refreshWallet()
+        } catch (e: SeekerConnectException) {
+            _state.update { it.copy(message = describe(e)) }
+        } finally {
+            _state.update { it.copy(busy = false) }
         }
     }
 
     fun disconnect() = viewModelScope.launch {
-        perform { seekerConnect.disconnect(); null }
+        runCatching { seekerConnect.disconnect() }
+        prefs.edit().remove("session").apply()
+        _state.update { it.copy(signedIn = false, wallet = Load.Idle) }
     }
 
-    private suspend fun perform(action: suspend () -> String?) {
-        _uiState.update { it.copy(isLoading = true, message = null) }
-        try {
-            val message = action()
-            _uiState.update { it.copy(message = message) }
-        } catch (e: SeekerConnectException) {
-            _uiState.update { it.copy(message = "Failed: ${e.code}") }
-        } finally {
-            _uiState.update { it.copy(isLoading = false) }
+    fun refreshWallet() {
+        val address = _state.value.address ?: return
+        walletJob?.cancel()
+        walletJob = viewModelScope.launch {
+            _state.update { it.copy(wallet = Load.Loading) }
+            val r = runCatching { api.walletValue(address, _state.value.currency) }
+            _state.update { s -> s.copy(wallet = r.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "Couldn't price your wallet.") })) }
+        }
+    }
+
+    fun checkPlatform(url: String) = viewModelScope.launch {
+        if (url.isBlank()) return@launch
+        _state.update { it.copy(platform = Load.Loading) }
+        val r = runCatching { api.platform(url.trim()) }
+        _state.update { s -> s.copy(platform = r.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "Check failed.") })) }
+    }
+
+    fun checkToken(query: String) = viewModelScope.launch {
+        if (query.isBlank()) return@launch
+        _state.update { it.copy(token = Load.Loading) }
+        val r = runCatching { api.token(query.trim()) }
+        _state.update { s -> s.copy(token = r.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "Check failed.") })) }
+    }
+
+    fun clearChecks() = _state.update { it.copy(platform = Load.Idle, token = Load.Idle) }
+
+    fun setApiBase(url: String) {
+        prefs.edit().putString("apiBase", url.trim()).apply()
+        _state.update { it.copy(apiBase = url.trim()) }
+        refreshWallet()
+    }
+
+    fun setCurrency(code: String) {
+        prefs.edit().putString("currency", code.lowercase(Locale.ROOT)).apply()
+        _state.update { it.copy(currency = code.lowercase(Locale.ROOT)) }
+        refreshWallet()
+    }
+
+    fun dismissMessage() = _state.update { it.copy(message = null) }
+
+    private fun describe(e: SeekerConnectException) = when (e.code) {
+        SeekerConnectException.Code.NO_WALLET_FOUND -> "No Solana wallet found on this phone."
+        SeekerConnectException.Code.AUTHORIZATION_DECLINED, SeekerConnectException.Code.REQUEST_DECLINED -> "You declined in your wallet."
+        SeekerConnectException.Code.CANCELLED -> null
+        else -> "Your wallet didn't respond. Try again."
+    }
+
+    companion object {
+        private val SUPPORTED = setOf(
+            "usd", "eur", "gbp", "ngn", "inr", "brl", "idr", "php", "vnd", "try", "jpy", "krw", "cad", "aud", "mxn",
+            "zar", "kes", "aed", "sgd", "thb", "myr", "pkr", "uah", "pln", "chf", "hkd", "twd", "ars", "clp", "cny",
+        )
+
+        fun localCurrency(): String = runCatching { Currency.getInstance(Locale.getDefault()).currencyCode.lowercase(Locale.ROOT) }
+            .getOrNull()?.takeIf { it in SUPPORTED } ?: "usd"
+
+        private fun nonce(): String {
+            val chars = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+            val r = SecureRandom()
+            return (1..16).map { chars[r.nextInt(chars.length)] }.joinToString("")
         }
     }
 }
