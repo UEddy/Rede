@@ -64,6 +64,14 @@ class GuardStore(context: Context) {
     /** The link or token address in that message, for "Check what they sent me". */
     val chatTarget: String? get() = prefs.getString("chatTarget", null)
 
+    /** The latest link or profit claim checked automatically from a chat, for the guard screen. */
+    fun recordScan(app: String, what: String, headline: String, at: Long) = prefs.edit {
+        putString("scanLast", "$app · $what: $headline"); putLong("scanAt", at); putInt("scanCount", prefs.getInt("scanCount", 0) + 1)
+    }
+
+    val lastScan: String? get() = prefs.getString("scanLast", null)
+    val scanCount: Int get() = prefs.getInt("scanCount", 0)
+
     /** A remote-control app showed a live-session notification. */
     fun recordRemote(app: String, at: Long) = prefs.edit { putLong("remote.$app", at) }
 

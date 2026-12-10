@@ -12,9 +12,12 @@ export interface Claim {
   currency?: string;
   /** Day the price was shown for, YYYY-MM-DD. Defaults to "recently" (last 7 days). */
   date?: string;
-  /** Gain shown on the screen, in percent. */
+  /** Price move the screen implies, in percent (already divided by any leverage). */
   gainPct?: number;
-  /** Start of the period the gain is for, YYYY-MM-DD. Default 30 days ago. */
+  /** Leverage shown next to the gain ("20x"), so the answer can quote the screen as it was. */
+  leverage?: number;
+  /** Start of the period the gain is for, YYYY-MM-DD. Default 30 days ago. With a price and no
+   * date: the price may be from any day since then. */
   since?: string;
 }
 
@@ -56,8 +59,15 @@ function isoDay(t: number): string {
 }
 
 function fmt(n: number, currency: string): string {
-  const digits = n >= 100 ? 2 : n >= 1 ? 4 : 8;
+  const digits = n >= 10 ? 2 : n >= 1 ? 4 : 8;
   return `${n.toLocaleString("en-US", { maximumFractionDigits: digits })} ${currency.toUpperCase()}`;
+}
+
+function shown(claim: Claim): string {
+  const lev = claim.leverage && claim.leverage > 1 ? claim.leverage : null;
+  const sym = claim.asset.toUpperCase();
+  if (!lev) return `The screen shows +${claim.gainPct!.toFixed(0)}%`;
+  return `The screen shows +${(claim.gainPct! * lev).toFixed(0)}% at ${lev}x, which needs ${sym} to rise ${claim.gainPct!.toFixed(1)}%`;
 }
 
 export async function checkClaim(cg: CoinGecko, claim: Claim, now = Date.now()): Promise<ClaimResult> {
@@ -81,6 +91,10 @@ export async function checkClaim(cg: CoinGecko, claim: Claim, now = Date.now()):
   } else if (claim.date) {
     from = Date.parse(claim.date);
     to = from + DAY;
+  } else if (claim.since) {
+    // An entry price with no date: it could have traded any time since then.
+    from = Date.parse(claim.since);
+    to = now;
   } else {
     from = now - 7 * DAY;
     to = now;
@@ -104,7 +118,8 @@ export async function checkClaim(cg: CoinGecko, claim: Claim, now = Date.now()):
   const first = points[0][1];
   const last = points[points.length - 1][1];
   const changePct = ((last - first) / first) * 100;
-  const real = { low, high, currency, from: isoDay(points[0][0]), to: isoDay(points[points.length - 1][0]), changePct };
+  // The points start up to an hour early for tolerance; report the period that was asked about.
+  const real = { low, high, currency, from: isoDay(Math.max(points[0][0], from)), to: isoDay(points[points.length - 1][0]), changePct };
 
   if (claim.price != null) {
     if (claim.price > high * (1 + PRICE_TOLERANCE) || claim.price < low * (1 - PRICE_TOLERANCE)) {
@@ -127,7 +142,7 @@ export async function checkClaim(cg: CoinGecko, claim: Claim, now = Date.now()):
         coin: coinInfo,
         real,
         verdict: "inflated_gain",
-        headline: `The screen shows +${claim.gainPct.toFixed(0)}%, but ${coin.symbol.toUpperCase()} actually moved ${changePct >= 0 ? "+" : ""}${changePct.toFixed(1)}% since ${real.from}.`,
+        headline: `${shown(claim)}, but ${coin.symbol.toUpperCase()} actually moved ${changePct >= 0 ? "+" : ""}${changePct.toFixed(1)}% since ${real.from}.`,
       };
     }
   }

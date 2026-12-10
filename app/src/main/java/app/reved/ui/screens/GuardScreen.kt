@@ -107,7 +107,7 @@ fun GuardScreen(
                 Step(3, "Keep the guard running", "A quiet notification shows while it's on.", guard.notifications) {
                     if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                Step(4, "Notice pushy messages (optional)", "Notification access. Reved reads chat apps only and checks them on this phone. No message leaves it.", guard.chats) {
+                Step(4, "Check your chats automatically", "Notification access. Reved reads chat apps only, spots pushy messages on this phone, and checks every link and quoted profit against CoinGecko by itself. Only a site's name, or a coin with its price, leaves the phone. Never the message.", guard.chats) {
                     open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 }
                 Step(5, "Spot every phone call (optional)", "Reved already notices calls from the phone's sound mode. This also catches held calls.", guard.phone) {
@@ -251,6 +251,14 @@ private fun TryIt(guard: GuardStatus, onSimulateCall: () -> Unit, onPreview: () 
                 modifier = Modifier.padding(top = 6.dp),
             )
             TextButton(onClick = onClearChat) { Text("Forget this message") }
+        }
+        guard.lastScan?.let { scan ->
+            Text(
+                "Checked automatically (${guard.scanCount} so far): $scan",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
         }
         if (guard.wallets.isNotEmpty()) {
             Text(

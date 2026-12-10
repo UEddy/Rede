@@ -9,12 +9,18 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import app.reved.guard.GuardStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import app.reved.guard.Packages
 
 /**
  * F2: reads notifications from chat apps only, runs [PressureRules] on the phone, and keeps the
- * latest match for an hour so opening a wallet shows the warning. Message text never leaves the
- * phone and nothing else is stored.
+ * latest match for an hour so opening a wallet shows the warning. [ChatScanner] checks links and
+ * quoted profits automatically; only a link's domain or a coin's price and date leave the phone,
+ * never the message.
  *
  * It also notices a remote-control app posting its "session active" notification (F3).
  */
@@ -29,8 +35,18 @@ class ChatListener : NotificationListenerService() {
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val text = latestText(n.extras) ?: return
-        val match = PressureRules.check(text) ?: return
-        store.recordChat(app, match.quote, System.currentTimeMillis(), match.target, match.kinds.first().label)
+        PressureRules.check(text)?.let { match ->
+            store.recordChat(app, match.quote, System.currentTimeMillis(), match.target, match.kinds.first().label)
+        }
+        // Links and quoted profits are checked automatically, whether or not the message is pushy.
+        if (store.enabled) scope.launch { ChatScanner.scan(this@ChatListener, app, text) }
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
     }
 
     private fun latestText(extras: Bundle): String? {

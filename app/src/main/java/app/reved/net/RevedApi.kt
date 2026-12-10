@@ -2,6 +2,7 @@ package app.reved.net
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import app.reved.check.ProfitClaim
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -22,6 +23,23 @@ class RevedApi(private val baseUrl: () -> String) {
         WalletValue.from(request("GET", "/v1/wallet/value?owner=${enc(owner)}&currency=${enc(currency)}", null, session))
 
     suspend fun platform(url: String): PlatformResult = PlatformResult.from(get("/v1/platform?url=${enc(url)}"))
+
+    /** F6: only the numbers read from a screenshot are sent, never the picture. */
+    suspend fun claims(claims: List<ProfitClaim>): ClaimsResult {
+        val arr = JSONArray()
+        claims.forEach { c ->
+            arr.put(JSONObject().apply {
+                put("asset", c.asset)
+                c.price?.let { put("price", it) }
+                put("currency", c.currency)
+                c.date?.let { put("date", it.toString()) }
+                c.gainPct?.let { put("gainPct", it) }
+                c.since?.let { put("since", it.toString()) }
+                c.leverage?.let { put("leverage", it) }
+            })
+        }
+        return ClaimsResult.from(post("/v1/claims", JSONObject().put("claims", arr)), claims)
+    }
 
 
     suspend fun nonce(): String = get("/v1/auth/nonce").getString("nonce")
@@ -135,3 +153,55 @@ data class PlatformResult(
     }
 }
 
+
+data class ClaimCheck(
+    val read: ProfitClaim,
+    val verdict: String,
+    val headline: String,
+    val coinName: String?,
+    val symbol: String?,
+    val low: Double?,
+    val high: Double?,
+    val currency: String?,
+    val from: String?,
+    val to: String?,
+    val changePct: Double?,
+) {
+    val tone: Tone get() = verdictTone(verdict)
+}
+
+data class ClaimsResult(val verdict: String, val results: List<ClaimCheck>) {
+    val tone: Tone get() = verdictTone(verdict)
+
+    companion object {
+        fun from(j: JSONObject, sent: List<ProfitClaim>): ClaimsResult {
+            val arr = j.optJSONArray("results") ?: JSONArray()
+            val results = List(arr.length()) { i ->
+                val r = arr.getJSONObject(i)
+                val coin = r.optJSONObject("coin")
+                val real = r.optJSONObject("real")
+                ClaimCheck(
+                    read = sent[i],
+                    verdict = r.getString("verdict"),
+                    headline = r.getString("headline"),
+                    coinName = coin?.str("name"),
+                    symbol = coin?.str("symbol")?.uppercase(),
+                    low = real?.dbl("low"),
+                    high = real?.dbl("high"),
+                    currency = real?.str("currency"),
+                    from = real?.str("from"),
+                    to = real?.str("to"),
+                    changePct = real?.dbl("changePct"),
+                )
+            }
+            return ClaimsResult(j.getString("verdict"), results)
+        }
+    }
+}
+
+private fun verdictTone(v: String) = when (v) {
+    "fake_price", "inflated_gain" -> Tone.Danger
+    "unknown_asset" -> Tone.Caution
+    "consistent" -> Tone.Safe
+    else -> Tone.Neutral
+}

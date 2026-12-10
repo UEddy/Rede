@@ -98,6 +98,23 @@ describe("checkClaim (F6)", () => {
     expect(r.real!.changePct!).toBeLessThan(0);
   });
 
+  it("checks a dateless entry price against the whole period since", async () => {
+    const { cg: c } = cg();
+    const ok = await checkClaim(c, { asset: "SOL", price: 60, since: "2026-11-15" }, RECORDED_AT);
+    expect(ok.verdict).toBe("consistent");
+    expect(ok.real!.from).toBe("2026-11-15");
+    const fake = await checkClaim(c, { asset: "SOL", price: 182.4, since: "2026-11-15" }, RECORDED_AT);
+    expect(fake.verdict).toBe("fake_price");
+  });
+
+  it("quotes a leveraged gain as the screen showed it", async () => {
+    const { cg: c } = cg();
+    const r = await checkClaim(c, { asset: "SOL", gainPct: 34.8, leverage: 20, since: "2026-11-15" }, RECORDED_AT);
+    expect(r.verdict).toBe("inflated_gain");
+    expect(r.headline).toMatch(/^The screen shows \+696% at 20x, which needs SOL to rise 34\.8%/);
+    expect(r.real!.from).toBe("2026-11-15");
+  });
+
   it("flags coins CoinGecko doesn't list", async () => {
     const { cg: c } = cg();
     const r = await checkClaim(c, { asset: "QTMX", price: 4.2 }, RECORDED_AT);

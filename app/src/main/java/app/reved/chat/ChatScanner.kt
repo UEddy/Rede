@@ -1,0 +1,124 @@
+package app.reved.chat
+
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import androidx.core.content.edit
+import app.reved.BuildConfig
+import app.reved.MainActivity
+import app.reved.R
+import app.reved.check.ProfitClaims
+import app.reved.guard.GuardService
+import app.reved.guard.GuardStore
+import app.reved.net.ClaimsResult
+import app.reved.net.PlatformResult
+import app.reved.net.RevedApi
+import java.util.Locale
+
+/**
+ * Checks what arrives in your chats without you pasting anything: every link is compared with
+ * the exchanges CoinGecko tracks, and every "profit" quoted in a message is compared with
+ * CoinGecko's price history. Only a link's domain, or a coin with its price and date, leave the
+ * phone; the message itself never does.
+ *
+ * A link that imitates an exchange, or profits that never happened, raise a notification at once
+ * and count as pressure, so opening a wallet in the next hour shows the warning.
+ */
+object ChatScanner {
+    /** Sites everyone shares all day; checking them would only send their names around. */
+    private val EVERYDAY = setOf(
+        "google.com", "youtube.com", "youtu.be", "facebook.com", "fb.com", "instagram.com", "whatsapp.com",
+        "wa.me", "x.com", "twitter.com", "tiktok.com", "wikipedia.org", "apple.com", "microsoft.com",
+        "amazon.com", "netflix.com", "spotify.com", "linkedin.com", "github.com", "reddit.com",
+        "coingecko.com", "solana.com", "solanamobile.com", "phantom.app", "phantom.com",
+    )
+    private const val RECHECK_MS = 24 * 3_600_000L
+    private const val MAX_PER_HOUR = 30
+
+    /** Domains in [text] worth checking, at most three. */
+    fun domainsToCheck(text: String): List<String> = PressureRules.links(text)
+        .mapNotNull { domainOf(it) }
+        .filter { d -> EVERYDAY.none { d == it || d.endsWith(".$it") } }
+        .distinct()
+        .take(3)
+
+    internal fun domainOf(link: String): String? {
+        val host = link.lowercase(Locale.ROOT)
+            .removePrefix("https://").removePrefix("http://")
+            .substringBefore('/').substringBefore('?').substringBefore('#').substringBefore(':')
+            .removePrefix("www.")
+        return host.takeIf { '.' in it && it.any { c -> c.isLetter() } }
+    }
+
+    /** What to tell the person about a link, or null to stay quiet. */
+    fun linkAlert(r: PlatformResult, cryptoTalk: Boolean): String? = when {
+        r.verdict == "impersonation" -> "${r.domain ?: "This link"} imitates ${r.imitatesName ?: "a real exchange"}."
+        // An unknown site is everyday life, unless the chat is about crypto and the site is new.
+        r.verdict == "not_tracked" && cryptoTalk && (r.domainAgeDays ?: Int.MAX_VALUE) < 180 ->
+            "${r.domain} isn't an exchange CoinGecko knows, and it was registered ${r.domainAgeDays} days ago."
+        else -> null
+    }
+
+    fun claimsAlert(r: ClaimsResult): String? {
+        val bad = r.results.firstOrNull { it.verdict == "fake_price" || it.verdict == "inflated_gain" } ?: return null
+        return bad.headline
+    }
+
+    /** Called by [ChatListener] for each new chat message, off the main thread. */
+    suspend fun scan(context: Context, app: String, text: String, now: Long = System.currentTimeMillis(), force: Boolean = false) {
+        val store = GuardStore(context)
+        val prefs = context.getSharedPreferences("scan", Context.MODE_PRIVATE)
+        val api = RevedApi { store.apiBase ?: BuildConfig.API_BASE }
+        val cryptoTalk = PressureRules.isCrypto(text)
+
+        fun allowed(): Boolean {
+            val hour = now / 3_600_000L
+            val used = if (prefs.getLong("hour", 0) == hour) prefs.getInt("used", 0) else 0
+            if (used >= MAX_PER_HOUR) return false
+            prefs.edit { putLong("hour", hour); putInt("used", used + 1) }
+            return true
+        }
+
+        for (domain in domainsToCheck(text)) {
+            if (!force && now - prefs.getLong("seen.$domain", 0) < RECHECK_MS || !allowed()) continue
+            prefs.edit { putLong("seen.$domain", now) }
+            val r = runCatching { api.platform(domain) }.getOrNull() ?: continue
+            store.recordScan(app, domain, r.headline, now)
+            linkAlert(r, cryptoTalk)?.let { alert(context, store, app, text, domain, it, now) }
+        }
+
+        val claims = ProfitClaims.parse(text)
+        if (claims.isNotEmpty() && allowed()) {
+            val r = runCatching { api.claims(claims) }.getOrNull() ?: return
+            val first = r.results.firstOrNull() ?: return
+            store.recordScan(app, first.symbol ?: first.read.asset, first.headline, now)
+            claimsAlert(r)?.let { alert(context, store, app, text, text, it, now) }
+        }
+    }
+
+    private fun alert(context: Context, store: GuardStore, app: String, text: String, check: String, why: String, now: Long) {
+        // Counts as pressure for the next hour: opening a wallet now shows the warning.
+        store.recordChat(app, PressureRules.quote(text), now, check, why)
+        GuardService.createChannels(context)
+        val open = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_CHECK)
+            .putExtra(MainActivity.EXTRA_CHECK, check)
+        val pending = PendingIntent.getActivity(context, check.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = NotificationCompat.Builder(context, GuardService.CHANNEL_WARNING)
+            .setSmallIcon(R.drawable.ic_guard)
+            .setContentTitle("Careful with that $app message")
+            .setContentText(why)
+            .setStyle(NotificationCompat.BigTextStyle().bigText("$why Don't send or buy anything because of it. Tap to see what Reved found."))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+            .build()
+        runCatching { context.getSystemService(NotificationManager::class.java).notify(SCAN_ID + (check.hashCode() and 0xff), n) }
+    }
+
+    private const val SCAN_ID = 100
+}

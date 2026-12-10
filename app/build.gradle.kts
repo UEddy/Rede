@@ -68,6 +68,8 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.bouncycastle)
+    // On-device text recognition for the screenshot check (F6): the picture never leaves the phone.
+    implementation(libs.mlkit.text)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)

@@ -18,7 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import app.reved.check.ProfitClaim
+import app.reved.net.ClaimCheck
+import app.reved.net.ClaimsResult
 import app.reved.net.PlatformResult
+import java.time.LocalDate
 import app.reved.net.WalletValue
 import app.reved.ui.components.NavItem
 import app.reved.ui.components.PillNav
@@ -45,7 +49,7 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
-    private val address = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU"
+    private val address = "FYJAsn9TGJmA3WDBYfchsV6pj39rJSsB4JCm95NcVhy3"
     private val signedIn = AppState(
         address = address,
         signedIn = true,
@@ -60,6 +64,25 @@ class ScreenshotTest {
         // The live API's answer for binance-support.net on 10 Dec 2026.
         listOf("It looks like Binance (binance.com) but it is a different website."),
         null, null, null, "Binance", "binance.com", 182, 898,
+    )
+    // What Reved reads from assets/sample_profits.png, and the live API's answer on 10 Dec 2026.
+    private val entry = ProfitClaim("SOL", 182.40, date = LocalDate.of(2026, 12, 8), label = "Entry Price")
+    private val mark = ProfitClaim("SOL", 245.85, label = "Mark Price")
+    private val gain = ProfitClaim("SOL", gainPct = 34.786, since = LocalDate.of(2026, 12, 8), leverage = 20, label = "Gain +696% at 20x")
+    private val sampleCheck = ScreenshotCheck(
+        listOf(entry, mark, gain),
+        ClaimsResult(
+            "fake_price",
+            listOf(
+                ClaimCheck(entry, "fake_price", "SOL never traded at 182.40 USD in that period. The real range was 58.76 USD to 60.69 USD (201% off).",
+                    "Solana", "SOL", 58.759, 60.686, "usd", "2026-12-08", "2026-12-09", 1.03),
+                ClaimCheck(mark, "fake_price", "SOL never traded at 245.85 USD in that period. The real range was 53.95 USD to 69.76 USD (252% off).",
+                    "Solana", "SOL", 53.947, 69.758, "usd", "2026-12-03", "2026-12-10", -6.74),
+                ClaimCheck(gain, "inflated_gain", "The screen shows +696% at 20x, which needs SOL to rise 34.8%, but SOL actually moved +1.0% since 2026-12-08.",
+                    "Solana", "SOL", 58.759, 62.879, "usd", "2026-12-08", "2026-12-10", 1.00),
+            ),
+        ),
+        "the sample screenshot",
     )
     private val pad = PaddingValues(top = 40.dp, bottom = 120.dp)
 
@@ -121,6 +144,7 @@ class ScreenshotTest {
             GuardStatus(
                 usageAccess = true, notifications = true, chats = true, wallets = listOf("Phantom"), trustedName = "Ada", trustedPhone = "+234 803 000 0000",
                 lastChat = "Demo chat: “Binance support: your account is frozen. Pay the 0.5 SOL unlock fee…”",
+                lastScan = "Demo chat · binance-support.net: Fake: this imitates Binance.", scanCount = 1,
             ),
             pad, {}, {}, { _, _ -> }, {}, {}, {},
         )
@@ -168,4 +192,19 @@ class ScreenshotTest {
         Nav(1)
     }
 
+    @Test fun checkScreenshot() = shot("04_check_screenshot") {
+        CheckScreen(signedIn.copy(screenshot = Load.Ready(sampleCheck)), CheckMode.Screenshot, pad, {}, {})
+        Nav(1)
+    }
+
+    @Test fun checkScreenshotStart() = shot("04_check_screenshot_start") {
+        CheckScreen(signedIn, CheckMode.Screenshot, pad, {}, {})
+        Nav(1)
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun checkScreenshotSmallPhone() = shot("sizes/check_screenshot_360x640") {
+        CheckScreen(signedIn.copy(screenshot = Load.Ready(sampleCheck)), CheckMode.Screenshot, pad, {}, {})
+        Nav(1)
+    }
 }

@@ -1,0 +1,100 @@
+package app.reved.check
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class ProfitClaimsTest {
+    private val today = LocalDate.of(2026, 12, 10)
+
+    @Test
+    fun `futures position split over lines`() {
+        val text = """
+            SOLUSDT Perpetual
+            Cross 20x
+            PNL (USDT)
+            +4,812.33
+            ROI
+            +695.72%
+            Entry Price
+            182.40
+            Mark Price
+            245.85
+            Liq. Price
+            171.02
+            Opened 2026-12-08 21:14
+        """.trimIndent()
+        val claims = ProfitClaims.parse(text, today)
+        val entry = claims.single { it.label == "Entry Price" }
+        assertEquals("SOL", entry.asset)
+        assertEquals(182.40, entry.price!!, 1e-9)
+        assertEquals(LocalDate.of(2026, 12, 8), entry.date)
+        val mark = claims.single { it.label == "Mark Price" }
+        assertEquals(245.85, mark.price!!, 1e-9)
+        assertNull("mark price is today's, not the opening day's", mark.date)
+        val gain = claims.single { it.gainPct != null }
+        assertEquals(695.72 / 20, gain.gainPct!!, 1e-9)
+        assertEquals(LocalDate.of(2026, 12, 8), gain.since)
+        assertTrue("liquidation price is never a traded price", claims.none { it.price == 171.02 })
+    }
+
+    @Test
+    fun `chat style claim with a currency sign and a written date`() {
+        val claims = ProfitClaims.parse("I bought Bitcoin at $28,500 on Nov 20 and it's up +310% already", today)
+        val price = claims.single { it.price != null }
+        assertEquals("BTC", price.asset)
+        assertEquals(28_500.0, price.price!!, 1e-9)
+        assertEquals(LocalDate.of(2026, 11, 20), price.date)
+        assertEquals(310.0, claims.single { it.gainPct != null }.gainPct!!, 1e-9)
+    }
+
+    @Test
+    fun `european numbers and day-first dates`() {
+        val claims = ProfitClaims.parse("ETH/EUR\nKaufpreis\nEntry price 2.950,50 €\n03/12/2026", today)
+        val c = claims.single()
+        assertEquals("ETH", c.asset)
+        assertEquals(2950.50, c.price!!, 1e-9)
+        assertEquals("eur", c.currency)
+        assertEquals(LocalDate.of(2026, 12, 3), c.date)
+    }
+
+    @Test
+    fun `entry price without a date looks back three months`() {
+        val c = ProfitClaims.parse("BONK\nAvg price\n0.00004120", today).single()
+        assertEquals("BONK", c.asset)
+        assertEquals(0.0000412, c.price!!, 1e-12)
+        assertEquals(today.minusDays(90), c.since)
+    }
+
+    @Test
+    fun `year-less exchange timestamp`() {
+        assertEquals(listOf(LocalDate.of(2026, 11, 28)), ProfitClaims.datesIn("11-28 14:32", today))
+        assertEquals("a December date read in January is last year's",
+            listOf(LocalDate.of(2025, 12, 28)), ProfitClaims.datesIn("Dec 28", LocalDate.of(2026, 1, 3)))
+    }
+
+    @Test
+    fun `holdings and ordinary text give no claims`() {
+        assertTrue(ProfitClaims.parse("Solana\nBalance\nSOL 12.5 $812.40\nSend  Receive  Swap", today).isEmpty())
+        assertTrue(ProfitClaims.parse("Lunch at 12:30 tomorrow? Price is \$25 each", today).isEmpty())
+        assertTrue(ProfitClaims.parse("Your total balance is $4,210", today).isEmpty())
+    }
+
+    @Test
+    fun `tickers inside pairs and cashtags`() {
+        assertEquals("SOL", ProfitClaims.assetIn("SOL/USDT"))
+        assertEquals("BTC", ProfitClaims.assetIn("BTCUSDT Perp"))
+        assertEquals("BONK", ProfitClaims.assetIn("buy \$BONK now"))
+        assertNull(ProfitClaims.assetIn("ROI PNL USDT"))
+    }
+
+    @Test
+    fun `number formats`() {
+        assertEquals(68420.5, ProfitClaims.parseNumber("68,420.50")!!, 1e-9)
+        assertEquals(68420.5, ProfitClaims.parseNumber("68.420,50")!!, 1e-9)
+        assertEquals(0.5, ProfitClaims.parseNumber("0,5")!!, 1e-9)
+        assertEquals(1234567.0, ProfitClaims.parseNumber("1,234,567")!!, 1e-9)
+    }
+}

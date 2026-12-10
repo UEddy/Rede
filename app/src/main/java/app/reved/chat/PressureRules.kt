@@ -77,5 +77,11 @@ object PressureRules {
     fun target(text: String): String? =
         url.find(text)?.value?.trimEnd('.', ',', ')', '!', '?')?.takeIf { '.' in it && !it.matches(Regex("""\d+(\.\d+)+""")) }
 
-    private fun quote(t: String) = if (t.length <= 140) t else t.take(137).trimEnd() + "…"
+    /** Every link in the message. */
+    fun links(text: String): List<String> = url.findAll(text).map { it.value.trimEnd('.', ',', ')', '!', '?') }
+        .filter { '.' in it && !it.matches(Regex("""\d+(\.\d+)+""")) }.toList()
+
+    fun isCrypto(text: String) = crypto.containsMatchIn(text)
+
+    fun quote(t: String) = if (t.length <= 140) t else t.take(137).trimEnd() + "…"
 }

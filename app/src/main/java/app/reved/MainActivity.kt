@@ -2,6 +2,8 @@ package app.reved
 
 import android.os.Bundle
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.viewModels
 import androidx.activity.compose.BackHandler
@@ -65,11 +67,37 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_SEND) {
+            shared(intent)
+            return
+        }
         intent?.data?.let { vm.onWalletLink(this, it) }
         if (intent?.getIntExtra(EXTRA_TAB, -1) == TAB_CHECK) {
             if (!vm.state.value.signedIn) vm.browseAsGuest()
             tabRequest.value = TAB_CHECK
-            vm.checkFromChat()
+            // From a chat alert: the link or message Reved already checked in the background.
+            val check = intent.getStringExtra(EXTRA_CHECK)
+            if (check != null) vm.checkShared(check) else vm.checkFromChat()
+        }
+    }
+
+    /** Something shared to Reved from another app: a screenshot, a link or a message. */
+    private fun shared(intent: Intent) {
+        if (!vm.state.value.signedIn) vm.browseAsGuest()
+        tabRequest.value = TAB_CHECK
+        val image = if (intent.type?.startsWith("image/") == true) {
+            if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        } else {
+            null
+        }
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+        when {
+            image != null -> {
+                vm.showScreenshotMode()
+                vm.checkScreenshot(image)
+            }
+            !text.isNullOrBlank() -> vm.checkShared(text)
         }
     }
 
@@ -112,7 +140,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         LaunchedEffect(state.checkPrefill) {
-            state.checkPrefill?.let { mode = CheckMode.Site }
+            state.checkPrefill?.let { mode = it.mode }
         }
         BackHandler(enabled = tab != 0 || guardOpen) { if (guardOpen) guardOpen = false else tab = 0 }
 
@@ -143,7 +171,8 @@ class MainActivity : ComponentActivity() {
                     } else {
                         HomeScreen(state, padding, onRefresh = vm::refreshWallet, onCheck = { mode = it; tab = 1 }, onSignIn = vm::leaveGuest, onGuard = { guardOpen = true })
                     }
-                    1 -> CheckScreen(state, mode, padding, onMode = { mode = it }, onCheckSite = vm::checkPlatform)
+                    1 -> CheckScreen(state, mode, padding, onMode = { mode = it }, onCheckSite = vm::checkPlatform,
+                        onScreenshot = vm::checkScreenshot, onSampleScreenshot = vm::checkSampleScreenshot)
                     2 -> VaultScreen(padding)
                     else -> YouScreen(state, padding, onCurrency = vm::setCurrency, onApiBase = vm::setApiBase, onSignOut = { vm.disconnect(); vm.leaveGuest() })
                 }
@@ -174,5 +203,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_TAB = "tab"
         const val TAB_CHECK = 1
+        const val EXTRA_CHECK = "check"
     }
 }

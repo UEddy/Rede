@@ -40,7 +40,30 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
 import app.reved.AppState
+import app.reved.ScreenshotCheck
+import app.reved.check.ProfitClaim
+import app.reved.net.ClaimCheck
+import java.io.File
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import app.reved.Load
 import app.reved.net.PlatformResult
 import app.reved.net.Tone
@@ -62,6 +85,8 @@ fun CheckScreen(
     contentPadding: PaddingValues,
     onMode: (CheckMode) -> Unit,
     onCheckSite: (String) -> Unit,
+    onScreenshot: (Uri) -> Unit = {},
+    onSampleScreenshot: () -> Unit = {},
 ) {
     val haptics = rememberHaptics()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -96,16 +121,15 @@ fun CheckScreen(
                 Spacer(Modifier.height(20.dp))
                 Result(state.platform, haptics::confirm, haptics::reject, { it.tone }) { PlatformCard(it) }
             }
-            CheckMode.Screenshot -> RevedCard {
-                Eyebrow("Coming in the next build")
-                Spacer(Modifier.height(8.dp))
-                Text("Share a \"profits\" screenshot to Reved", style = MaterialTheme.typography.headlineMedium)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Reved reads the prices on the screen, on your phone, and compares them with CoinGecko's real price history.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            CheckMode.Screenshot -> {
+                // Once there's an answer it comes first; the picker moves under it for the next one.
+                val answered = state.screenshot !is Load.Idle
+                if (!answered) ScreenshotPicker(onScreenshot, onSampleScreenshot, compact = false)
+                Result(state.screenshot, haptics::confirm, haptics::reject, { it.result?.tone ?: Tone.Neutral }) { ScreenshotCard(it) }
+                if (answered) {
+                    Spacer(Modifier.height(16.dp))
+                    ScreenshotPicker(onScreenshot, onSampleScreenshot, compact = true)
+                }
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -229,3 +253,146 @@ private fun PlatformCard(r: PlatformResult) {
     }
 }
 
+
+@Composable
+private fun ScreenshotPicker(onScreenshot: (Uri) -> Unit, onSample: () -> Unit, compact: Boolean) {
+    val context = LocalContext.current
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(onScreenshot) }
+    var photo by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) photo?.let(onScreenshot) }
+    fun takePhoto() {
+        val dir = File(context.cacheDir, "shots").apply { mkdirs() }
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".files", File(dir, "photo.jpg"))
+        photo = uri
+        camera.launch(uri)
+    }
+
+    RevedCard {
+        if (!compact) {
+            Text("Someone showed you their profits?", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Fake platforms show made-up gains to get you to deposit. Reved reads the coin, prices and gains in the picture and checks them against CoinGecko's real price history.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        PrimaryButton(
+            if (compact) "Check another screenshot" else "Choose a screenshot",
+            onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            icon = Icons.Rounded.Image,
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = ::takePhoto, modifier = Modifier.weight(1f).height(52.dp), shape = CircleShape) {
+                Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Camera", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
+            OutlinedButton(onClick = onSample, modifier = Modifier.weight(1f).height(52.dp), shape = CircleShape) {
+                Text("Sample", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
+        }
+        if (!compact) {
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "The picture stays on your phone. Only the coin, prices and dates are checked.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScreenshotCard(check: ScreenshotCheck) {
+    val result = check.result
+    if (result == null || result.results.isEmpty()) {
+        RevedCard {
+            Eyebrow("Nothing to check")
+            Spacer(Modifier.height(8.dp))
+            Text("Reved couldn't find a coin with a price or a gain in ${check.source}.", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "It looks for a coin like SOL or BTC next to things like \"Entry price 182.40\" or \"ROI +695%\". Crop out anything else and try again.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+    val worst = result.results.firstOrNull { it.verdict == result.verdict } ?: result.results.first()
+    val chip = when (result.verdict) {
+        "fake_price" -> "Fake price"
+        "inflated_gain" -> "Made-up gain"
+        "unknown_asset" -> "Unknown coin"
+        "consistent" -> "Prices match"
+        else -> "Can't tell"
+    }
+    VerdictCard(result.tone, chip, verdictTitle(result.verdict), worst.headline) {
+        Eyebrow("What Reved read in ${check.source}")
+        Spacer(Modifier.height(4.dp))
+        result.results.forEach { ClaimRow(it) }
+        if (result.verdict == "consistent") {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Real prices don't make a platform real. Check the website it's on, too.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private fun verdictTitle(v: String) = when (v) {
+    "fake_price" -> "That price never happened."
+    "inflated_gain" -> "Those profits are made up."
+    "unknown_asset" -> "That coin isn't real money."
+    "consistent" -> "The prices are real."
+    else -> "Reved couldn't confirm this."
+}
+
+@Composable
+private fun ClaimRow(c: ClaimCheck) {
+    val r = c.read
+    val shown = buildString {
+        append(c.symbol ?: r.asset)
+        append(" · ")
+        append(r.label)
+        r.price?.let { append(" ").append(price(it, r.currency)) }
+        r.date?.let { append(" on ").append(day(it)) }
+        if (r.price == null && r.since != null) append(" since ").append(day(r.since))
+    }
+    val real = when {
+        c.low == null || c.high == null || c.currency == null -> null
+        r.gainPct != null && c.changePct != null ->
+            "CoinGecko: ${if (c.changePct >= 0) "+" else ""}${"%.1f".format(Locale.US, c.changePct)}% since ${c.from?.let { day(LocalDate.parse(it)) }}"
+        else -> "CoinGecko: ${price(c.low, c.currency)} to ${price(c.high, c.currency)}" +
+            if (c.from == c.to || r.date != null) " that day" else " since ${c.from?.let { day(LocalDate.parse(it)) }}"
+    }
+    ReasonRow(c.tone, if (real != null) "$shown\n$real" else shown)
+}
+
+private val DAY = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+
+private fun day(d: LocalDate) = d.format(DAY)
+
+/** Prices from 0.00004 to 90,000: keep four significant digits for small coins. */
+internal fun price(amount: Double, currency: String): String {
+    val f = NumberFormat.getNumberInstance(Locale.getDefault())
+    when {
+        amount >= 1000 -> f.maximumFractionDigits = 0
+        amount >= 1 -> { f.minimumFractionDigits = 2; f.maximumFractionDigits = 2 }
+        else -> f.maximumFractionDigits = (4 - kotlin.math.floor(kotlin.math.log10(amount)).toInt()).coerceIn(2, 10)
+    }
+    val symbol = when (currency.lowercase(Locale.ROOT)) {
+        "usd" -> "$"; "eur" -> "€"; "gbp" -> "£"; "ngn" -> "₦"; "inr" -> "₹"; "jpy" -> "¥"
+        else -> currency.uppercase(Locale.ROOT) + " "
+    }
+    return symbol + f.format(amount)
+}

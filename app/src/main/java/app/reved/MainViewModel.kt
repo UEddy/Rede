@@ -10,11 +10,18 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
+import android.graphics.BitmapFactory
+import app.reved.check.ProfitClaim
+import app.reved.check.ProfitClaims
+import app.reved.check.ScreenshotReader
 import app.reved.net.ApiException
+import app.reved.net.ClaimsResult
+import app.reved.ui.screens.CheckMode
 import app.reved.net.PlatformResult
 import app.reved.net.RevedApi
 import app.reved.net.WalletValue
 import app.reved.chat.ChatListener
+import app.reved.chat.ChatScanner
 import app.reved.chat.PressureRules
 import app.reved.guard.GuardRules
 import app.reved.guard.GuardService
@@ -66,13 +73,17 @@ data class AppState(
     val currency: String = "usd",
     val wallet: Load<WalletValue> = Load.Idle,
     val platform: Load<PlatformResult> = Load.Idle,
+    val screenshot: Load<ScreenshotCheck> = Load.Idle,
     val apiBase: String = BuildConfig.API_BASE,
     val guard: GuardStatus = GuardStatus(),
     /** Something to check, handed over from the warning ("Check what they sent me"). */
     val checkPrefill: CheckPrefill? = null,
 )
 
-data class CheckPrefill(val text: String)
+data class CheckPrefill(val text: String, val mode: CheckMode = CheckMode.Site)
+
+/** F6: what Reved read from a screenshot and what CoinGecko's history says about it. */
+data class ScreenshotCheck(val read: List<ProfitClaim>, val result: ClaimsResult?, val source: String)
 
 /** What the guard setup and the Home card show. */
 data class GuardStatus(
@@ -92,9 +103,14 @@ data class GuardStatus(
     val trustedPhone: String = "",
     val simulatedCallUntil: Long = 0,
     val coolOffUntil: Long = 0,
+    /** The latest link or profit claim checked automatically from a chat, and how many so far. */
+    val lastScan: String? = null,
+    val scanCount: Int = 0,
 ) {
     val ready get() = usageAccess && overlay
 }
+
+const val SAMPLE_SCREENSHOT = "sample_profits.png"
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -175,6 +191,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             trustedPhone = guardStore.trustedPhone,
             simulatedCallUntil = guardStore.simulatedCallUntil,
             coolOffUntil = guardStore.coolOffUntil,
+            lastScan = guardStore.lastScan,
+            scanCount = guardStore.scanCount,
         )
         _state.update { it.copy(guard = status) }
         // Keep the service in step with the switch (it may have been stopped by the system).
@@ -200,9 +218,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Try-it panel: runs the real chat rules on a sample scam message. Labelled "Demo chat". */
-    fun trySampleChat() {
-        val m = PressureRules.check(SAMPLE_CHAT) ?: return
+    /** Runs the sample message through the same path a real chat takes, link check included. */
+    fun trySampleChat() = viewModelScope.launch {
+        val m = PressureRules.check(SAMPLE_CHAT) ?: return@launch
         guardStore.recordChat("Demo chat", m.quote, System.currentTimeMillis(), m.target, m.kinds.first().label)
+        refreshGuard()
+        ChatScanner.scan(getApplication(), "Demo chat", SAMPLE_CHAT, force = true)
         refreshGuard()
     }
 
@@ -411,7 +432,57 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { s -> s.copy(platform = r.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "Check failed.") })) }
     }
 
-    fun clearChecks() = _state.update { it.copy(platform = Load.Idle) }
+    /** F6: read a shared or picked screenshot on the phone, then check its numbers. */
+    fun checkScreenshot(uri: Uri) = checkPicture("your screenshot") { ScreenshotReader.read(getApplication(), uri) }
+
+    /** The bundled example, so anyone can see the check work without a scam screenshot to hand. */
+    fun checkSampleScreenshot() = checkPicture("the sample screenshot") {
+        val bmp = getApplication<Application>().assets.open(SAMPLE_SCREENSHOT).use { BitmapFactory.decodeStream(it) }
+        ScreenshotReader.read(bmp)
+    }
+
+    private fun checkPicture(source: String, read: suspend () -> String) = viewModelScope.launch {
+        _state.update { it.copy(screenshot = Load.Loading) }
+        val text = runCatching { read() }.getOrElse {
+            _state.update { s -> s.copy(screenshot = Load.Failed("Reved couldn't read that picture.")) }
+            return@launch
+        }
+        checkClaimsIn(text, source)
+    }
+
+    /** Claims written in a message ("bought SOL at $8, up 900%"), shared to Reved as text. */
+    fun checkClaimsText(text: String) = viewModelScope.launch { checkClaimsIn(text, "the message") }
+
+    private suspend fun checkClaimsIn(text: String, source: String) {
+        val claims = ProfitClaims.parse(text)
+        if (claims.isEmpty()) {
+            _state.update { it.copy(screenshot = Load.Ready(ScreenshotCheck(emptyList(), null, source))) }
+            return
+        }
+        _state.update { it.copy(screenshot = Load.Loading) }
+        val r = runCatching { api.claims(claims) }
+        _state.update { s ->
+            s.copy(screenshot = r.fold({ Load.Ready(ScreenshotCheck(claims, it, source)) }, { Load.Failed(it.message ?: "Check failed.") }))
+        }
+    }
+
+    /** Text shared to Reved: a link goes to the site check, numbers to the profits check. */
+    fun checkShared(text: String) {
+        val claims = ProfitClaims.parse(text)
+        val link = PressureRules.target(text)
+        if (link == null && claims.isNotEmpty()) {
+            _state.update { it.copy(checkPrefill = CheckPrefill(text, CheckMode.Screenshot)) }
+            checkClaimsText(text)
+        } else {
+            val target = link ?: text.trim()
+            _state.update { it.copy(checkPrefill = CheckPrefill(target)) }
+            checkPlatform(target)
+        }
+    }
+
+    fun showScreenshotMode() = _state.update { it.copy(checkPrefill = CheckPrefill("", CheckMode.Screenshot)) }
+
+    fun clearChecks() = _state.update { it.copy(platform = Load.Idle, screenshot = Load.Idle) }
 
     fun setApiBase(url: String) {
         prefs.edit().putString("apiBase", url.trim()).apply()
