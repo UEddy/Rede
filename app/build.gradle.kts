@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.hangup"
+    namespace = "app.reved"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.hangup"
+        applicationId = "app.reved"
         minSdk = 26
         targetSdk = 37
         versionCode = 1

@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "hangup"
+rootProject.name = "reved"
 include(":app")

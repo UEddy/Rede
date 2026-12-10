@@ -1,4 +1,4 @@
-package com.hangup
+package app.reved
 
 import org.junit.Test
 

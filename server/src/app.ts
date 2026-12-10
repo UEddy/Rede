@@ -1,0 +1,130 @@
+import { Hono } from "hono";
+import { checkClaim, type Claim } from "./claims.js";
+import { CoinGecko, CoinGeckoError, type FetchLike } from "./coingecko.js";
+import { checkPlatform, domainAgeDays, loadRegistry, type ExchangeRegistry } from "./platform.js";
+import { checkToken } from "./token.js";
+import { RpcError, walletValue } from "./wallet.js";
+
+export interface Config {
+  COINGECKO_API_KEY?: string;
+  /** "true" lets a key-less dev server use CoinGecko's public API. Never set in production. */
+  ALLOW_PUBLIC_FALLBACK?: string;
+  SOLANA_RPC_MAINNET?: string;
+  SOLANA_RPC_DEVNET?: string;
+}
+
+export interface Deps {
+  cg: CoinGecko;
+  fetch: FetchLike;
+  rpcMainnet: string;
+  rpcDevnet: string;
+  now?: () => number;
+  /** Requests per minute per client. */
+  rateLimit?: number;
+}
+
+export const ATTRIBUTION = { text: "Data by CoinGecko", url: "https://www.coingecko.com" };
+
+export function depsFromConfig(cfg: Config, fetchImpl: FetchLike = (i, init) => fetch(i, init)): Deps {
+  return {
+    cg: new CoinGecko({
+      apiKey: cfg.COINGECKO_API_KEY || undefined,
+      allowPublicFallback: cfg.ALLOW_PUBLIC_FALLBACK === "true",
+      fetch: fetchImpl,
+    }),
+    fetch: fetchImpl,
+    rpcMainnet: cfg.SOLANA_RPC_MAINNET || "https://api.mainnet-beta.solana.com",
+    rpcDevnet: cfg.SOLANA_RPC_DEVNET || "https://api.devnet.solana.com",
+  };
+}
+
+class Limiter {
+  private hits = new Map<string, { start: number; count: number }>();
+  constructor(private perMinute: number, private now: () => number) {}
+  allow(key: string): boolean {
+    const t = this.now();
+    const h = this.hits.get(key);
+    if (!h || t - h.start >= 60_000) {
+      if (this.hits.size > 10_000) this.hits.clear();
+      this.hits.set(key, { start: t, count: 1 });
+      return true;
+    }
+    h.count++;
+    return h.count <= this.perMinute;
+  }
+}
+
+export function createApp(deps: Deps) {
+  const now = deps.now ?? Date.now;
+  const limiter = new Limiter(deps.rateLimit ?? 60, now);
+  let registry: { value: Promise<ExchangeRegistry>; at: number } | null = null;
+  const getRegistry = () => {
+    if (!registry || now() - registry.at > 24 * 3600_000) {
+      const value = loadRegistry(deps.cg);
+      registry = { value, at: now() };
+      value.catch(() => (registry = null));
+    }
+    return registry.value;
+  };
+
+  const app = new Hono();
+
+  app.use("/v1/*", async (c, next) => {
+    const ip = c.req.header("cf-connecting-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+    if (!limiter.allow(ip)) return c.json({ error: "Too many requests. Try again in a minute." }, 429);
+    await next();
+  });
+
+  app.get("/health", (c) => c.json({ ok: true, coingecko: deps.cg.mode }));
+
+  /** F5: is this trading site a real exchange? */
+  app.get("/v1/platform", async (c) => {
+    const url = c.req.query("url")?.slice(0, 2048);
+    if (!url) return c.json({ error: "Add ?url=" }, 400);
+    const result = await checkPlatform(url, await getRegistry(), (d) => domainAgeDays(d, deps.fetch, now()));
+    return c.json({ ...result, attribution: ATTRIBUTION });
+  });
+
+  /** F6: do the numbers on a profits screenshot match CoinGecko's price history? */
+  app.post("/v1/claims", async (c) => {
+    const body = await c.req.json<{ claims?: Claim[] }>().catch(() => null);
+    const claims = (body?.claims ?? []).filter((x) => x && typeof x.asset === "string" && x.asset.length <= 40);
+    if (claims.length === 0) return c.json({ error: "Send {claims:[{asset, price?, date?, gainPct?}]}" }, 400);
+    const results = [];
+    for (const claim of claims.slice(0, 5)) results.push(await checkClaim(deps.cg, claim, now()));
+    const order = ["fake_price", "inflated_gain", "unknown_asset", "no_data", "consistent"];
+    const worst = results.map((r) => r.verdict).sort((a, b) => order.indexOf(a) - order.indexOf(b))[0];
+    return c.json({ verdict: worst, results, attribution: ATTRIBUTION });
+  });
+
+  /** F7: is this token what they say it is? */
+  app.get("/v1/token", async (c) => {
+    const q = c.req.query("q")?.slice(0, 100);
+    if (!q) return c.json({ error: "Add ?q=<name, symbol or mint address>" }, 400);
+    return c.json({ ...(await checkToken(deps.cg, q, now())), attribution: ATTRIBUTION });
+  });
+
+  /** F4: what the scammer is asking you to risk, in your currency. */
+  app.get("/v1/wallet/value", async (c) => {
+    const owner = c.req.query("owner") ?? "";
+    const currency = (c.req.query("currency") ?? "usd").slice(0, 8);
+    const cluster = c.req.query("cluster") === "devnet" ? deps.rpcDevnet : deps.rpcMainnet;
+    const result = await walletValue(deps.cg, deps.fetch, cluster, owner, currency);
+    return c.json({ ...result, attribution: ATTRIBUTION });
+  });
+
+  app.notFound((c) => c.json({ error: "Not found" }, 404));
+
+  app.onError((err, c) => {
+    if (err instanceof RangeError) return c.json({ error: err.message }, 400);
+    if (err instanceof CoinGeckoError) {
+      if (err.status === 429) return c.json({ error: "Price data is busy. Try again in a few seconds." }, 503);
+      return c.json({ error: "Price data is unavailable right now." }, 502);
+    }
+    if (err instanceof RpcError) return c.json({ error: "The Solana network didn't answer. Try again." }, 502);
+    console.error(err);
+    return c.json({ error: "Something went wrong." }, 500);
+  });
+
+  return app;
+}

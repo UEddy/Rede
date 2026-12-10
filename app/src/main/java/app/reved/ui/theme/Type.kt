@@ -1,4 +1,4 @@
-package com.hangup.ui.theme
+package app.reved.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

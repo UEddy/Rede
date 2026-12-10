@@ -1,4 +1,4 @@
-package com.hangup.ui.theme
+package app.reved.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

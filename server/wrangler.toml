@@ -1,0 +1,11 @@
+name = "reved-api"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+SOLANA_RPC_MAINNET = "https://api.mainnet-beta.solana.com"
+SOLANA_RPC_DEVNET = "https://api.devnet.solana.com"
+
+# The CoinGecko key is a secret, never a var:
+#   npx wrangler secret put COINGECKO_API_KEY

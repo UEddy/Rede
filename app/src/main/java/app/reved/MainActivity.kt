@@ -1,4 +1,4 @@
-package com.hangup
+package app.reved
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -22,7 +22,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.hangup.ui.theme.HangupTheme
+import app.reved.ui.theme.RevedTheme
 import com.solanamobile.seekerconnect.compose.SeekerConnectButton
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogs
 
@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            HangupTheme {
+            RevedTheme {
                 val viewModel: MainViewModel = viewModel()
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
                     WalletScreen(
                         state = state,
                         onConnect = { viewModel.connect(this) },
-                        onSignMessage = { viewModel.signMessage(this, "Hello from Hangup!") },
+                        onSignMessage = { viewModel.signMessage(this, "Hello from Reved!") },
                         onDisconnect = { viewModel.disconnect() },
                         modifier = Modifier.padding(innerPadding),
                     )
@@ -67,7 +67,7 @@ fun WalletScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "Hangup + Seeker Connect",
+            text = "Reved + Seeker Connect",
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
@@ -98,7 +98,7 @@ fun WalletScreen(
 @Preview(showBackground = true)
 @Composable
 fun WalletScreenDisconnectedPreview() {
-    HangupTheme {
+    RevedTheme {
         WalletScreen(
             state = WalletUiState(),
             onConnect = {},
@@ -111,7 +111,7 @@ fun WalletScreenDisconnectedPreview() {
 @Preview(showBackground = true)
 @Composable
 fun WalletScreenConnectedPreview() {
-    HangupTheme {
+    RevedTheme {
         WalletScreen(
             state = WalletUiState(address = "Ho5vmods3ZvjAegHJ8mZTnDa1zbp2Rw4HDNy8Ni2bjfU"),
             onConnect = {},

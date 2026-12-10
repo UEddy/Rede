@@ -1,4 +1,4 @@
-package com.hangup
+package app.reved
 
 import android.app.Application
 import androidx.activity.ComponentActivity
@@ -35,7 +35,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // wallets can verify your app identity: https://docs.solanamobile.com/android-native/using_mobile_wallet_adapter
     private val seekerConnect = SeekerConnect(
         SeekerConnectConfig(
-            identity = DappIdentity("Hangup", "https://yourdapp.com", "favicon.ico"),
+            identity = DappIdentity("Reved", "https://yourdapp.com", "favicon.ico"),
             chain = "solana:devnet",
         ),
         MwaSeekerLink(application),

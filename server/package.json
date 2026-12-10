@@ -1,0 +1,26 @@
+{
+  "name": "reved-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/node.ts",
+    "start": "tsx src/node.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@solana/web3.js": "^1.98.0",
+    "@sqds/multisig": "2.1.4",
+    "hono": "^5.0.1",
+    "tldts": "^7.6.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.172.1"
+  }
+}

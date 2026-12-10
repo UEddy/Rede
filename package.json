@@ -1,5 +1,5 @@
 {
-  "name": "hangup",
+  "name": "reved",
   "scripts": {
     "build": "./gradlew build",
     "ci": "npm run build",
