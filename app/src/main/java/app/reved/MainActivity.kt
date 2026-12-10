@@ -1,5 +1,9 @@
 package app.reved
 
+import app.reved.ui.components.Settle
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.core.tween
 import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
@@ -187,7 +191,16 @@ class MainActivity : ComponentActivity() {
         )
 
         Box(Modifier.fillMaxSize()) {
-            AnimatedContent(tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { t ->
+            AnimatedContent(
+                tab,
+                transitionSpec = {
+                    // A short slide toward the tab you picked, so switching has a direction.
+                    val dir = if (targetState > initialState) 1 else -1
+                    (fadeIn(tween(260, delayMillis = 60)) + slideInHorizontally(tween(320, easing = Settle)) { it / 12 * dir }) togetherWith
+                        (fadeOut(tween(140)) + slideOutHorizontally(tween(220, easing = Settle)) { -it / 16 * dir })
+                },
+                label = "tab",
+            ) { t ->
                 when (t) {
                     0 -> if (alertsOpen) {
                         AlertsScreen(state.alerts, padding, onBack = { alertsOpen = false })

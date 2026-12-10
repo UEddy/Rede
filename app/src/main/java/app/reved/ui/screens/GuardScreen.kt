@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import app.reved.ui.components.appear
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -98,7 +99,7 @@ fun GuardScreen(
             )
         }
         item {
-            RevedCard(Modifier.padding(horizontal = 16.dp)) {
+            RevedCard(Modifier.padding(horizontal = 16.dp).appear(0)) {
                 Step(1, "See when a wallet opens", "Usage access. reved only checks which app is in front, never what's on screen.", guard.usageAccess) {
                     open(Settings.ACTION_USAGE_ACCESS_SETTINGS)
                 }
@@ -120,7 +121,7 @@ fun GuardScreen(
                 }
             }
         }
-        item { TrustedCard(guard, onTrusted, Modifier.padding(horizontal = 16.dp)) }
+        item { TrustedCard(guard, onTrusted, Modifier.padding(horizontal = 16.dp).appear(1)) }
         if (guard.remoteAccess.isNotEmpty()) item { RemoteAccessCard(guard.remoteAccess, Modifier.padding(horizontal = 16.dp)) }
         item {
             Column(Modifier.padding(horizontal = 16.dp)) {
@@ -140,7 +141,7 @@ fun GuardScreen(
                 }
             }
         }
-        item { TryIt(guard, onSimulateCall, onPreview, onSampleChat, onClearChat, Modifier.padding(horizontal = 16.dp)) }
+        item { TryIt(guard, onSimulateCall, onPreview, onSampleChat, onClearChat, Modifier.padding(horizontal = 16.dp).appear(3)) }
     }
 }
 

@@ -1,5 +1,7 @@
 package app.reved.ui.screens
 
+import app.reved.ui.components.countUp
+import app.reved.ui.components.appear
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -228,7 +230,7 @@ private fun <T> Result(
 @Composable
 private fun VerdictCard(tone: Tone, chip: String, title: String, detail: String?, onchain: Boolean = false, body: @Composable () -> Unit) {
     val c = toneColors(tone)
-    RevedCard(color = c.bg) {
+    RevedCard(Modifier.appear(), color = c.bg) {
         ToneChip(tone, chip, Modifier.background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.6f), CircleShape))
         Spacer(Modifier.height(12.dp))
         Text(
@@ -456,7 +458,7 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit) {
             )
             else -> {
                 Text(
-                    "${guard.scanCount} checked so far. Only a link's domain, a token address or a coin's price and date left the phone.",
+                    "${countUp(guard.scanCount)} checked so far. Only a link's domain, a token address or a coin's price and date left the phone.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

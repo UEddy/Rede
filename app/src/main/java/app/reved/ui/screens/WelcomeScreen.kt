@@ -1,5 +1,7 @@
 package app.reved.ui.screens
 
+import app.reved.ui.components.sway
+import app.reved.ui.components.appear
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,10 +101,10 @@ fun WelcomeScreen(busy: Boolean, message: String?, onGuest: () -> Unit = {}, onS
                 )
                 Spacer(Modifier.height(gap + 4.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(if (short) 8.dp else 14.dp)) {
-                    Point(Icons.Rounded.Call, "Opening your wallet during a call", short)
-                    Point(Icons.Rounded.Chat, "Pushy \"urgent\" messages in your chats", short)
-                    Point(Icons.Rounded.AccountBalanceWallet, "Fake exchanges and fake profit screenshots", short)
-                    Point(Icons.Rounded.Timer, "A cool-off lock a trusted person can cancel", short)
+                    Point(Icons.Rounded.Call, "Opening your wallet during a call", short, Modifier.appear(1))
+                    Point(Icons.Rounded.Chat, "Pushy \"urgent\" messages in your chats", short, Modifier.appear(2))
+                    Point(Icons.Rounded.AccountBalanceWallet, "Fake exchanges and fake profit screenshots", short, Modifier.appear(3))
+                    Point(Icons.Rounded.Timer, "A cool-off lock a trusted person can cancel", short, Modifier.appear(4))
                 }
                 Spacer(Modifier.height(gap))
             }
@@ -134,9 +136,9 @@ fun WelcomeScreen(busy: Boolean, message: String?, onGuest: () -> Unit = {}, onS
 }
 
 @Composable
-private fun Point(icon: ImageVector, text: String, short: Boolean = false) {
+private fun Point(icon: ImageVector, text: String, short: Boolean = false, modifier: Modifier = Modifier) {
     val size = if (short) 30.dp else 36.dp
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(size), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(size)) { drawCircle(Verde90.copy(alpha = 0.7f)) }
             Icon(icon, null, tint = Verde40, modifier = Modifier.size(size * 0.53f))
@@ -150,16 +152,18 @@ private fun Point(icon: ImageVector, text: String, short: Boolean = false) {
     }
 }
 
-/** Hand-drawn leaf cluster: the "verde" in reved. */
+/** Hand-drawn leaf cluster: the "verde" in reved. The leaves sway a little, out of step. */
 @Composable
 fun Leaves(modifier: Modifier = Modifier) {
+    val a = sway(3f, 4200)
+    val b = sway(4f, 5300)
     Canvas(modifier) {
         val c = Offset(size.width * 0.62f, size.height * 0.95f)
-        leaf(c, size.height * 0.95f, -18f, Verde40)
-        leaf(c, size.height * 0.80f, -52f, Verde60)
-        leaf(c, size.height * 0.70f, 20f, Verde80)
-        leaf(c, size.height * 0.52f, 58f, Verde90)
-        leaf(c, size.height * 0.48f, -84f, Verde80.copy(alpha = 0.8f))
+        leaf(c, size.height * 0.95f, -18f + a, Verde40)
+        leaf(c, size.height * 0.80f, -52f + b, Verde60)
+        leaf(c, size.height * 0.70f, 20f - a, Verde80)
+        leaf(c, size.height * 0.52f, 58f - b, Verde90)
+        leaf(c, size.height * 0.48f, -84f + b * 0.7f, Verde80.copy(alpha = 0.8f))
         drawCircle(Verde90, radius = size.height * 0.07f, center = Offset(size.width * 0.18f, size.height * 0.3f))
         drawCircle(Verde80.copy(alpha = 0.5f), radius = size.height * 0.035f, center = Offset(size.width * 0.28f, size.height * 0.12f))
     }

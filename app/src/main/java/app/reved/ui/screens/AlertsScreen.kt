@@ -1,5 +1,7 @@
 package app.reved.ui.screens
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import app.reved.ui.components.appear
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -120,7 +122,7 @@ fun AlertsScreen(alerts: Load<AlertsFeed>, contentPadding: PaddingValues, onBack
         when (alerts) {
             is Load.Ready -> {
                 val sorted = alerts.value.alerts.sortedByDescending { it.onPhone }
-                items(sorted, key = { it.id }) { AlertCard(it, Modifier.padding(horizontal = 16.dp)) }
+                itemsIndexed(sorted, key = { _, a -> a.id }) { i, a -> AlertCard(a, Modifier.padding(horizontal = 16.dp).appear(i)) }
                 item { BasicsCard(alerts.value.basics, Modifier.padding(horizontal = 16.dp)) }
             }
             is Load.Failed -> item { Text(alerts.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp)) }

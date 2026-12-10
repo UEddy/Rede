@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import app.reved.ui.components.appear
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -205,7 +206,7 @@ private fun DepositCard(busy: Boolean, onDeposit: (String) -> Unit) {
 private fun BalanceCard(s: VaultState, trustedName: String, v: VaultUi) {
     val demoTrusted = v.demoTrusted
     val uri = LocalUriHandler.current
-    RevedCard(color = MaterialTheme.colorScheme.primaryContainer) {
+    RevedCard(Modifier.appear(0), color = MaterialTheme.colorScheme.primaryContainer) {
         Eyebrow("In your vault", color = MaterialTheme.colorScheme.onPrimaryContainer)
         Spacer(Modifier.height(6.dp))
         Text(String.format(Locale.US, "%.4f SOL", s.sol), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -272,7 +273,7 @@ private fun WithdrawalCard(
         "sent" -> Tone.Safe
         else -> Tone.Neutral
     }
-    RevedCard(color = toneColors(tone).bg) {
+    RevedCard(Modifier.appear(1), color = toneColors(tone).bg) {
         ToneChip(
             tone,
             when (status) {
@@ -355,7 +356,7 @@ private fun WithdrawCard(state: AppState, busy: Boolean, onWithdraw: (String, St
 private fun GuardedCard(v: VaultUi, now: Long, onCancelGuarded: (Int) -> Unit) {
     val g = v.guarded
     if (g is Load.Idle) return
-    RevedCard(color = toneColors(Tone.Caution).bg) {
+    RevedCard(Modifier.appear(1), color = toneColors(Tone.Caution).bg) {
         Eyebrow("You're their trusted person")
         Spacer(Modifier.height(6.dp))
         when (g) {
@@ -387,7 +388,7 @@ private fun GuardedCard(v: VaultUi, now: Long, onCancelGuarded: (Int) -> Unit) {
 @Composable
 private fun HowItWorks(myKey: String?) {
     val context = LocalContext.current
-    RevedCard(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    RevedCard(Modifier.appear(2), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Eyebrow("Be someone's trusted person")
         Spacer(Modifier.height(6.dp))
         Text(

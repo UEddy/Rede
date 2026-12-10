@@ -1,5 +1,6 @@
 package app.reved.ui.components
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -84,12 +85,18 @@ fun RevedCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val haptics = rememberHaptics()
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .then(if (onClick != null) Modifier.pressable(interaction) else Modifier)
             .clip(MaterialTheme.shapes.large)
             .then(
-                if (onClick != null) Modifier.clickable(role = Role.Button) { haptics.tick(); onClick() } else Modifier,
+                if (onClick != null) {
+                    Modifier.clickable(interaction, LocalIndication.current, role = Role.Button) { haptics.tick(); onClick() }
+                } else {
+                    Modifier
+                },
             ),
         color = color,
         shape = MaterialTheme.shapes.large,
@@ -110,12 +117,15 @@ fun PrimaryButton(
     icon: ImageVector? = null,
 ) {
     val haptics = rememberHaptics()
+    val interaction = remember { MutableInteractionSource() }
     Button(
         onClick = { haptics.tick(); onClick() },
         enabled = enabled,
+        interactionSource = interaction,
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp),
+            .height(56.dp)
+            .pressable(interaction),
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
     ) {

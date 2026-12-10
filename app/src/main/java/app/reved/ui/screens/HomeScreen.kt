@@ -1,5 +1,7 @@
 package app.reved.ui.screens
 
+import app.reved.ui.components.Pulse
+import app.reved.ui.components.appear
 import app.reved.net.SeekerStatus
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -97,16 +99,16 @@ fun HomeScreen(
                 }
             }
         }
-        item { GuardCard(state.guard, onGuard, Modifier.padding(horizontal = 16.dp)) }
-        if (state.guard.on) item { WeeklyCard(state.week, Modifier.padding(horizontal = 16.dp)) }
+        item { GuardCard(state.guard, onGuard, Modifier.padding(horizontal = 16.dp).appear(0)) }
+        if (state.guard.on) item { WeeklyCard(state.week, Modifier.padding(horizontal = 16.dp).appear(1)) }
         if (state.guard.remoteAccess.isNotEmpty()) {
-            item { RemoteAccessCard(state.guard.remoteAccess, Modifier.padding(horizontal = 16.dp)) }
+            item { RemoteAccessCard(state.guard.remoteAccess, Modifier.padding(horizontal = 16.dp).appear(1)) }
         }
         item {
             if (state.signedIn) {
-                WalletCard(state, onRefresh, Modifier.padding(horizontal = 16.dp))
+                WalletCard(state, onRefresh, Modifier.padding(horizontal = 16.dp).appear(2))
             } else {
-                RevedCard(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.primaryContainer, onClick = onSignIn) {
+                RevedCard(Modifier.padding(horizontal = 16.dp).appear(2), color = MaterialTheme.colorScheme.primaryContainer, onClick = onSignIn) {
                     Eyebrow("What a scammer is after", color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f))
                     Spacer(Modifier.height(6.dp))
                     Text("Sign in to see what's at stake", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -120,14 +122,14 @@ fun HomeScreen(
             }
         }
         (state.seeker as? Load.Ready)?.value?.let { seeker ->
-            item { SeekerCard(seeker, Modifier.padding(horizontal = 16.dp)) }
+            item { SeekerCard(seeker, Modifier.padding(horizontal = 16.dp).appear(3)) }
         }
-        item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 16.dp)) }
+        item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 16.dp).appear(4)) }
         item {
             Eyebrow("Something feel off? Check it", Modifier.padding(start = 28.dp, top = 10.dp, bottom = 2.dp))
         }
         item {
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp).appear(5), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CheckTile(Icons.Rounded.Language, "Is this trading site real?", "Compared with every exchange CoinGecko tracks") { onCheck(CheckMode.Site) }
                 CheckTile(Icons.Rounded.Screenshot, "Are these profits real?", "Screenshot prices against real history") { onCheck(CheckMode.Screenshot) }
             }
@@ -153,14 +155,16 @@ private fun GuardCard(guard: GuardStatus, onOpen: () -> Unit, modifier: Modifier
     }
     RevedCard(modifier, color = forest.bg, onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(forest.accent.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Shield, null, tint = forest.accent) }
-            Spacer(Modifier.width(14.dp))
+            Pulse(active = guard.on && guard.ready, color = forest.accent, size = 56.dp, modifier = Modifier.padding(end = 0.dp)) {
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(forest.accent.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.Shield, null, tint = forest.accent) }
+            }
+            Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Eyebrow("Pressure guard", color = forest.accent)
                 Text(title, style = MaterialTheme.typography.titleLarge, color = forest.fg)

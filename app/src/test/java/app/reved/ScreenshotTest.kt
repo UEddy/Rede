@@ -150,6 +150,8 @@ class ScreenshotTest {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
             }
         }
+        // Let entrance motion finish (screens with a ticking clock never go idle on their own).
+        compose.mainClock.advanceTimeBy(1_500)
         compose.onRoot().captureRoboImage("../docs/screens/$name.png")
     }
 

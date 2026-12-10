@@ -1,5 +1,7 @@
 package app.reved.guard
 
+import app.reved.ui.components.appear
+import app.reved.ui.components.Pulse
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -184,8 +186,10 @@ fun WarningScreen(
                     .padding(horizontal = 24.dp, vertical = 16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Shield, null, tint = danger, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
+                    Pulse(active = true, color = danger, size = 34.dp) {
+                        Icon(Icons.Rounded.Shield, null, tint = danger, modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(Modifier.width(2.dp))
                     Eyebrow("reved · Pause", color = danger)
                 }
                 Spacer(Modifier.height(if (short) 10.dp else 18.dp))
@@ -206,13 +210,13 @@ fun WarningScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(if (short) 12.dp else 18.dp))
-                RevedCard(color = MaterialTheme.colorScheme.surfaceContainer) {
+                RevedCard(Modifier.appear(1), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Eyebrow("Why reved stepped in")
                     Spacer(Modifier.height(6.dp))
                     reasons.forEach { r -> WhyRow(r, now, danger) }
                 }
                 Spacer(Modifier.height(12.dp))
-                RevedCard(color = MaterialTheme.colorScheme.surfaceContainer) {
+                RevedCard(Modifier.appear(2), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Eyebrow("In this wallet right now")
                     Spacer(Modifier.height(4.dp))
                     when (stake) {
