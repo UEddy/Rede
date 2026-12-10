@@ -6,7 +6,7 @@ import java.util.Locale
 
 /**
  * One thing a "profits" screenshot claims, read from its text on the phone. Only these numbers
- * go to the Reved API; the picture itself never leaves the device.
+ * go to the reved API; the picture itself never leaves the device.
  */
 data class ProfitClaim(
     /** Ticker as written on the screen, upper case: "SOL", "BTC". */
@@ -22,7 +22,7 @@ data class ProfitClaim(
     val since: LocalDate? = null,
     /** Leverage shown next to the gain, already taken out of [gainPct]. */
     val leverage: Int? = null,
-    /** "Entry price", "ROI 20x", ...: what Reved read, shown to the person. */
+    /** "Entry price", "ROI 20x", ...: what reved read, shown to the person. */
     val label: String,
 )
 

@@ -108,7 +108,7 @@ class GuardService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL_GUARD)
             .setSmallIcon(R.drawable.ic_guard)
-            .setContentTitle("Reved is watching your back")
+            .setContentTitle("reved is watching your back")
             .setContentText("It steps in if your wallet opens while someone may be pushing you.")
             .setContentIntent(open)
             .setOngoing(true)
@@ -141,7 +141,7 @@ class GuardService : Service() {
         }
 
         /**
-         * Puts the warning over the wallet. "Display over other apps" lets Reved open it from the
+         * Puts the warning over the wallet. "Display over other apps" lets reved open it from the
          * background; without it, a heads-up notification opens it instead.
          */
         fun showWarning(context: Context, wallet: String, preview: Boolean = false) {

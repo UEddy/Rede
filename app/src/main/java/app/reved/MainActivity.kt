@@ -93,13 +93,13 @@ class MainActivity : ComponentActivity() {
         if (intent?.getIntExtra(EXTRA_TAB, -1) == TAB_CHECK) {
             if (!vm.state.value.signedIn) vm.browseAsGuest()
             tabRequest.value = TAB_CHECK
-            // From a chat alert: the link or message Reved already checked in the background.
+            // From a chat alert: the link or message reved already checked in the background.
             val check = intent.getStringExtra(EXTRA_CHECK)
             if (check != null) vm.checkShared(check) else vm.checkFromChat()
         }
     }
 
-    /** Something shared to Reved from another app: a screenshot, a link or a message. */
+    /** Something shared to reved from another app: a screenshot, a link or a message. */
     private fun shared(intent: Intent) {
         if (!vm.state.value.signedIn) vm.browseAsGuest()
         tabRequest.value = TAB_CHECK
@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // A wallet reply can arrive as the launch intent if Android stopped Reved while the wallet was open.
+        // A wallet reply can arrive as the launch intent if Android stopped reved while the wallet was open.
         if (savedInstanceState == null) handle(intent)
         enableEdgeToEdge()
         setContent {

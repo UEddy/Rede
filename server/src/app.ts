@@ -156,9 +156,9 @@ export function createApp(deps: Deps) {
   app.get("/favicon.ico", serveIcon);
   app.get("/", (c) =>
     c.html(
-      `<!doctype html><meta charset="utf-8"><title>Reved</title><link rel="icon" href="/favicon.png">` +
+      `<!doctype html><meta charset="utf-8"><title>reved</title><link rel="icon" href="/favicon.png">` +
         `<body style="font-family:sans-serif;background:#F6F9F3;color:#13201A;padding:40px">` +
-        `<h1>Reved</h1><p>The API behind the Reved app. Data provided by <a href="https://www.coingecko.com">CoinGecko</a>.</p>`,
+        `<h1>reved</h1><p>The API behind the reved app. Data provided by <a href="https://www.coingecko.com">CoinGecko</a>.</p>`,
     ),
   );
 
@@ -169,12 +169,12 @@ export function createApp(deps: Deps) {
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m)) return c.text("Not a vault link.", 404);
     const open = `intent://vault?m=${m}#Intent;scheme=reved;package=app.reved;end`;
     return c.html(
-      `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reved vault</title>` +
+      `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>reved vault</title>` +
         `<link rel="icon" href="/favicon.png"><body style="font-family:sans-serif;background:#F6F9F3;color:#13201A;padding:28px;max-width:520px;margin:auto">` +
         `<h1 style="font-weight:600">Someone trusts you with their savings</h1>` +
-        `<p>They started a withdrawal from their Reved cool-off vault. It waits before it can leave, and you can cancel it.</p>` +
+        `<p>They started a withdrawal from their reved cool-off vault. It waits before it can leave, and you can cancel it.</p>` +
         `<p><b>Call them first.</b> If someone is pushing them to send or buy crypto, cancel it.</p>` +
-        `<p><a href="${open}" style="display:inline-block;background:#1F6F4E;color:#fff;padding:16px 26px;border-radius:999px;text-decoration:none;font-weight:600">Open in Reved</a></p>` +
+        `<p><a href="${open}" style="display:inline-block;background:#1F6F4E;color:#fff;padding:16px 26px;border-radius:999px;text-decoration:none;font-weight:600">Open in reved</a></p>` +
         `<p style="color:#5B6B62;font-size:14px">Vault ${m} on Solana devnet · <a href="https://explorer.solana.com/address/${m}?cluster=devnet">Explorer</a></p>`,
     );
   });
@@ -235,7 +235,7 @@ export function createApp(deps: Deps) {
     }
     const genesis = await genesisOf(signedIn).catch(() => null);
     if (!genesis && !(await ledger.take("create:day", VAULTS_PER_DAY, DAY_MS))) {
-      return c.json({ error: "Reved has made all the test vaults it can today. Try again tomorrow." }, 429);
+      return c.json({ error: "reved has made all the test vaults it can today. Try again tomorrow." }, 429);
     }
     const b = await body(c);
     let grant = 0;

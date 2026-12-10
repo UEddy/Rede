@@ -13,7 +13,7 @@ import java.net.URLEncoder
 class ApiException(val status: Int, message: String) : IOException(message)
 
 /**
- * Client for the Reved API. The API holds the CoinGecko key; the app never sees it.
+ * Client for the reved API. The API holds the CoinGecko key; the app never sees it.
  * Plain HttpURLConnection + org.json keeps the APK small and dependency-free.
  */
 class RevedApi(private val baseUrl: () -> String) {
@@ -115,9 +115,9 @@ class RevedApi(private val baseUrl: () -> String) {
             val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
             val json = runCatching { JSONObject(text) }.getOrNull()
             if (code !in 200..299) {
-                throw ApiException(code, json?.optString("error")?.takeIf { it.isNotBlank() } ?: "Reved couldn't reach its data ($code).")
+                throw ApiException(code, json?.optString("error")?.takeIf { it.isNotBlank() } ?: "reved couldn't reach its data ($code).")
             }
-            json ?: throw ApiException(code, "Unexpected answer from the Reved API.")
+            json ?: throw ApiException(code, "Unexpected answer from the reved API.")
         } finally {
             conn.disconnect()
         }
@@ -248,7 +248,7 @@ data class PlatformResult(
     val imitatesDomain: String?,
     val domainAgeDays: Int?,
     val exchangesTracked: Int,
-    /** "wallet" or "app" when the site is a wallet or Solana app on Reved's list. */
+    /** "wallet" or "app" when the site is a wallet or Solana app on reved's list. */
     val appKind: String? = null,
 ) {
     val tone: Tone

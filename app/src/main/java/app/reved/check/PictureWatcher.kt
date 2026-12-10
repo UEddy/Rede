@@ -42,7 +42,7 @@ class PictureWatcher(private val context: Context, private val scope: CoroutineS
 
     fun start() {
         if (!allowed(context)) return
-        // Pictures from before the switch was turned on aren't Reved's business.
+        // Pictures from before the switch was turned on aren't reved's business.
         if (prefs.getLong("since", 0) == 0L) prefs.edit { putLong("since", System.currentTimeMillis() / 1000) }
         context.contentResolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer)
     }
@@ -83,7 +83,7 @@ class PictureWatcher(private val context: Context, private val scope: CoroutineS
 
         fun allowed(context: Context) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
-        /** Where a picture came from, judged by its folder, or null for one Reved leaves alone. */
+        /** Where a picture came from, judged by its folder, or null for one reved leaves alone. */
         fun sourceOf(path: String): String? {
             val p = path.lowercase(Locale.ROOT)
             return when {

@@ -305,7 +305,7 @@ private fun ScreenshotPicker(onScreenshot: (Uri) -> Unit, onSample: () -> Unit, 
             Text("Someone showed you their profits?", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Fake platforms show made-up gains to get you to deposit. New screenshots are checked by themselves once photo access is on. For a picture from anywhere else, choose it here. Reved reads the coin, prices and gains and checks them against CoinGecko's real price history.",
+                "Fake platforms show made-up gains to get you to deposit. New screenshots are checked by themselves once photo access is on. For a picture from anywhere else, choose it here. reved reads the coin, prices and gains and checks them against CoinGecko's real price history.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -349,7 +349,7 @@ private fun ScreenshotCard(check: ScreenshotCheck) {
         RevedCard {
             Eyebrow("Nothing to check")
             Spacer(Modifier.height(8.dp))
-            Text("Reved couldn't find a coin with a price or a gain in ${check.source}.", style = MaterialTheme.typography.titleLarge)
+            Text("reved couldn't find a coin with a price or a gain in ${check.source}.", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             Text(
                 "It looks for a coin like SOL or BTC next to things like \"Entry price 182.40\" or \"ROI +695%\". Crop out anything else and try again.",
@@ -368,7 +368,7 @@ private fun ScreenshotCard(check: ScreenshotCheck) {
         else -> "Can't tell"
     }
     VerdictCard(result.tone, chip, verdictTitle(result.verdict), worst.headline) {
-        Eyebrow("What Reved read in ${check.source}")
+        Eyebrow("What reved read in ${check.source}")
         Spacer(Modifier.height(4.dp))
         result.results.forEach { ClaimRow(it) }
         if (result.verdict == "consistent") {
@@ -387,7 +387,7 @@ private fun verdictTitle(v: String) = when (v) {
     "inflated_gain" -> "Those profits are made up."
     "unknown_asset" -> "That coin isn't real money."
     "consistent" -> "The prices are real."
-    else -> "Reved couldn't confirm this."
+    else -> "reved couldn't confirm this."
 }
 
 @Composable
@@ -430,7 +430,7 @@ internal fun price(amount: Double, currency: String): String {
     return symbol + f.format(amount)
 }
 
-/** What Reved checked by itself as messages arrived, or how to turn that on. */
+/** What reved checked by itself as messages arrived, or how to turn that on. */
 @Composable
 private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit) {
     RevedCard(padding = 18.dp) {
@@ -442,7 +442,7 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit) {
         when {
             !guard.autoChecks -> {
                 Text(
-                    "Turn on the guard and let Reved read chat and email notifications. It then checks what lands in WhatsApp, Telegram, Messages, Gmail and more, plus new screenshots if you allow photos, and alerts you about anything fake.",
+                    "Turn on the guard and let reved read chat and email notifications. It then checks what lands in WhatsApp, Telegram, Messages, Gmail and more, plus new screenshots if you allow photos, and alerts you about anything fake.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

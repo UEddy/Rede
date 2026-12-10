@@ -186,7 +186,7 @@ fun WarningScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Shield, null, tint = danger, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Eyebrow("Reved · Pause", color = danger)
+                    Eyebrow("reved · Pause", color = danger)
                 }
                 Spacer(Modifier.height(if (short) 10.dp else 18.dp))
                 Text(
@@ -207,7 +207,7 @@ fun WarningScreen(
                 )
                 Spacer(Modifier.height(if (short) 12.dp else 18.dp))
                 RevedCard(color = MaterialTheme.colorScheme.surfaceContainer) {
-                    Eyebrow("Why Reved stepped in")
+                    Eyebrow("Why reved stepped in")
                     Spacer(Modifier.height(6.dp))
                     reasons.forEach { r -> WhyRow(r, now, danger) }
                 }
@@ -224,7 +224,7 @@ fun WarningScreen(
                         }
                         Load.Loading -> WavyProgress(Modifier.padding(vertical = 14.dp))
                         is Load.Failed -> Text(stake.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Load.Idle -> Text("Sign in to Reved to see your wallet's value here.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Load.Idle -> Text("Sign in to reved to see your wallet's value here.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

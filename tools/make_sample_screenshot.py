@@ -14,7 +14,7 @@ def font(w, s): return ImageFont.truetype(F.format(w), s)
 img = Image.new("RGB", (W, H), BG)
 d = ImageDraw.Draw(img)
 d.text((60, 70), "Positions (1)", font=font("SemiBold", 44), fill=TEXT)
-d.text((60, 140), "SAMPLE  ·  made by Reved to show a fake profit screen", font=font("Regular", 28), fill=MUTED)
+d.text((60, 140), "SAMPLE  ·  made by reved to show a fake profit screen", font=font("Regular", 28), fill=MUTED)
 
 d.rounded_rectangle((40, 220, W - 40, 1380), radius=28, fill=CARD)
 d.text((80, 260), "SOLUSDT Perpetual", font=font("Bold", 50), fill=TEXT)

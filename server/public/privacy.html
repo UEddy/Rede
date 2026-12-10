@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reved privacy note</title><link rel="icon" href="/icon.png">
+<title>reved privacy note</title><link rel="icon" href="/icon.png">
 <style>
 @font-face { font-family: "Figtree"; src: url(/fonts/figtree.ttf) format("truetype"); font-weight: 300 900; }
 @font-face { font-family: "Instrument Serif"; src: url(/fonts/instrument-serif.ttf) format("truetype"); }
@@ -11,35 +11,35 @@ h1 { font-size: 52px; line-height: 1.05; margin: 24px 0 16px; } h2 { font-size: 
 a { color: #1F6F4A; } .back { font-family: "Instrument Serif", Georgia, serif; font-size: 32px; color: #0B3A24; text-decoration: none; }
 table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 16px; overflow: hidden; font-size: 15px; }
 th, td { text-align: left; padding: 12px 14px; border-top: 1px solid #EDF2E8; vertical-align: top; } th { background: #DDF7E6; }
-</style></head><body><main><a class="back" href="/">Reved</a>
-<h1 class="serif">Reved privacy note</h1>
-<p>Reved reads your notifications so you never have to paste anything. That only works if you can trust it, so this note sets out what Reved reads, what it keeps, and what it sends.</p>
+</style></head><body><main><a class="back" href="/">reved</a>
+<h1 class="serif">reved privacy note</h1>
+<p>reved reads your notifications so you never have to paste anything. That only works if you can trust it, so this note sets out what reved reads, what it keeps, and what it sends.</p>
 <h2 class="serif">What never leaves your phone</h2>
 <ul>
-<li><strong>Message and email text.</strong> Reved checks notifications from chat and email apps with rules that run on the phone. The text is never sent anywhere.</li>
+<li><strong>Message and email text.</strong> reved checks notifications from chat and email apps with rules that run on the phone. The text is never sent anywhere.</li>
 <li><strong>Screenshots and photos.</strong> Text recognition (Google ML Kit, bundled in the app) runs on the phone. If you allow photo access, it reads new screenshots and pictures saved from chat apps as they land; camera photos are never read. The picture is never uploaded.</li>
-<li><strong>Your contacts and calls.</strong> Reved can tell whether a call is active. It doesn't read the number, the contact or the conversation.</li>
+<li><strong>Your contacts and calls.</strong> reved can tell whether a call is active. It doesn't read the number, the contact or the conversation.</li>
 </ul>
-<h2 class="serif">What Reved sends to its server</h2>
-<p>The server is the Reved API, which runs on Cloudflare Workers. It is the only server the app talks to. It forwards some requests to CoinGecko and to Solana.</p>
+<h2 class="serif">What reved sends to its server</h2>
+<p>The server is the reved API, which runs on Cloudflare Workers. It is the only server the app talks to. It forwards some requests to CoinGecko and to Solana.</p>
 <table><tr><th>What</th><th>When</th><th>Why</th></tr>
 <tr><td>A link's address</td><td>A link appears in a message or a new screenshot, or you check one</td><td>To compare its domain with the exchanges CoinGecko tracks</td></tr>
 <tr><td>A token's address</td><td>A message or a new screenshot pushes a Solana token, or you check one</td><td>To read its pools, holders and settings from CoinGecko's onchain data</td></tr>
 <tr><td>The coin, price, date and gain read from a screenshot or a message</td><td>A new screenshot or saved chat picture quotes profits, you check one, or a chat message quotes profits</td><td>To compare them with CoinGecko's price history</td></tr>
 <tr><td>Your wallet address</td><td>You connect your wallet</td><td>To show what your wallet is worth, priced by CoinGecko</td></tr>
-<tr><td>A signed sign-in message</td><td>You sign in with your wallet</td><td>To prove the wallet is yours. Reved never sees your keys</td></tr>
+<tr><td>A signed sign-in message</td><td>You sign in with your wallet</td><td>To prove the wallet is yours. reved never sees your keys</td></tr>
 <tr><td>Vault keys and signed transactions</td><td>You use the Cool-off Vault</td><td>To build and send the vault's Solana transactions</td></tr>
 </table>
 <p>The server keeps no database of people. It caches CoinGecko answers for a few minutes. To stop abuse of the free test SOL, it keeps a few counters: whether a wallet (and a Seeker Genesis Token) already got its test SOL, for a year, and how many withdrawals a wallet started in the last hour. Wallet and token addresses in those counters are stored as keyed one-way hashes, never as addresses. Used sign-in codes are kept for 11 minutes so they can't be reused. There are no analytics, no ads, and no tracking.</p>
-<h2 class="serif">What Reved keeps on your phone</h2>
+<h2 class="serif">What reved keeps on your phone</h2>
 <ul>
 <li>Your settings, your trusted person's name and number, and your sign-in session.</li>
-<li>The last pushy message Reved spotted. It's kept so the warning can quote it, and each new one replaces it.</li>
+<li>The last pushy message reved spotted. It's kept so the warning can quote it, and each new one replaces it.</li>
 <li>The last 12 things checked for you (the app, the site, token or coin, and the result), listed on the Check tab.</li>
-<li>A count of what Reved checked and caught in the last 35 days, used for the weekly summary. Only the kind of event and its time are kept, not the content.</li>
+<li>A count of what reved checked and caught in the last 35 days, used for the weekly summary. Only the kind of event and its time are kept, not the content.</li>
 <li>The key that signs for your vault. It's encrypted with a key held in Android Keystore.</li>
 </ul>
-<p>Uninstalling Reved deletes all of it.</p>
+<p>Uninstalling reved deletes all of it.</p>
 <h2 class="serif">Permissions, and why each is needed</h2>
 <table><tr><th>Permission</th><th>Why</th></tr>
 <tr><td>Notification access</td><td>To spot pressure and links in chat and email notifications</td></tr>
@@ -49,11 +49,11 @@ th, td { text-align: left; padding: 12px 14px; border-top: 1px solid #EDF2E8; ve
 <tr><td>Photos (optional)</td><td>To read new screenshots and pictures saved from chat apps. Camera folders are skipped</td></tr>
 <tr><td>Notifications</td><td>For warnings, breach alerts and the weekly summary</td></tr>
 <tr><td>Run in the background and start at boot</td><td>To keep the guard running</td></tr>
-<tr><td>Internet</td><td>To reach the Reved API</td></tr>
+<tr><td>Internet</td><td>To reach the reved API</td></tr>
 </table>
 <p>The camera and photo picker are Android's own, so sharing or taking a picture needs no extra permission.</p>
 <h2 class="serif">The Cool-off Vault</h2>
-<p>The vault is a Squads v4 multisig on Solana devnet. The Reved server builds each transaction and pays the network fee, but it isn't a member of your vault and can't move your savings. Only you can start a withdrawal, and only your trusted person or you can cancel one.</p>
+<p>The vault is a Squads v4 multisig on Solana devnet. The reved server builds each transaction and pays the network fee, but it isn't a member of your vault and can't move your savings. Only you can start a withdrawal, and only your trusted person or you can cancel one.</p>
 <h2 class="serif">Data from CoinGecko</h2>
 <p>Prices, exchange lists and price history come from the CoinGecko API. The CoinGecko key stays on the server. It isn't in the app.</p>
 <p style="margin-top:40px;color:#6F7A6B"><a href="https://www.coingecko.com/en/api">Data provided by CoinGecko</a></p>

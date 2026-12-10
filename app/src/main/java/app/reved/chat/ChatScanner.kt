@@ -150,7 +150,7 @@ object ChatScanner {
             .setSmallIcon(R.drawable.ic_guard)
             .setContentTitle("Careful with that $noun")
             .setContentText(why)
-            .setStyle(NotificationCompat.BigTextStyle().bigText("$why Don't send or buy anything because of it. Tap to see what Reved found."))
+            .setStyle(NotificationCompat.BigTextStyle().bigText("$why Don't send or buy anything because of it. Tap to see what reved found."))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setContentIntent(pending)

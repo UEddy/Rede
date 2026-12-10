@@ -125,7 +125,7 @@ export async function verifySiws(
     return { ok: false, reason: "The sign-in request has expired." };
   }
   if ((opts.requireNonce ?? true) && !(await checkNonce(fields.nonce, opts.secret, now))) {
-    return { ok: false, reason: "The sign-in request wasn't issued by Reved, or has expired." };
+    return { ok: false, reason: "The sign-in request wasn't issued by reved, or has expired." };
   }
 
   const key = await crypto.subtle.importKey("raw", publicKey, { name: "Ed25519" }, false, ["verify"]);

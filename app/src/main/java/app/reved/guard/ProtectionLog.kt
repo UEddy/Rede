@@ -5,7 +5,7 @@ import androidx.core.content.edit
 import org.json.JSONArray
 
 /**
- * What Reved did for you, kept on the phone for five weeks: the weekly summary on Home and in a
+ * What reved did for you, kept on the phone for five weeks: the weekly summary on Home and in a
  * Sunday notification. Only the kind of event and its time are stored, never a message or link.
  */
 enum class ProtectionEvent(val key: String) {
@@ -22,8 +22,8 @@ data class WeekSummary(val counts: Map<ProtectionEvent, Int>) {
 
     val headline: String
         get() = when {
-            caught > 0 -> "Reved caught $caught thing${s(caught)} this week"
-            checked > 0 -> "Reved checked $checked thing${s(checked)} this week. All clear."
+            caught > 0 -> "reved caught $caught thing${s(caught)} this week"
+            checked > 0 -> "reved checked $checked thing${s(checked)} this week. All clear."
             else -> "A quiet week. Nothing needed checking."
         }
 

@@ -11,7 +11,7 @@ import org.json.JSONObject
  * data is encrypted to a key only this install holds.
  *
  * Keys and the session live in private SharedPreferences, so a reply still works if Android stopped
- * Reved while Phantom was in front.
+ * reved while Phantom was in front.
  */
 class PhantomLink(private val prefs: SharedPreferences) {
 

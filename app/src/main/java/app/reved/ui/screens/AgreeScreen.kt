@@ -42,7 +42,7 @@ import app.reved.BuildConfig
 import app.reved.ui.components.PrimaryButton
 
 /**
- * The first screen on a new install: what Reved reads, links to the privacy note and terms of use,
+ * The first screen on a new install: what reved reads, links to the privacy note and terms of use,
  * and an agreement the person has to tick before anything else opens.
  */
 @Composable
@@ -79,23 +79,23 @@ fun AgreeScreen(apiBase: String = BuildConfig.API_BASE, onAgree: () -> Unit) {
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "Reved reads your chat and email notifications, and new screenshots if you allow it, to look for scams. " +
+                    "reved reads your chat and email notifications, and new screenshots if you allow it, to look for scams. " +
                         "The reading happens on your phone. Only links, token addresses, coin prices to compare and your wallet " +
-                        "address go to the Reved server.",
+                        "address go to the reved server.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Reved can miss a scam and can flag an ordinary message. It isn't financial advice, and the Cool-off Vault " +
+                    "reved can miss a scam and can flag an ordinary message. It isn't financial advice, and the Cool-off Vault " +
                         "runs on Solana devnet with test SOL.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(20.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    DocLink(Icons.Rounded.PrivacyTip, "Privacy note", "What Reved reads, keeps and sends") { uri.openUri("$base/privacy") }
-                    DocLink(Icons.Rounded.Description, "Terms of use", "What Reved is, and what it isn't") { uri.openUri("$base/terms") }
+                    DocLink(Icons.Rounded.PrivacyTip, "Privacy note", "What reved reads, keeps and sends") { uri.openUri("$base/privacy") }
+                    DocLink(Icons.Rounded.Description, "Terms of use", "What reved is, and what it isn't") { uri.openUri("$base/terms") }
                 }
                 Spacer(Modifier.height(16.dp))
             }

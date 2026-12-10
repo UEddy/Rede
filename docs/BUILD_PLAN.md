@@ -1,4 +1,4 @@
-# Reved: build plan
+# reved: build plan
 
 Track: Long Tail, Seeker Mobile Apps with CoinGecko Data
 Deadline: 15 Dec 2026, 23:59 UTC
@@ -6,24 +6,24 @@ Target: an average of 8.7 or more across the rubric, scored by an independent ju
 
 ## 1. What we are building
 
-**One-liner:** Reved spots when someone is working you over (on a call or in your chats) and steps in before you sign, then uses CoinGecko data to show whether the platform and profits you're being shown are fake.
+**One-liner:** reved spots when someone is working you over (on a call or in your chats) and steps in before you sign, then uses CoinGecko data to show whether the platform and profits you're being shown are fake.
 
 ### Features in scope
 
 | # | Feature | What the user sees |
 |---|---|---|
 | F1 | **Pressure detection: calls** | You open your wallet while a call is active, and a full-screen warning appears over the wallet. |
-| F2 | **Pressure detection: chats** | A message in WhatsApp, Telegram, Signal, Messenger, Instagram, X, Discord or SMS matches a scam pattern: guaranteed returns, a fee to withdraw, "support" asking for your phrase, an urgent request to send, a request to install AnyDesk. Reved raises your pressure level, and opening your wallet in the next 60 minutes shows the warning, quoting the message that triggered it. A link in that message gets a one-tap Reality Check. |
-| F3 | **Remote-access check** | Reved warns if AnyDesk, TeamViewer, RustDesk or a similar app is installed. |
+| F2 | **Pressure detection: chats** | A message in WhatsApp, Telegram, Signal, Messenger, Instagram, X, Discord or SMS matches a scam pattern: guaranteed returns, a fee to withdraw, "support" asking for your phrase, an urgent request to send, a request to install AnyDesk. reved raises your pressure level, and opening your wallet in the next 60 minutes shows the warning, quoting the message that triggered it. A link in that message gets a one-tap Reality Check. |
+| F3 | **Remote-access check** | reved warns if AnyDesk, TeamViewer, RustDesk or a similar app is installed. |
 | F4 | **Warning screen** | Shows the wallet's value right now, priced by CoinGecko, and the reason for the warning (call, chat, remote access). Three choices: call my trusted person, check what they sent me, start a 10-minute cool-off. |
-| F5 | **Reality Check: platform** | Runs by itself: links in chat, SMS and email notifications are checked as they arrive, and you can still paste or share one. Reved compares its domain with every exchange CoinGecko tracks (address, trust score, founding year) and flags look-alike domains. |
-| F6 | **Reality Check: profits** | Share a screenshot or take a photo. Text recognition runs on the phone and pulls out coin names, prices, dates and percentage gains. Reved compares them with CoinGecko price history for that day. |
+| F5 | **Reality Check: platform** | Runs by itself: links in chat, SMS and email notifications are checked as they arrive, and you can still paste or share one. reved compares its domain with every exchange CoinGecko tracks (address, trust score, founding year) and flags look-alike domains. |
+| F6 | **Reality Check: profits** | Share a screenshot or take a photo. Text recognition runs on the phone and pulls out coin names, prices, dates and percentage gains. reved compares them with CoinGecko price history for that day. |
 | F8 | **Cool-off Vault** | The same pause as the guard, for your savings, enforced on-chain. Scams work by rushing you: the guard pauses your wallet and Reality Check tests what they showed you. The Vault keeps savings in a Squads v4 vault with a time lock. Every withdrawal waits 24 hours (2 minutes in demo mode), and the trusted person you already named for the warning screen can cancel it from their own phone. Even if a scammer talks you past every warning, they can't make the wait shorter. |
-| F10 | **Landing page** | A one-page site at the project's domain: what Reved does, the 3 checks, demo video, APK download, privacy promise, CoinGecko attribution. Same design language as the app. Static (no backend), served by Cloudflare Pages next to the API (it also hosts the Digital Asset Links file wallets use to verify the app). |
+| F10 | **Landing page** | A one-page site at the project's domain: what reved does, the 3 checks, demo video, APK download, privacy promise, CoinGecko attribution. Same design language as the app. Static (no backend), served by Cloudflare Pages next to the API (it also hosts the Digital Asset Links file wallets use to verify the app). |
 | F9 | **Wallet and Seeker** | Connect and sign with Seeker Connect / Mobile Wallet Adapter, Sign-In With Solana, SKR priced and sendable, Seeker Genesis Token badge. |
 
 ### Out of scope (and why)
-- Token checking (was F7, dropped 10 Dec 2026): it pulled Reved toward a second product, a token scanner, which Sniff already does well. Reved stays one product: it catches the pressure and checks what the scammer shows you (the platform and the profits).
+- Token checking (was F7, dropped 10 Dec 2026): it pulled reved toward a second product, a token scanner, which Sniff already does well. reved stays one product: it catches the pressure and checks what the scammer shows you (the platform and the profits).
 - Screen-recording detection (Android 15 API): it isn't confirmed on Seeker, so F3 replaces it.
 - Reading other wallets' transactions: no app can do that safely. We act at the moment the wallet opens.
 - AI or LLM classification: scam detection uses deterministic rules that we can explain and unit-test. No model calls, and no message text leaves the phone.

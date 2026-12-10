@@ -93,7 +93,7 @@ fun WelcomeScreen(busy: Boolean, message: String?, onGuest: () -> Unit = {}, onS
                 )
                 Spacer(Modifier.height(gap))
                 Text(
-                    "Scammers win by rushing you. Reved notices when someone is pushing you to send or buy crypto and gives you a moment to check.",
+                    "Scammers win by rushing you. reved notices when someone is pushing you to send or buy crypto and gives you a moment to check.",
                     style = if (short) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -150,7 +150,7 @@ private fun Point(icon: ImageVector, text: String, short: Boolean = false) {
     }
 }
 
-/** Hand-drawn leaf cluster: the "verde" in Reved. */
+/** Hand-drawn leaf cluster: the "verde" in reved. */
 @Composable
 fun Leaves(modifier: Modifier = Modifier) {
     Canvas(modifier) {

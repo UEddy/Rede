@@ -75,7 +75,7 @@ fun HomeScreen(
                     .padding(horizontal = 24.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Reved", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
+                Text("reved", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.weight(1f))
                 state.address?.let {
                     Row(
@@ -112,7 +112,7 @@ fun HomeScreen(
                     Text("Sign in to see what's at stake", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Reved shows your wallet's value in your currency, so a warning means something.",
+                        "reved shows your wallet's value in your currency, so a warning means something.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                     )
@@ -146,10 +146,10 @@ private fun GuardCard(guard: GuardStatus, onOpen: () -> Unit, modifier: Modifier
         }
         guard.on && !guard.ready -> "Needs attention" to "A permission was turned off, so the guard can't see your wallet open. Tap to fix it."
         guard.on -> "On" to when (guard.wallets.size) {
-            0 -> "No wallet app found yet. Reved will watch any wallet you install."
-            else -> "Watching ${guard.wallets.joinToString()}. Reved steps in if one opens during a call or after a pushy message."
+            0 -> "No wallet app found yet. reved will watch any wallet you install."
+            else -> "Watching ${guard.wallets.joinToString()}. reved steps in if one opens during a call or after a pushy message."
         }
-        else -> "Not switched on yet" to "Reved can step in when your wallet opens during a call, after a remote-control app or after a pushy message. Setup takes a minute."
+        else -> "Not switched on yet" to "reved can step in when your wallet opens during a call, after a remote-control app or after a pushy message. Setup takes a minute."
     }
     RevedCard(modifier, color = forest.bg, onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {

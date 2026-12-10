@@ -4,7 +4,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 
-/** Apps Reved watches for (wallets) and warns about (remote control). All also listed in <queries>. */
+/** Apps reved watches for (wallets) and warns about (remote control). All also listed in <queries>. */
 object Packages {
     /** Wallets and exchange apps that hold crypto. Any app that answers Mobile Wallet Adapter counts too. */
     val WALLETS = mapOf(

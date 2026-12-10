@@ -63,7 +63,7 @@ fun YouScreen(
         if (app.reved.BuildConfig.DEBUG) {
         Spacer(Modifier.height(12.dp))
         RevedCard {
-            Eyebrow("Reved server (debug builds only)")
+            Eyebrow("reved server (debug builds only)")
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(api, { api = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Address") })
             TextButton(onClick = { onApiBase(api) }) { Text("Save") }

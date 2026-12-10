@@ -131,7 +131,7 @@ export const BASICS: string[] = [
   "Type your exchange's address yourself. Don't follow links in messages, even urgent ones.",
   "Read what you sign. A real airdrop or refund never needs you to approve a transaction you didn't expect.",
   "Buy hardware wallets only from the maker, and never use one that comes with a phrase written down.",
-  "Keep savings somewhere that makes you wait, like Reved's vault, and spend from a small wallet.",
+  "Keep savings somewhere that makes you wait, like reved's vault, and spend from a small wallet.",
 ];
 
 export function latestAlerts(limit = 20) {

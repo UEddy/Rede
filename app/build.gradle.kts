@@ -26,7 +26,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Where the Reved API runs. Override with -PrevedApiBase=https://... or in local.properties.
+        // Where the reved API runs. Override with -PrevedApiBase=https://... or in local.properties.
         val apiBase = (project.findProperty("revedApiBase") as String?)
             ?: localProp("reved.apiBase")
             ?: "https://reved-api.eddyudotong.workers.dev"

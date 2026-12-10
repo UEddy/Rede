@@ -91,7 +91,7 @@ fun GuardScreen(
                 modifier = Modifier.padding(horizontal = 24.dp),
             )
             Text(
-                "Reved steps in when a wallet opens during a call, after a remote-control app, or after a pushy message. Everything it notices stays on this phone.",
+                "reved steps in when a wallet opens during a call, after a remote-control app, or after a pushy message. Everything it notices stays on this phone.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
@@ -99,7 +99,7 @@ fun GuardScreen(
         }
         item {
             RevedCard(Modifier.padding(horizontal = 16.dp)) {
-                Step(1, "See when a wallet opens", "Usage access. Reved only checks which app is in front, never what's on screen.", guard.usageAccess) {
+                Step(1, "See when a wallet opens", "Usage access. reved only checks which app is in front, never what's on screen.", guard.usageAccess) {
                     open(Settings.ACTION_USAGE_ACCESS_SETTINGS)
                 }
                 Step(2, "Put the warning over your wallet", "Display over other apps, so the pause appears on top of the wallet.", guard.overlay) {
@@ -108,14 +108,14 @@ fun GuardScreen(
                 Step(3, "Keep the guard running", "A quiet notification shows while it's on.", guard.notifications) {
                     if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                Step(4, "Check your chats and email automatically", "Notification access. Reved reads chat and email apps only, spots pushy messages on this phone, and checks links, tokens and quoted profits against CoinGecko by itself. Only a site's name, or a coin with its price, leaves the phone. Never the message.", guard.chats) {
+                Step(4, "Check your chats and email automatically", "Notification access. reved reads chat and email apps only, spots pushy messages on this phone, and checks links, tokens and quoted profits against CoinGecko by itself. Only a site's name, or a coin with its price, leaves the phone. Never the message.", guard.chats) {
                     open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 }
                 if (!guard.chats && Build.VERSION.SDK_INT >= 33) RestrictedSettingsHelp()
-                Step(5, "Check new screenshots automatically (optional)", "Photo access. When you take a screenshot, or save a picture from WhatsApp, Telegram and the like, Reved reads its text on this phone and checks any profit, link or token in it. Camera photos are left alone, and no picture leaves the phone.", guard.pictures) {
+                Step(5, "Check new screenshots automatically (optional)", "Photo access. When you take a screenshot, or save a picture from WhatsApp, Telegram and the like, reved reads its text on this phone and checks any profit, link or token in it. Camera photos are left alone, and no picture leaves the phone.", guard.pictures) {
                     ask.launch(PictureWatcher.permission)
                 }
-                Step(6, "Spot every phone call (optional)", "Reved already notices calls from the phone's sound mode. This also catches held calls.", guard.phone) {
+                Step(6, "Spot every phone call (optional)", "reved already notices calls from the phone's sound mode. This also catches held calls.", guard.phone) {
                     ask.launch(Manifest.permission.READ_PHONE_STATE)
                 }
             }
@@ -161,7 +161,7 @@ private fun RestrictedSettingsHelp() {
         Text("Is the switch greyed out?", style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Android blocks this for apps installed from a file. Open Reved's app info, tap the \u22ee menu in the corner, " +
+            "Android blocks this for apps installed from a file. Open reved's app info, tap the \u22ee menu in the corner, " +
                 "choose \u201cAllow restricted settings\u201d, then come back and try step 4 again.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -174,7 +174,7 @@ private fun RestrictedSettingsHelp() {
                 )
             },
             contentPadding = PaddingValues(0.dp),
-        ) { Text("Open Reved's app info") }
+        ) { Text("Open reved's app info") }
     }
 }
 

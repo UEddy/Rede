@@ -293,7 +293,7 @@ export async function checkPlatform(
   }
 
   reasons.unshift(
-    `${site.domain} is not one of the ${registry.count.toLocaleString("en-US")} exchanges CoinGecko tracks, or a wallet or Solana app on Reved's list.`,
+    `${site.domain} is not one of the ${registry.count.toLocaleString("en-US")} exchanges CoinGecko tracks, or a wallet or Solana app on reved's list.`,
   );
   reasons.push("Investment scams use trading sites that look real but aren't listed anywhere.");
   return {

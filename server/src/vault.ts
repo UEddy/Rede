@@ -13,8 +13,8 @@ import * as multisig from "@sqds/multisig";
  * F8, the Cool-off Vault: the same pause as the guard, for savings, enforced on-chain.
  *
  * Savings sit in a Squads v4 multisig on devnet with a time lock. Two members:
- *  - the owner (Reved on your phone): proposes, approves and executes withdrawals;
- *  - your trusted person (Reved on their phone): can vote, which with a threshold of one means
+ *  - the owner (reved on your phone): proposes, approves and executes withdrawals;
+ *  - your trusted person (reved on their phone): can vote, which with a threshold of one means
  *    they can cancel any pending withdrawal alone.
  * Every withdrawal waits `timeLock` seconds after approval before Squads will execute it, and the
  * multisig has no config authority, so nobody can shorten the wait without going through it.
@@ -114,7 +114,7 @@ export async function createVault(
       timeLock,
       createKey: createKey.publicKey,
       rentCollector: null,
-      memo: "Reved cool-off vault",
+      memo: "reved cool-off vault",
     }),
     // Free test SOL, so the vault has something to protect. The route decides who gets it.
     ...(grantLamports > 0 ? [SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: vaultPda, lamports: grantLamports })] : []),
@@ -183,7 +183,7 @@ export async function vaultState(chain: Chain, multisigS: unknown, nowSec = Math
   };
 }
 
-/** A plain SOL transfer out of the vault, the only kind of withdrawal Reved creates. */
+/** A plain SOL transfer out of the vault, the only kind of withdrawal reved creates. */
 function readTransfer(message: multisig.generated.VaultTransactionMessage): { lamports: number; to: string } | null {
   const ix = message.instructions[0];
   if (!ix) return null;
@@ -215,7 +215,7 @@ export async function prepareWithdrawal(chain: Chain, payer: Keypair, multisigS:
   const tx = await build(chain, payer, [
     multisig.instructions.vaultTransactionCreate({
       multisigPda, transactionIndex, creator: member, rentPayer: payer.publicKey, vaultIndex: 0, ephemeralSigners: 0, transactionMessage: inner,
-      memo: "Reved withdrawal",
+      memo: "reved withdrawal",
     }),
     multisig.instructions.proposalCreate({ multisigPda, transactionIndex, creator: member, rentPayer: payer.publicKey }),
     // Approving starts the wait; nothing can make it shorter.
@@ -231,7 +231,7 @@ export async function prepareCancel(chain: Chain, payer: Keypair, multisigS: unk
   const ms = await loadMultisig(chain, multisigPda);
   if (!ms.members.some((m) => m.key.equals(member))) throw new VaultError(400, "Only the vault's owner or trusted person can cancel.");
   const tx = await build(chain, payer, [
-    multisig.instructions.proposalCancel({ multisigPda, transactionIndex: BigInt(index), member, memo: "Reved: cancelled" }),
+    multisig.instructions.proposalCancel({ multisigPda, transactionIndex: BigInt(index), member, memo: "reved: cancelled" }),
   ]);
   return { index, ...forPhone(tx, member) };
 }
@@ -240,7 +240,7 @@ export async function prepareExecute(chain: Chain, payer: Keypair, multisigS: un
   const multisigPda = key(multisigS, "vault");
   const member = key(memberS, "member");
   if (typeof index !== "number" || !Number.isSafeInteger(index) || index < 1) throw new VaultError(400, "Which withdrawal?");
-  // The SDK only reads the vault transaction (and lookup tables, which Reved never uses).
+  // The SDK only reads the vault transaction (and lookup tables, which reved never uses).
   const connection = {
     getAccountInfo: (k: PublicKey) => chain.account(k),
     getAddressLookupTable: async () => ({ value: null }),
@@ -256,7 +256,7 @@ export async function submit(chain: Chain, payer: Keypair, txS: unknown, signerS
   const tx = VersionedTransaction.deserialize(Buffer.from(txS, "base64"));
   const signer = key(signerS, "signer");
   // Only transactions this server built and paid for: anything else isn't ours to send.
-  if (!tx.message.staticAccountKeys[0]?.equals(payer.publicKey)) throw new VaultError(400, "That transaction wasn't prepared by Reved.");
+  if (!tx.message.staticAccountKeys[0]?.equals(payer.publicKey)) throw new VaultError(400, "That transaction wasn't prepared by reved.");
   const sig = Buffer.from(signatureS, "base64");
   if (sig.length !== 64) throw new VaultError(400, "A signature is 64 bytes.");
   try {
@@ -272,8 +272,8 @@ export async function submit(chain: Chain, payer: Keypair, txS: unknown, signerS
 }
 
 /**
- * A transaction the phone's wallet signed whole, through Mobile Wallet Adapter. Reved's own
- * fee-payer signature must still verify: that proves Reved built it and the wallet changed nothing.
+ * A transaction the phone's wallet signed whole, through Mobile Wallet Adapter. reved's own
+ * fee-payer signature must still verify: that proves reved built it and the wallet changed nothing.
  */
 export async function submitSigned(chain: Chain, payer: Keypair, signedS: unknown) {
   if (typeof signedS !== "string") throw new VaultError(400, "Send {signedTx}.");
@@ -283,12 +283,12 @@ export async function submitSigned(chain: Chain, payer: Keypair, signedS: unknow
   } catch {
     throw new VaultError(400, "That isn't a Solana transaction.");
   }
-  if (!tx.message.staticAccountKeys[0]?.equals(payer.publicKey)) throw new VaultError(400, "That transaction wasn't prepared by Reved.");
+  if (!tx.message.staticAccountKeys[0]?.equals(payer.publicKey)) throw new VaultError(400, "That transaction wasn't prepared by reved.");
   const bytes = (b: Uint8Array) => new Uint8Array(b) as Uint8Array<ArrayBuffer>;
   const message = bytes(tx.message.serialize());
   const verifier = await crypto.subtle.importKey("raw", bytes(payer.publicKey.toBytes()), { name: "Ed25519" }, false, ["verify"]);
   if (!(await crypto.subtle.verify("Ed25519", verifier, bytes(tx.signatures[0]), message))) {
-    throw new VaultError(400, "Your wallet changed the transaction, so Reved won't send it.");
+    throw new VaultError(400, "Your wallet changed the transaction, so reved won't send it.");
   }
   for (let i = 1; i < tx.message.header.numRequiredSignatures; i++) {
     if (tx.signatures[i].every((b) => b === 0)) throw new VaultError(400, "Your wallet didn't sign the transaction.");
@@ -302,7 +302,7 @@ export async function submitSigned(chain: Chain, payer: Keypair, signedS: unknow
 
 /**
  * Moving SOL from your wallet into your vault. Your wallet pays the fee and sends it itself
- * (signAndSendTransactions), so Reved never holds the deposit.
+ * (signAndSendTransactions), so reved never holds the deposit.
  */
 export async function prepareDeposit(chain: Chain, multisigS: unknown, fromS: unknown, lamports: unknown) {
   const multisigPda = key(multisigS, "vault");

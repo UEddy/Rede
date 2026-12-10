@@ -16,7 +16,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * A Solana key that lives in Reved on this phone and signs vault transactions (F8).
+ * A Solana key that lives in reved on this phone and signs vault transactions (F8).
  *
  * The Ed25519 seed is encrypted with an AES key held by Android Keystore, which never leaves the
  * phone's secure hardware. On devnet this keeps the demo independent of wallet network settings;

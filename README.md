@@ -1,8 +1,8 @@
-# Reved
+# reved
 
-**Scammers rush you. Reved gives you the time back.**
+**Scammers rush you. reved gives you the time back.**
 
-Reved is crypto scam protection for Solana Seeker. It notices when someone is pressuring you on a call, in your chats or in your email. It steps in before your wallet opens, and checks what the scammer showed you against CoinGecko. Your savings sit behind an on-chain wait that nobody can skip.
+reved is crypto scam protection for Solana Seeker. It notices when someone is pressuring you on a call, in your chats or in your email. It steps in before your wallet opens, and checks what the scammer showed you against CoinGecko. Your savings sit behind an on-chain wait that nobody can skip.
 
 Built for the Long Tail hackathon, Seeker Mobile Apps with CoinGecko Data track.
 
@@ -24,33 +24,33 @@ Almost every crypto scam has the same shape. Someone gets you on a call or in a 
 
 Wallets can't see any of that. They only see a valid transaction signed by the right key. Warnings inside a wallet get talked past by the person on the phone.
 
-Reved works at the moments that matter: when the pressure arrives, when your wallet opens, and when money leaves your savings.
+reved works at the moments that matter: when the pressure arrives, when your wallet opens, and when money leaves your savings.
 
-## What Reved does
+## What reved does
 
 ### 1. Pressure guard
 - **Calls.** Open your wallet while a call is active and a full-screen pause appears over it (F1).
-- **Chats and email.** Reved reads notifications from WhatsApp, Telegram, Signal, Messenger, Instagram, X, Discord, SMS, Gmail, Outlook, Samsung Email, Yahoo Mail and Proton Mail. On-device rules spot guaranteed returns, fees to withdraw, fake support asking for your phrase, urgent requests to send, and requests to install AnyDesk. Opening a wallet in the next hour shows the warning and quotes the message (F2).
-- **Remote access.** Reved warns if AnyDesk, TeamViewer, RustDesk or a similar app is installed or was recently open (F3).
-- **The warning screen** shows what's in the wallet right now, priced by CoinGecko, and why Reved stepped in. It offers three choices: call your trusted person, check what they sent you, or lock your wallets for 10 minutes (F4).
+- **Chats and email.** reved reads notifications from WhatsApp, Telegram, Signal, Messenger, Instagram, X, Discord, SMS, Gmail, Outlook, Samsung Email, Yahoo Mail and Proton Mail. On-device rules spot guaranteed returns, fees to withdraw, fake support asking for your phrase, urgent requests to send, and requests to install AnyDesk. Opening a wallet in the next hour shows the warning and quotes the message (F2).
+- **Remote access.** reved warns if AnyDesk, TeamViewer, RustDesk or a similar app is installed or was recently open (F3).
+- **The warning screen** shows what's in the wallet right now, priced by CoinGecko, and why reved stepped in. It offers three choices: call your trusted person, check what they sent you, or lock your wallets for 10 minutes (F4).
 
 ### 2. Reality Check, automatic
 - **Fake sites (F5).** Links that arrive in chats and email are checked automatically: you never paste anything, and the Check tab lists what was checked for you. The domain is compared with all 898 exchanges CoinGecko tracks (official URL, trust score, year founded) and with a short list of wallets and Solana apps CoinGecko doesn't cover (Phantom, Solflare, Backpack, Jupiter, Raydium, Pump.fun, Magic Eden and others). Look-alikes such as `binance-support.net`, `okx-earn.app`, `phantom-app.org` and `solfIare.com` are flagged. Plain words that sit one letter from a brand, like `jump.com`, are left alone. A link such as `binance.com@evil.io`, which really opens evil.io, is caught too.
-- **Pushed tokens (F7).** When a chat message pushes a Solana token ("CA: 4tie…pump", a pump.fun link) or you paste one, Reved reads CoinGecko's onchain data for it: when its first pool opened, how much sits in its pools (in your currency), how much the 10 largest wallets hold, whether its creator can still mint or freeze it, and whether it's flagged as a honeypot. A token minutes old with a few hundred dollars of liquidity gets "Risky" and an alert, and opening a wallet in the next hour shows the pause.
-- **Fake profits (F6).** Once you allow photo access, new screenshots and pictures saved from WhatsApp, Telegram, Signal, Messenger and Discord are read on the phone as they land, so you don't share anything. Camera photos are left alone. You can still share a screenshot to Reved, or take a photo of one. Text recognition runs on the phone and pulls out coins, entry prices, dates, gains and leverage. Reved compares them with CoinGecko's hourly prices for the date on the screen. With no date, an entry price is checked against the whole period since the trade opened. A gain is checked over the 30 days up to the screenshot's date, or from the entry date when the screen shows one. Dates older than 85 days use the range endpoint, so a screenshot from 2024 still gets an answer. For example, the live API says of the demo screenshot: "SOL never traded at 182.4 USD in that period. The real range was 58.76 USD to 60.69 USD (201% off)."
+- **Pushed tokens (F7).** When a chat message pushes a Solana token ("CA: 4tie…pump", a pump.fun link) or you paste one, reved reads CoinGecko's onchain data for it: when its first pool opened, how much sits in its pools (in your currency), how much the 10 largest wallets hold, whether its creator can still mint or freeze it, and whether it's flagged as a honeypot. A token minutes old with a few hundred dollars of liquidity gets "Risky" and an alert, and opening a wallet in the next hour shows the pause.
+- **Fake profits (F6).** Once you allow photo access, new screenshots and pictures saved from WhatsApp, Telegram, Signal, Messenger and Discord are read on the phone as they land, so you don't share anything. Camera photos are left alone. You can still share a screenshot to reved, or take a photo of one. Text recognition runs on the phone and pulls out coins, entry prices, dates, gains and leverage. reved compares them with CoinGecko's hourly prices for the date on the screen. With no date, an entry price is checked against the whole period since the trade opened. A gain is checked over the 30 days up to the screenshot's date, or from the entry date when the screen shows one. Dates older than 85 days use the range endpoint, so a screenshot from 2024 still gets an answer. For example, the live API says of the demo screenshot: "SOL never traded at 182.4 USD in that period. The real range was 58.76 USD to 60.69 USD (201% off)."
 
 ### 3. Cool-off Vault (F8)
-The same pause as the guard, for your savings, enforced on-chain. Savings sit in a **Squads v4** vault on Solana, and your own wallet owns it: Reved connects to it through Seeker Connect and asks it to sign each step. You add SOL from your wallet in the app. Every withdrawal waits 24 hours (2 minutes in demo mode), and your trusted person can cancel it from their own phone: they install Reved, share their Reved key with you once, and open the link you send when a withdrawal starts. The vault has no config authority, so not even you can shorten the wait. The vault's value is shown in your currency using CoinGecko.
+The same pause as the guard, for your savings, enforced on-chain. Savings sit in a **Squads v4** vault on Solana, and your own wallet owns it: reved connects to it through Seeker Connect and asks it to sign each step. You add SOL from your wallet in the app. Every withdrawal waits 24 hours (2 minutes in demo mode), and your trusted person can cancel it from their own phone: they install reved, share their reved key with you once, and open the link you send when a withdrawal starts. The vault has no config authority, so not even you can shorten the wait. The vault's value is shown in your currency using CoinGecko.
 
-If your wallet can't connect on devnet, Reved can own the vault with a key kept on the phone instead. The screen says which one owns it.
+If your wallet can't connect on devnet, reved can own the vault with a key kept on the phone instead. The screen says which one owns it.
 
 ### 4. Breach alerts and a weekly summary
-- After a hack or leak, scammers send fake refunds and "move your funds" messages. Reved keeps a short list of recent incidents, written by hand (SafePal, Binance, Ledger, Coldcard, Trust Wallet). Each one has what happened, what to do, which scam messages to expect, and links to the reporting. Alerts that touch an app on your phone are marked and sent as a notification.
-- **Your week** shows what Reved checked and caught in the last 7 days, with a weekly notification when something happened.
+- After a hack or leak, scammers send fake refunds and "move your funds" messages. reved keeps a short list of recent incidents, written by hand (SafePal, Binance, Ledger, Coldcard, Trust Wallet). Each one has what happened, what to do, which scam messages to expect, and links to the reporting. Alerts that touch an app on your phone are marked and sent as a notification.
+- **Your week** shows what reved checked and caught in the last 7 days, with a weekly notification when something happened.
 
-## How Reved uses CoinGecko
+## How reved uses CoinGecko
 
-Every CoinGecko call goes through the Reved API, so the key never ships in the app. Answers are cached and attributed in the app ("Data provided by CoinGecko").
+Every CoinGecko call goes through the reved API, so the key never ships in the app. Answers are cached and attributed in the app ("Data provided by CoinGecko").
 
 | Endpoint | Used for |
 |---|---|
@@ -66,11 +66,11 @@ Every CoinGecko call goes through the Reved API, so the key never ships in the a
 | `/simple/token_price/solana` | The value of your SKR |
 | `/onchain/networks/solana/tokens/multi/{addresses}` | Names and symbols of the tokens in your wallet, to catch fake SKR |
 
-## How Reved uses Solana and Seeker
+## How reved uses Solana and Seeker
 
 - **Seeker Connect (Mobile Wallet Adapter)** to connect, with a Phantom deeplink fallback.
 - **Sign-In With Solana.** The server checks the signed message and issues a session. There are no accounts and no passwords.
-- **Seeker Genesis Token.** Home shows your Seeker Genesis Token and its member number when your wallet holds a real one. Reved checks all three things that make one real: the Token-2022 mint authority, the metadata pointer and the token group (`GT22s89n…`). A copy with the right name but the wrong group fails.
+- **Seeker Genesis Token.** Home shows your Seeker Genesis Token and its member number when your wallet holds a real one. reved checks all three things that make one real: the Token-2022 mint authority, the metadata pointer and the token group (`GT22s89n…`). A copy with the right name but the wrong group fails.
 - **Free test SOL, once per Genesis Token.** A new vault gets 0.05 devnet SOL once per wallet, while a daily allowance of 15 lasts. A wallet holding a Seeker Genesis Token always gets it, once per token. A Genesis Token is one per phone, so it stops one person from draining the fee payer with fresh wallets.
 - **Seeker scam messages.** Messages offering an SKR or Seeker airdrop, or asking you to "verify" your Genesis Token, count as pressure. Real rewards arrive in the Seeker's own wallet, not through a chat link.
 - **SKR.** Home shows your SKR and its value from CoinGecko. Any other token in your wallet that calls itself SKR or "Seeker" is flagged as fake. There is one indexed on GeckoTerminal right now (`ExQRYF7h…pump`).
@@ -108,9 +108,9 @@ Android app (Kotlin, Jetpack Compose)
  ├─ check/    Reality Check screens; ML Kit text recognition, bundled, on the phone
  ├─ vault/    Cool-off Vault screens; the vault key, kept with Android Keystore
  ├─ safety/   breach alerts, matched to the apps on the phone
- └─ net/      talks to the Reved API only
+ └─ net/      talks to the reved API only
 
-Reved API (TypeScript, Hono, on Cloudflare Workers; also runs on Node)
+reved API (TypeScript, Hono, on Cloudflare Workers; also runs on Node)
  ├─ /v1/platform        fake-site check against CoinGecko's exchanges
  ├─ /v1/claims          profit check against CoinGecko price history
  ├─ /v1/wallet/value    wallet value, priced by CoinGecko
@@ -123,7 +123,7 @@ Reved API (TypeScript, Hono, on Cloudflare Workers; also runs on Node)
 ## Keys and security
 
 - The CoinGecko key, the Helius RPC key and the session secret are Cloudflare secrets. None of them is in the app or in this repository.
-- The vault is owned by your wallet. When you choose a Reved key instead, it is created on the phone, encrypted with an AES-GCM key held in Android Keystore, and left out of Android backups.
+- The vault is owned by your wallet. When you choose a reved key instead, it is created on the phone, encrypted with an AES-GCM key held in Android Keystore, and left out of Android backups.
 - Starting a withdrawal needs a signed-in session, and each wallet can start 12 an hour, so nobody can drain the fee payer by asking for transactions. This limit, the test SOL grants and used sign-in codes are kept in one Durable Object, so they hold across every Worker instance.
 - Each sign-in message works once.
 - The server's devnet fee payer is derived from the session secret. It can pay fees, but it isn't a member of any vault.
@@ -131,7 +131,7 @@ Reved API (TypeScript, Hono, on Cloudflare Workers; also runs on Node)
 
 ## Privacy
 
-Message text, email text and screenshots never leave the phone. Only a link's address, a token's address, the numbers read from a screenshot, your wallet address and vault transactions reach the Reved API. The server keeps a few abuse counters, with wallet addresses stored as keyed hashes, and no analytics or tracking. See [PRIVACY.md](PRIVACY.md) for the full list, including every permission and why it's needed.
+Message text, email text and screenshots never leave the phone. Only a link's address, a token's address, the numbers read from a screenshot, your wallet address and vault transactions reach the reved API. The server keeps a few abuse counters, with wallet addresses stored as keyed hashes, and no analytics or tracking. See [PRIVACY.md](PRIVACY.md) for the full list, including every permission and why it's needed.
 
 ## Build and run
 

@@ -1,4 +1,4 @@
-# Reved demo script (about 3 minutes)
+# reved demo script (about 3 minutes)
 
 Record on a Seeker, or on any Android phone with Phantom or Solflare installed. Before you start:
 
@@ -16,19 +16,19 @@ Each shot gives what to do, then what to say over it.
 
 **Do:** Show the Home screen with "What a scammer is after" and the wallet's value.
 
-**Say:** "Every crypto scam has the same move: rush you. 'Send now.' 'Pay the fee to withdraw.' 'Support needs your phrase.' Reved notices the pressure and gives you the time back."
+**Say:** "Every crypto scam has the same move: rush you. 'Send now.' 'Pay the fee to withdraw.' 'Support needs your phrase.' reved notices the pressure and gives you the time back."
 
 ## 2. A scam message arrives (0:15 to 0:40)
 
-**Do:** Guard tab, then "Try a sample scam message". The message reads: "Binance support: your account is frozen. Pay the 0.5 SOL unlock fee within 30 minutes at binance-support.net/verify". Show the notification Reved raises.
+**Do:** Guard tab, then "Try a sample scam message". The message reads: "Binance support: your account is frozen. Pay the 0.5 SOL unlock fee within 30 minutes at binance-support.net/verify". Show the notification reved raises.
 
-**Say:** "Reved reads chat and email notifications on the phone: WhatsApp, Telegram, Gmail and the rest. You never paste anything. It spotted fake support and a fee to unlock. It also checked the link against every exchange CoinGecko tracks: binance-support.net isn't Binance."
+**Say:** "reved reads chat and email notifications on the phone: WhatsApp, Telegram, Gmail and the rest. You never paste anything. It spotted fake support and a fee to unlock. It also checked the link against every exchange CoinGecko tracks: binance-support.net isn't Binance."
 
 ## 3. The wallet opens under pressure (0:40 to 1:10)
 
-**Do:** Open Phantom. The Reved pause appears over it. Point at the quoted message, the wallet's value priced by CoinGecko, and the three buttons.
+**Do:** Open Phantom. The reved pause appears over it. Point at the quoted message, the wallet's value priced by CoinGecko, and the three buttons.
 
-**Say:** "Now I open my wallet, which is exactly what the scammer wants. Reved steps in first. It quotes the message, shows what's at stake, priced by CoinGecko, and gives me three ways out: call Ada, check what they sent me, or lock my wallets for 10 minutes."
+**Say:** "Now I open my wallet, which is exactly what the scammer wants. reved steps in first. It quotes the message, shows what's at stake, priced by CoinGecko, and gives me three ways out: call Ada, check what they sent me, or lock my wallets for 10 minutes."
 
 **Do:** Tap "Check what they sent me". The site check opens with the look-alike verdict.
 
@@ -38,11 +38,11 @@ Each shot gives what to do, then what to say over it.
 
 **Do:** Check tab, then "Sample" under "Someone showed you their profits?". This is a SOLUSDT 20x screenshot showing +695% from an entry at 182.40.
 
-**Say:** "Scammers send screenshots of huge profits. With photo access on, Reved reads new screenshots and saved chat pictures by itself. Here I use the built-in sample. It reads them on the phone, so the picture never leaves it, and checks every number against CoinGecko's price history. SOL never traded at 182.40 on the date in the screenshot: the real range was under 61 dollars. And at 20x leverage, the gain on the screen needs a move SOL never made."
+**Say:** "Scammers send screenshots of huge profits. With photo access on, reved reads new screenshots and saved chat pictures by itself. Here I use the built-in sample. It reads them on the phone, so the picture never leaves it, and checks every number against CoinGecko's price history. SOL never traded at 182.40 on the date in the screenshot: the real range was under 61 dollars. And at 20x leverage, the gain on the screen needs a move SOL never made."
 
 **Optional, 15 seconds:** On geckoterminal.com, open "New pools" for Solana and copy a pump.fun token that's a few minutes old. Paste it in the Check tab ("Website or token").
 
-**Say:** "Or they push a token: 'CA: … buy before it pumps'. Reved reads CoinGecko's onchain data for it. This one started trading minutes ago, with a few hundred dollars in its pools. Rushing someone into a token like that is the scam."
+**Say:** "Or they push a token: 'CA: … buy before it pumps'. reved reads CoinGecko's onchain data for it. This one started trading minutes ago, with a few hundred dollars in its pools. Rushing someone into a token like that is the scam."
 
 ## 5. The Cool-off Vault (1:40 to 2:30)
 
@@ -58,13 +58,13 @@ Each shot gives what to do, then what to say over it.
 
 **Do:** Home: show "Your week", then tap "Breach alerts" and open the SafePal alert with its "On your phone" badge.
 
-**Say:** "After every hack, scammers follow up with fake refunds. Reved tells you what really happened, what to do and what to expect, and flags the ones that touch apps on your phone. Every week it shows what it caught."
+**Say:** "After every hack, scammers follow up with fake refunds. reved tells you what really happened, what to do and what to expect, and flags the ones that touch apps on your phone. Every week it shows what it caught."
 
 ## 7. Close (2:50 to 3:00)
 
 **Do:** Back to Home.
 
-**Say:** "Reved. Scammers rush you; Reved gives you the time back. Built for Seeker, with data from CoinGecko."
+**Say:** "reved. Scammers rush you; reved gives you the time back. Built for Seeker, with data from CoinGecko."
 
 ---
 
@@ -72,5 +72,5 @@ Each shot gives what to do, then what to say over it.
 
 - **No pause over the wallet:** check that usage access and "display over other apps" are allowed on the Guard tab, and that the guard is on.
 - **Vault says devnet isn't answering:** wait a minute and try again. The server pays the fee from its devnet balance (`/v1/vault/info` shows it).
-- **Vault says your wallet didn't connect on devnet:** turn on Testnet mode in Phantom and try again, or tap "Use a Reved key on this phone instead".
+- **Vault says your wallet didn't connect on devnet:** turn on Testnet mode in Phantom and try again, or tap "Use a reved key on this phone instead".
 - **Vault creation is refused for 10 minutes:** each wallet can create one vault every 10 minutes. Use the vault you already made.

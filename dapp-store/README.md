@@ -1,4 +1,4 @@
-# Publishing Reved on the Solana dApp Store
+# Publishing reved on the Solana dApp Store
 
 The listing (name, text, pictures) is made once in the Solana Mobile Publisher Portal. Each release's APK is then uploaded with the `dapp-store` command line tool (`@solana-mobile/dapp-store-cli`, version 1.0.1 when this was written), which signs it with your publisher keypair.
 
@@ -6,7 +6,7 @@ The listing (name, text, pictures) is made once in the Solana Mobile Publisher P
 
 Paste these into the portal.
 
-**App name:** Reved
+**App name:** reved
 
 **Package:** `app.reved`
 
@@ -14,17 +14,17 @@ Paste these into the portal.
 Scam protection for crypto on Seeker. A pause before your wallet opens under pressure.
 
 **Long description:**
-Crypto scams run on speed: someone rushes you on a call or in a chat until you send. Reved gives you the time back.
+Crypto scams run on speed: someone rushes you on a call or in a chat until you send. reved gives you the time back.
 
-Pressure guard. Open your wallet during a phone call, or within an hour of a pushy message in WhatsApp, Telegram, Signal, X, Discord, SMS or email, and Reved puts a pause over it. The pause quotes the message, shows what your wallet holds in your currency, and offers three ways out: call your trusted person, check what they sent you, or lock your wallets for 10 minutes.
+Pressure guard. Open your wallet during a phone call, or within an hour of a pushy message in WhatsApp, Telegram, Signal, X, Discord, SMS or email, and reved puts a pause over it. The pause quotes the message, shows what your wallet holds in your currency, and offers three ways out: call your trusted person, check what they sent you, or lock your wallets for 10 minutes.
 
 Reality Check. Links in your chats and email are compared with the 898 exchanges CoinGecko tracks and the main Solana wallets and apps, so look-alikes such as binance-support.net or phantom-app.org are flagged. A token pushed in a chat is checked with CoinGecko's onchain data: pool age, liquidity, the largest holders, and whether its creator can mint or freeze it. New screenshots and pictures saved from chats are read on your phone as they land, and each price is compared with what the coin traded at on that date. You don't paste or share anything.
 
 Cool-off Vault. Move savings into a Squads v4 vault that your own wallet owns. Every withdrawal waits before it can go out, and your trusted person can cancel it from their phone. The wait is enforced on Solana, so no app can shorten it.
 
-Breach alerts and your week. After a hack or leak, Reved says what happened, what to do and which fake messages to expect. Once a week it shows what it checked and caught.
+Breach alerts and your week. After a hack or leak, reved says what happened, what to do and which fake messages to expect. Once a week it shows what it checked and caught.
 
-Made for Seeker. Reved checks your Seeker Genesis Token on-chain, prices your SKR with CoinGecko, and marks any token in your wallet that pretends to be SKR.
+Made for Seeker. reved checks your Seeker Genesis Token on-chain, prices your SKR with CoinGecko, and marks any token in your wallet that pretends to be SKR.
 
 Message text, email text and screenshots stay on your phone. There are no accounts, ads or analytics.
 
@@ -38,7 +38,7 @@ First release.
 **Category:** Security (or Tools, if Security isn't offered)
 
 **Testing instructions for reviewers:**
-Sign in with any Solana wallet. On the Guard tab, name a trusted person and allow each permission (on Android 13 and later, notification access may first need "Allow restricted settings" from the app info screen; the Guard tab shows how). To see the pause, tap "Simulate a call for 2 minutes" on the Guard tab and open Phantom or Solflare. To check a fake site, go to Check and enter phantom-app.org. To check a profit screenshot, go to Check and tap "Sample" under "Someone showed you their profits?". The vault runs on Solana devnet: in Phantom turn on Testnet mode, then use "Make my vault" on the Vault tab. If your wallet can't use devnet, tap "Use a Reved key on this phone instead". Each withdrawal waits 2 minutes in this build.
+Sign in with any Solana wallet. On the Guard tab, name a trusted person and allow each permission (on Android 13 and later, notification access may first need "Allow restricted settings" from the app info screen; the Guard tab shows how). To see the pause, tap "Simulate a call for 2 minutes" on the Guard tab and open Phantom or Solflare. To check a fake site, go to Check and enter phantom-app.org. To check a profit screenshot, go to Check and tap "Sample" under "Someone showed you their profits?". The vault runs on Solana devnet: in Phantom turn on Testnet mode, then use "Make my vault" on the Vault tab. If your wallet can't use devnet, tap "Use a reved key on this phone instead". Each withdrawal waits 2 minutes in this build.
 
 ## 2. Pictures
 
@@ -56,7 +56,7 @@ The screenshots come from `docs/screens`, which the app's screenshot tests regen
 ## 3. Each release
 
 1. Raise `versionCode` (and `versionName`) in `app/build.gradle.kts`.
-2. Build the signed APK: `./gradlew :app:assembleRelease`. The release key must be one used only for the dApp Store, not a Google Play key. Reved's release key is kept outside this repository.
+2. Build the signed APK: `./gradlew :app:assembleRelease`. The release key must be one used only for the dApp Store, not a Google Play key. reved's release key is kept outside this repository.
 3. Upload it:
 
 ```

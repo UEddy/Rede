@@ -149,7 +149,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
         Text("Put savings where pressure can't reach", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Reved makes a Squads vault on Solana devnet, owned by your wallet, and puts 0.05 free test SOL in it while today's allowance lasts. A Seeker Genesis Token always gets it. Withdrawals wait 2 minutes here (24 hours for real savings), and Squads enforces the wait on-chain.",
+            "reved makes a Squads vault on Solana devnet, owned by your wallet, and puts 0.05 free test SOL in it while today's allowance lasts. A Seeker Genesis Token always gets it. Withdrawals wait 2 minutes here (24 hours for real savings), and Squads enforces the wait on-chain.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -158,7 +158,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
             value = friendKey,
             onValueChange = { friendKey = it.trim() },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("$trusted's Reved key (optional)") },
+            label = { Text("$trusted's reved key (optional)") },
             singleLine = true,
             shape = MaterialTheme.shapes.medium,
             supportingText = { Text("They find it at the bottom of their Vault tab. Leave it empty to try it with a stand-in on this phone.") },
@@ -174,7 +174,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
         if (state.vault.walletNeedsDevnet) {
             Spacer(Modifier.height(6.dp))
             TextButton(onClick = { onCreate(friendKey, true) }, enabled = !state.vault.busy, modifier = Modifier.fillMaxWidth()) {
-                Text("Use a Reved key on this phone instead")
+                Text("Use a reved key on this phone instead")
             }
         }
     }
@@ -218,7 +218,7 @@ private fun BalanceCard(s: VaultState, trustedName: String, v: VaultUi) {
             )
         }
         Spacer(Modifier.height(12.dp))
-        Fact("Owner", if (v.ownerIsWallet) "Your wallet · ${shortAddress(v.owner ?: "")}" else "A Reved key on this phone")
+        Fact("Owner", if (v.ownerIsWallet) "Your wallet · ${shortAddress(v.owner ?: "")}" else "A reved key on this phone")
         Fact("Wait before it leaves", waitText(s.timeLock))
         Fact("Can cancel", if (demoTrusted) "$trustedName (stand-in on this phone)" else "$trustedName · ${shortAddress(s.trusted ?: "")}")
         Fact("Squads v4 vault", shortAddress(s.vault) + " · devnet")
@@ -297,7 +297,7 @@ private fun WithdrawalCard(
                 FilledTonalButton(
                     onClick = {
                         val link = apiBase.trimEnd('/') + "/v/" + s.multisig
-                        val text = "I started a withdrawal of $amount from my Reved vault. If anyone is pressuring me, please cancel it before the wait ends: $link"
+                        val text = "I started a withdrawal of $amount from my reved vault. If anyone is pressuring me, please cancel it before the wait ends: $link"
                         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -391,7 +391,7 @@ private fun HowItWorks(myKey: String?) {
         Eyebrow("Be someone's trusted person")
         Spacer(Modifier.height(6.dp))
         Text(
-            "Send them your Reved key. When they start a withdrawal, they can send you a link, and you can cancel it from this phone.",
+            "Send them your reved key. When they start a withdrawal, they can send you a link, and you can cancel it from this phone.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -399,7 +399,7 @@ private fun HowItWorks(myKey: String?) {
             Spacer(Modifier.height(8.dp))
             Text(myKey, style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = {
-                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "My Reved key, so I can be your trusted person: $myKey"), null))
+                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "My reved key, so I can be your trusted person: $myKey"), null))
             }) { Text("Share my key") }
         }
     }

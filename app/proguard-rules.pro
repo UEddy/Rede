@@ -20,7 +20,7 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
-# Reved keeps its own classes whole: the services, receivers and activities are named in the
+# reved keeps its own classes whole: the services, receivers and activities are named in the
 # manifest, and API responses are read by name.
 -keep class app.reved.** { *; }
 # Libraries that look classes up by name.

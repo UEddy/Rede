@@ -103,7 +103,7 @@ class GuardStore(context: Context) {
     fun unlisten(l: SharedPreferences.OnSharedPreferenceChangeListener) = prefs.unregisterOnSharedPreferenceChangeListener(l)
 }
 
-/** One thing Reved checked by itself as a message arrived. */
+/** One thing reved checked by itself as a message arrived. */
 data class AutoScan(val app: String, val what: String, val headline: String, val at: Long, val flagged: Boolean) {
     internal fun encode() = listOf(app, what, headline, at.toString(), if (flagged) "1" else "0")
         .joinToString(SEP) { it.replace(SEP, " ").replace("\n", " ") }

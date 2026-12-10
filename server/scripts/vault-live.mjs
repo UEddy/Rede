@@ -25,7 +25,7 @@ const me = owner.publicKey.toBase58();
 
 // 1. Sign in with Solana as the owner.
 const { nonce } = await call("GET", "/v1/auth/nonce");
-const msg = `reved-api.eddyudotong.workers.dev wants you to sign in with your Solana account:\n${me}\n\nSign in to Reved\n\nURI: https://reved-api.eddyudotong.workers.dev\nVersion: 1\nChain ID: devnet\nNonce: ${nonce}\nIssued At: ${new Date().toISOString()}`;
+const msg = `reved-api.eddyudotong.workers.dev wants you to sign in with your Solana account:\n${me}\n\nSign in to reved\n\nURI: https://reved-api.eddyudotong.workers.dev\nVersion: 1\nChain ID: devnet\nNonce: ${nonce}\nIssued At: ${new Date().toISOString()}`;
 const session = await call("POST", "/v1/auth/siws", { address: me, signedMessage: b64(Buffer.from(msg)), signature: b64(nacl.sign(Buffer.from(msg), owner)) });
 log("signed in", me.slice(0, 6));
 
