@@ -66,6 +66,9 @@ import app.reved.ui.components.Eyebrow
 import app.reved.ui.components.PrimaryButton
 import app.reved.ui.components.RevedCard
 import app.reved.ui.components.WavyProgress
+import app.reved.ui.components.ToneChip
+import app.reved.net.Tone
+import app.reved.chat.PressureRules
 import app.reved.ui.components.formatMoney
 import app.reved.ui.rememberHaptics
 import app.reved.ui.theme.Coral80
@@ -99,8 +102,27 @@ class WarningActivity : ComponentActivity() {
                     stake = runCatching { api.walletValue(address, store.currency, store.session) }
                         .fold({ Load.Ready(it) }, { Load.Failed("Couldn't price this wallet just now.") })
                 }
+                var sent by remember { mutableStateOf<Load<SentCheck>>(Load.Idle) }
+                LaunchedEffect(Unit) {
+                    val chat = reasons.filterIsInstance<Reason.Chat>().firstOrNull() ?: return@LaunchedEffect
+                    val target = store.chatTarget
+                    val mint = target?.takeIf { mintLike.matches(it) } ?: PressureRules.mints(chat.quote).firstOrNull()
+                    val link = target?.takeIf { mint == null && linkLike.matches(it) }
+                    if (mint == null && link == null) return@LaunchedEffect
+                    sent = Load.Loading
+                    sent = runCatching {
+                        if (mint != null) {
+                            val t = api.token(mint, store.currency)
+                            SentCheck("The coin in that message", t.symbol?.let { "$$it" } ?: "Token", t.headline, t.tone, onchain = true)
+                        } else {
+                            val r = api.platform(link!!)
+                            SentCheck("The link in that message", r.domain ?: link, r.headline, r.tone, onchain = false)
+                        }
+                    }.fold({ Load.Ready(it) }, { Load.Failed("Couldn't check it just now. Use \"Check what they sent me\".") })
+                }
                 BackHandler { goHome() }
                 WarningScreen(
+                    sent = sent,
                     wallet = wallet,
                     reasons = reasons,
                     stake = stake,
@@ -138,10 +160,15 @@ class WarningActivity : ComponentActivity() {
     }
 
     companion object {
+        private val mintLike = Regex("""[1-9A-HJ-NP-Za-km-z]{32,44}""")
+        private val linkLike = Regex("""[^\s@]+\.[a-zA-Z]{2,}(/\S*)?""")
         const val EXTRA_WALLET = "wallet"
         const val EXTRA_PREVIEW = "preview"
     }
 }
+
+/** The coin or link from the message that set off the pause, checked with CoinGecko. */
+data class SentCheck(val eyebrow: String, val label: String, val headline: String, val tone: Tone, val onchain: Boolean)
 
 @Composable
 fun WarningScreen(
@@ -155,6 +182,7 @@ fun WarningScreen(
     onCoolOff: () -> Unit,
     onContinue: () -> Unit,
     clock: () -> Long = System::currentTimeMillis,
+    sent: Load<SentCheck> = Load.Idle,
 ) {
     val danger = LocalVerdicts.current.danger
     val haptics = rememberHaptics()
@@ -215,8 +243,26 @@ fun WarningScreen(
                     Spacer(Modifier.height(6.dp))
                     reasons.forEach { r -> WhyRow(r, now, danger) }
                 }
+                if (sent !is Load.Idle) {
+                    Spacer(Modifier.height(12.dp))
+                    RevedCard(Modifier.appear(2), color = MaterialTheme.colorScheme.surfaceContainer) {
+                        Eyebrow((sent as? Load.Ready)?.value?.eyebrow ?: "What they sent")
+                        Spacer(Modifier.height(8.dp))
+                        when (sent) {
+                            is Load.Ready -> {
+                                ToneChip(sent.value.tone, sent.value.label)
+                                Spacer(Modifier.height(6.dp))
+                                Attribution(onchain = sent.value.onchain)
+                                Spacer(Modifier.height(6.dp))
+                                Text(sent.value.headline, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                            }
+                            is Load.Failed -> Text(sent.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            else -> WavyProgress(Modifier.padding(vertical = 14.dp))
+                        }
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
-                RevedCard(Modifier.appear(2), color = MaterialTheme.colorScheme.surfaceContainer) {
+                RevedCard(Modifier.appear(3), color = MaterialTheme.colorScheme.surfaceContainer) {
                     val elsewhere = wallet in Packages.NOT_THE_SIGNED_IN_WALLET
                     Eyebrow(if (elsewhere) "In your Solana wallet right now" else "In this wallet right now")
                     Spacer(Modifier.height(4.dp))

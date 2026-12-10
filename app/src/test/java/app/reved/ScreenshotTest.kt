@@ -49,6 +49,8 @@ import app.reved.ui.screens.HomeScreen
 import app.reved.ui.screens.GuardScreen
 import app.reved.guard.Reason
 import app.reved.guard.WarningScreen
+import app.reved.guard.SentCheck
+import app.reved.Load
 import app.reved.ui.screens.WelcomeScreen
 import app.reved.ui.theme.RevedTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -219,8 +221,9 @@ class ScreenshotTest {
 
     @Test fun warningChat() = shot("08_warning_chat", dark = true) {
         WarningScreen(
-            "Solflare", listOf(Reason.Chat("WhatsApp", "Pay the 0.5 SOL unlock fee within 30 minutes or your profits are frozen", "asks for a fee or tax before you can withdraw")), stake, "", clock - 12_000,
+            "Solflare", listOf(Reason.Chat("Telegram", "Last chance, buy \$GRO before it lists on Binance tonight. CA: 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "rushes you to buy a coin before a deadline")), stake, "", clock - 12_000,
             {}, {}, {}, {}, clock = { clock },
+            sent = Load.Ready(SentCheck("The coin in that message", "\$GRO", "Risky: \$GRO is 5 minutes old and has 170 USD in its pools. Don't buy it because someone is rushing you.", Tone.Danger, onchain = true)),
         )
     }
 
