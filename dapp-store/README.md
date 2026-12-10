@@ -63,4 +63,4 @@ The screenshots come from `docs/screens`, which the app's screenshot tests regen
 npx @solana-mobile/dapp-store-cli --apk-file app/build/outputs/apk/release/app-release.apk --whats-new "First release." --keypair <path to your publisher keypair>
 ```
 
-The tool reads the portal API key from the `DAPP_STORE_API_KEY` environment variable (or from stdin with `--api-key-stdin`) and pays a small fee in SOL from the keypair. If it stops partway, `dapp-store resume` continues the same release.
+The tool reads the portal API key from the `DAPP_STORE_API_KEY` environment variable (or from stdin with `--api-key-stdin`) and pays a small fee in SOL from the keypair. If it stops partway, `dapp-store resume` continues the same release. This version of the tool has no `config.yaml`: the listing, its text and its pictures live in the portal, and the command above only sends the APK (its flags are in the tool's `src/CliSetup.ts`).
