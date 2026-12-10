@@ -24,6 +24,8 @@ class RevedApi(private val baseUrl: () -> String) {
 
     suspend fun token(query: String): TokenResult = TokenResult.from(get("/v1/token?q=${enc(query)}"))
 
+    suspend fun nonce(): String = get("/v1/auth/nonce").getString("nonce")
+
     suspend fun signIn(address: String, signedMessage: String, signature: String): Session {
         val body = JSONObject().put("address", address).put("signedMessage", signedMessage).put("signature", signature)
         val json = post("/v1/auth/siws", body)

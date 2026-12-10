@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { base58Decode, parseSiwsMessage, readSession, verifySiws } from "../src/auth.js";
+import { base58Decode, checkNonce, issueNonce, parseSiwsMessage, readSession, verifySiws } from "../src/auth.js";
 
 const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 function base58Encode(bytes: Uint8Array): string {
@@ -25,12 +25,13 @@ async function wallet() {
   return { address: base58Encode(raw), sign: async (m: Uint8Array<ArrayBuffer>) => new Uint8Array(await crypto.subtle.sign("Ed25519", kp.privateKey, m)) };
 }
 
-const message = (domain: string, address: string, issuedAt = "2026-12-10T08:59:00Z") =>
-  `${domain} wants you to sign in with your Solana account:\n${address}\n\nSign in to Reved.\n\nURI: https://${domain}\nVersion: 1\nChain ID: mainnet\nNonce: abc123\nIssued At: ${issuedAt}`;
+const message = (domain: string, address: string, nonce: string, issuedAt = "2026-12-10T08:59:00Z") =>
+  `${domain} wants you to sign in with your Solana account:\n${address}\n\nSign in to Reved.\n\nURI: https://${domain}\nVersion: 1\nChain ID: mainnet\nNonce: ${nonce}\nIssued At: ${issuedAt}`;
 
-async function signed(domain = "reved.pages.dev", issuedAt?: string) {
+async function signed(domain = "reved.pages.dev", issuedAt?: string, nonce?: string) {
   const w = await wallet();
-  const bytes = new TextEncoder().encode(message(domain, w.address, issuedAt));
+  const n = nonce ?? (await issueNonce("s3cret", NOW)).nonce;
+  const bytes = new TextEncoder().encode(message(domain, w.address, n, issuedAt));
   return { address: w.address, signedMessage: b64(bytes), signature: b64(await w.sign(bytes)) };
 }
 const opts = { domains: ["reved.pages.dev"], secret: "s3cret", now: NOW };
@@ -43,7 +44,7 @@ describe("Sign-In With Solana", () => {
   });
 
   it("parses the standard message", () => {
-    const f = parseSiwsMessage(message("reved.pages.dev", "abc"));
+    const f = parseSiwsMessage(message("reved.pages.dev", "abc", "abc123"));
     expect(f).toMatchObject({ domain: "reved.pages.dev", address: "abc", nonce: "abc123" });
   });
 
@@ -55,6 +56,15 @@ describe("Sign-In With Solana", () => {
     expect(await readSession(r.token, "s3cret", NOW)).toBe(input.address);
     expect(await readSession(r.token, "other", NOW)).toBeNull();
     expect(await readSession(r.token, "s3cret", NOW + 8 * 86_400_000)).toBeNull();
+  });
+
+  it("only accepts nonces the server issued, until they expire", async () => {
+    const { nonce } = await issueNonce("s3cret", NOW);
+    expect(nonce).toMatch(/^[A-Za-z0-9]{37}$/);
+    expect(await checkNonce(nonce, "s3cret", NOW + 60_000)).toBe(true);
+    expect(await checkNonce(nonce, "s3cret", NOW + 11 * 60_000)).toBe(false);
+    expect(await checkNonce(nonce, "other", NOW)).toBe(false);
+    expect(await verifySiws(await signed(undefined, undefined, "madeUpNonce123"), opts)).toMatchObject({ ok: false });
   });
 
   it("rejects a forged signature", async () => {

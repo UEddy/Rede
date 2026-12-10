@@ -49,7 +49,13 @@ import app.reved.ui.theme.Serif
 enum class CheckMode { Site, Token, Screenshot }
 
 @Composable
-fun HomeScreen(state: AppState, contentPadding: PaddingValues, onRefresh: () -> Unit, onCheck: (CheckMode) -> Unit) {
+fun HomeScreen(
+    state: AppState,
+    contentPadding: PaddingValues,
+    onRefresh: () -> Unit,
+    onCheck: (CheckMode) -> Unit,
+    onSignIn: () -> Unit = {},
+) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = contentPadding,
@@ -85,7 +91,23 @@ fun HomeScreen(state: AppState, contentPadding: PaddingValues, onRefresh: () -> 
             }
         }
         item { GuardCard(Modifier.padding(horizontal = 16.dp)) }
-        item { WalletCard(state, onRefresh, Modifier.padding(horizontal = 16.dp)) }
+        item {
+            if (state.signedIn) {
+                WalletCard(state, onRefresh, Modifier.padding(horizontal = 16.dp))
+            } else {
+                RevedCard(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.primaryContainer, onClick = onSignIn) {
+                    Eyebrow("What a scammer is after", color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f))
+                    Spacer(Modifier.height(6.dp))
+                    Text("Sign in to see what's at stake", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Reved shows your wallet's value in your currency, so a warning means something.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                    )
+                }
+            }
+        }
         item {
             Eyebrow("Something feel off? Check it", Modifier.padding(start = 28.dp, top = 10.dp, bottom = 2.dp))
         }

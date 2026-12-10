@@ -55,6 +55,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -210,10 +212,20 @@ fun ReasonRow(tone: Tone, text: String) {
     }
 }
 
-/** CoinGecko attribution, shown wherever its data appears. */
+/**
+ * CoinGecko attribution, shown wherever its data appears, linking back as the attribution
+ * guide asks. Onchain token data also credits GeckoTerminal.
+ */
 @Composable
-fun Attribution(modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+fun Attribution(modifier: Modifier = Modifier, onchain: Boolean = false) {
+    val uri = LocalUriHandler.current
+    Row(
+        modifier
+            .clip(CircleShape)
+            .clickable(role = Role.Button) { uri.openUri("https://www.coingecko.com/?utm_source=reved&utm_medium=referral") }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(
             Modifier
                 .size(6.dp)
@@ -221,7 +233,11 @@ fun Attribution(modifier: Modifier = Modifier) {
                 .background(MaterialTheme.colorScheme.primary),
         )
         Spacer(Modifier.width(6.dp))
-        Text("Data by CoinGecko", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            if (onchain) "Data provided by CoinGecko · GeckoTerminal" else "Data provided by CoinGecko",
+            style = MaterialTheme.typography.labelMedium.copy(textDecoration = TextDecoration.Underline),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

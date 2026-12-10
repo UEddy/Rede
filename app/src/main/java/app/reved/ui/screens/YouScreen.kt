@@ -80,9 +80,9 @@ fun YouScreen(
         RevedCard {
             Eyebrow("Wallet")
             Spacer(Modifier.height(6.dp))
-            Text(state.address ?: "Not connected", style = MaterialTheme.typography.bodyMedium)
+            Text(state.address ?: "Not signed in", style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(12.dp))
-            OutlinedButton(onClick = onSignOut) { Text("Sign out") }
+            OutlinedButton(onClick = onSignOut) { Text(if (state.signedIn) "Sign out" else "Sign in") }
         }
         Spacer(Modifier.height(12.dp))
         RevedCard {
@@ -91,12 +91,14 @@ fun YouScreen(
             OutlinedTextField(currency, { currency = it.take(4) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Currency code, e.g. NGN") })
             TextButton(onClick = { onCurrency(currency) }) { Text("Save") }
         }
+        if (app.reved.BuildConfig.DEBUG) {
         Spacer(Modifier.height(12.dp))
         RevedCard {
-            Eyebrow("Reved server")
+            Eyebrow("Reved server (debug builds only)")
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(api, { api = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Address") })
             TextButton(onClick = { onApiBase(api) }) { Text("Save") }
+        }
         }
         Spacer(Modifier.height(24.dp))
     }

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +48,7 @@ import app.reved.ui.theme.Verde80
 import app.reved.ui.theme.Verde90
 
 @Composable
-fun WelcomeScreen(busy: Boolean, message: String?, onSignIn: () -> Unit) {
+fun WelcomeScreen(busy: Boolean, message: String?, onGuest: () -> Unit = {}, onSignIn: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -94,6 +95,9 @@ fun WelcomeScreen(busy: Boolean, message: String?, onSignIn: () -> Unit) {
             WavyProgress(Modifier.padding(vertical = 25.dp))
         } else {
             PrimaryButton("Sign in with your wallet", onClick = onSignIn, icon = Icons.Rounded.AccountBalanceWallet)
+            TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                Text("Just check a site or token first", style = MaterialTheme.typography.labelLarge)
+            }
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

@@ -56,6 +56,30 @@ async function hmac(secret: string, data: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data)));
 }
 
+const ALNUM = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const NONCE_TTL_MS = 10 * 60_000;
+
+/**
+ * A stateless, server-signed nonce (alphanumeric, as SIWS requires): 12 random characters,
+ * the expiry in base 36, then 16 hex characters of HMAC over both.
+ */
+export async function issueNonce(secret: string, now = Date.now()): Promise<{ nonce: string; expiresAt: string }> {
+  const rnd = crypto.getRandomValues(new Uint8Array(12));
+  const r = Array.from(rnd, (b) => ALNUM[b % ALNUM.length]).join("");
+  const exp = now + NONCE_TTL_MS;
+  const e = exp.toString(36).padStart(9, "0");
+  const mac = Array.from((await hmac(secret, `nonce.${r}.${e}`)).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
+  return { nonce: `${r}${e}${mac}`, expiresAt: new Date(exp).toISOString() };
+}
+
+export async function checkNonce(nonce: string | undefined, secret: string, now = Date.now()): Promise<boolean> {
+  if (!nonce || nonce.length !== 37) return false;
+  const r = nonce.slice(0, 12);
+  const e = nonce.slice(12, 21);
+  const mac = Array.from((await hmac(secret, `nonce.${r}.${e}`)).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
+  return mac === nonce.slice(21) && parseInt(e, 36) >= now;
+}
+
 export interface SiwsInput {
   address: string;
   /** Base64 of the exact bytes the wallet signed. */
@@ -68,7 +92,7 @@ export type SiwsResult = { ok: true; address: string; token: string; expiresAt: 
 
 export async function verifySiws(
   input: SiwsInput,
-  opts: { domains: string[]; secret: string; now?: number; maxAgeMs?: number },
+  opts: { domains: string[]; secret: string; now?: number; maxAgeMs?: number; requireNonce?: boolean },
 ): Promise<SiwsResult> {
   const now = opts.now ?? Date.now();
   let message: Uint8Array<ArrayBuffer>, signature: Uint8Array<ArrayBuffer>, publicKey: Uint8Array<ArrayBuffer>;
@@ -91,6 +115,9 @@ export async function verifySiws(
   }
   if (fields.expirationTime && Date.parse(fields.expirationTime) < now) {
     return { ok: false, reason: "The sign-in request has expired." };
+  }
+  if ((opts.requireNonce ?? true) && !(await checkNonce(fields.nonce, opts.secret, now))) {
+    return { ok: false, reason: "The sign-in request wasn't issued by Reved, or has expired." };
   }
 
   const key = await crypto.subtle.importKey("raw", publicKey, { name: "Ed25519" }, false, ["verify"]);

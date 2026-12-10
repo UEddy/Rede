@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.security.SecureRandom
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.Currency
@@ -44,6 +43,8 @@ sealed interface Load<out T> {
 data class AppState(
     val address: String? = null,
     val signedIn: Boolean = false,
+    /** Browsing the checks without a wallet. */
+    val guest: Boolean = false,
     val busy: Boolean = false,
     val message: String? = null,
     val currency: String = "usd",
@@ -100,6 +101,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun signIn(host: ComponentActivity) = host.lifecycleScope.launch {
         _state.update { it.copy(busy = true, message = null) }
         try {
+            // The server issues the nonce, so a signed message can't be replayed later or made elsewhere.
+            val nonce = try {
+                api.nonce()
+            } catch (e: Exception) {
+                _state.update { it.copy(message = "Reved's server isn't reachable. Check your connection and try again.") }
+                return@launch
+            }
             val now = Instant.now()
             val result = seekerConnect.signIn(
                 host,
@@ -109,27 +117,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     uri = "https://${BuildConfig.SIWS_DOMAIN}",
                     version = "1",
                     chainId = "devnet",
-                    nonce = nonce(),
+                    nonce = nonce,
                     issuedAt = now.toString(),
                     expirationTime = now.plus(10, ChronoUnit.MINUTES).toString(),
                 ),
             )
             val b64 = { b: ByteArray -> Base64.encodeToString(b, Base64.NO_WRAP) }
             val session = runCatching { api.signIn(result.address, b64(result.signedMessage), b64(result.signature)) }
-            session.onSuccess { s -> prefs.edit().putString("session", s.token).apply() }
-            _state.update {
-                it.copy(
-                    signedIn = true,
-                    message = if (session.isSuccess) null else "Signed in. Reved's server couldn't be reached, so checks may be unavailable.",
-                )
+            session.onSuccess { s ->
+                prefs.edit().putString("session", s.token).apply()
+                _state.update { it.copy(signedIn = true, guest = false) }
+                refreshWallet()
             }
-            refreshWallet()
+            // Fail closed: no verified sign-in, no session.
+            session.onFailure { e -> _state.update { it.copy(message = e.message ?: "Sign-in couldn't be verified.") } }
         } catch (e: SeekerConnectException) {
             _state.update { it.copy(message = describe(e)) }
         } finally {
             _state.update { it.copy(busy = false) }
         }
     }
+
+    fun browseAsGuest() = _state.update { it.copy(guest = true, message = null) }
+
+    fun leaveGuest() = _state.update { it.copy(guest = false) }
 
     fun disconnect() = viewModelScope.launch {
         runCatching { seekerConnect.disconnect() }
@@ -193,10 +204,5 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         fun localCurrency(): String = runCatching { Currency.getInstance(Locale.getDefault()).currencyCode.lowercase(Locale.ROOT) }
             .getOrNull()?.takeIf { it in SUPPORTED } ?: "usd"
 
-        private fun nonce(): String {
-            val chars = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-            val r = SecureRandom()
-            return (1..16).map { chars[r.nextInt(chars.length)] }.joinToString("")
-        }
     }
 }

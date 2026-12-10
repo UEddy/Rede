@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { verifySiws, type SiwsInput } from "./auth.js";
+import { issueNonce, verifySiws, type SiwsInput } from "./auth.js";
 import { checkClaim, type Claim } from "./claims.js";
 import { CoinGecko, CoinGeckoError, type FetchLike } from "./coingecko.js";
 import { checkPlatform, domainAgeDays, loadRegistry, type ExchangeRegistry } from "./platform.js";
@@ -94,6 +94,8 @@ export function createApp(deps: Deps) {
   app.get("/health", (c) => c.json({ ok: true, coingecko: deps.cg.mode }));
 
   /** F9: Sign-In With Solana. The wallet proves who you are; you get a session token back. */
+  app.get("/v1/auth/nonce", async (c) => c.json(await issueNonce(deps.sessionSecret, now())));
+
   app.post("/v1/auth/siws", async (c) => {
     const body = await c.req.json<SiwsInput>().catch(() => null);
     if (!body?.address || !body.signedMessage || !body.signature) {

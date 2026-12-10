@@ -62,8 +62,8 @@ class MainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background),
                 ) {
-                    if (state.address == null || !state.signedIn) {
-                        WelcomeScreen(state.busy, state.message) { vm.signIn(this@MainActivity) }
+                    if (!state.guest && (state.address == null || !state.signedIn)) {
+                        WelcomeScreen(state.busy, state.message, onGuest = vm::browseAsGuest) { vm.signIn(this@MainActivity) }
                     } else {
                         RevedApp(state, vm)
                     }
@@ -91,10 +91,10 @@ class MainActivity : ComponentActivity() {
         Box(Modifier.fillMaxSize()) {
             AnimatedContent(tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { t ->
                 when (t) {
-                    0 -> HomeScreen(state, padding, onRefresh = vm::refreshWallet, onCheck = { mode = it; tab = 1 })
+                    0 -> HomeScreen(state, padding, onRefresh = vm::refreshWallet, onCheck = { mode = it; tab = 1 }, onSignIn = vm::leaveGuest)
                     1 -> CheckScreen(state, mode, padding, onMode = { mode = it }, onCheckSite = vm::checkPlatform, onCheckToken = vm::checkToken)
                     2 -> VaultScreen(padding)
-                    else -> YouScreen(state, padding, onCurrency = vm::setCurrency, onApiBase = vm::setApiBase, onSignOut = vm::disconnect)
+                    else -> YouScreen(state, padding, onCurrency = vm::setCurrency, onApiBase = vm::setApiBase, onSignOut = { vm.disconnect(); vm.leaveGuest() })
                 }
             }
             PillNav(

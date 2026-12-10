@@ -198,7 +198,7 @@ private fun <T> Result(
 }
 
 @Composable
-private fun VerdictCard(tone: Tone, chip: String, title: String, detail: String?, body: @Composable () -> Unit) {
+private fun VerdictCard(tone: Tone, chip: String, title: String, detail: String?, onchain: Boolean = false, body: @Composable () -> Unit) {
     val c = toneColors(tone)
     RevedCard(color = c.bg) {
         ToneChip(tone, chip, Modifier.background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.6f), CircleShape))
@@ -215,7 +215,7 @@ private fun VerdictCard(tone: Tone, chip: String, title: String, detail: String?
         Spacer(Modifier.height(12.dp))
         body()
         Spacer(Modifier.height(10.dp))
-        Attribution()
+        Attribution(onchain = onchain)
     }
 }
 
@@ -252,7 +252,7 @@ private fun TokenCard(r: TokenResult) {
         "listed" -> "Real, listed token."
         else -> "Not found."
     }
-    VerdictCard(r.tone, chip, title, r.headline.removePrefix(title).trim().ifEmpty { null }) {
+    VerdictCard(r.tone, chip, title, r.headline.removePrefix(title).trim().ifEmpty { null }, onchain = true) {
         if (r.symbol != null && r.address != null) {
             Text("${r.symbol} · ${shortAddress(r.address)}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(6.dp))
