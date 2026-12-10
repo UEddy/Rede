@@ -120,7 +120,7 @@ reved API (TypeScript, Hono, on Cloudflare Workers; also runs on Node)
  ├─ /v1/auth/*          Sign-In With Solana
  ├─ /v1/vault/*         Squads v4 vault: create, withdraw, cancel, send (devnet)
  ├─ /v1/guarding        withdrawals waiting on vaults a reved key guards
- ├─ /v1/owned           vaults a wallet owns, to find one again on a new phone
+ ├─ /v1/owned           vaults the signed-in wallet owns, to find one again on a new phone
  ├─ /v1/alerts          breach alerts feed
  └─ /                   landing page, privacy note, APK download (static)
 ```
@@ -191,10 +191,11 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 ## Honest limits
 
 - The vault runs on **devnet**. You pick a 24-hour wait, or 2 minutes to demo it. Mainnet needs only a config change, but it hasn't been audited.
+- The trusted person can cancel every withdrawal, and there is no way around them: removing them is a vault change, and they can cancel that too. That is the point (a scammer holding your wallet can't skip them either), but it means someone who refuses forever keeps the SOL in the vault. Nothing is lost, and nobody else can take it out. The app says this where you add them.
 - In the demo, the trusted person's key is a stand-in on the same phone, so one person can show the alert and the cancel. In real use, the alert and the cancel happen on the trusted person's own phone. Their phone checks every minute while reved's guard is on, and about every 15 minutes otherwise (Android decides the exact time).
 - Chat and email scanning sees what apps put in their notifications. A message that only shows "New message" can't be checked. A picture in a chat is read once it's saved to the phone (WhatsApp saves them by default) or once you screenshot it, not straight from the notification.
 - On Android 13 and later, an app installed outside a store has to be allowed "restricted settings" before it can read notifications. The Guard tab shows how. Installs from an app store usually skip this step.
-- The server derives its devnet fee payer from the session secret, so rotating that secret means funding a new fee payer.
+- The server derives its devnet fee payer from the session secret, so rotating that secret means funding a new fee payer. The devnet faucet no longer serves scripts, so the fee payer is topped up by hand. Below 1 test SOL it stops giving the 0.05 SOL starter and keeps the rest for network fees.
 - The breach list is written by hand and updated with the app, not pulled from a live source.
 - Your wallet has to connect on devnet to own the vault. Phantom does this with Testnet mode on.
 - A lost phone doesn't lose a wallet-owned vault: sign in with the same wallet on a new phone and reved finds the vault again. If the wallet couldn't connect and reved's own key owns the vault instead, that key lives only on the phone, so this fallback is for trying the vault, not for real savings.

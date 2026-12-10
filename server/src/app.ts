@@ -77,6 +77,8 @@ const VAULTS_PER_DAY = 120;
 /** Several judges or friends can share one office network. */
 const VAULTS_PER_IP_DAY = 6;
 const GRANTS_PER_IP_DAY = 3;
+/** The fee payer stops giving test SOL below this, so it can still pay fees. */
+const FEE_RESERVE_LAMPORTS = 1_000_000_000;
 /** Token and profit checks call CoinGecko: a shared limit per address, kept across server instances. */
 const CHECKS_PER_IP_10_MIN = 60;
 /** Waits a vault can be made with, in seconds: the 2-minute demo, an hour, or a day. */
@@ -272,7 +274,10 @@ export function createApp(deps: Deps) {
     }
     let grant = 0;
     let grantNote: "genesis" | "allowance" | "used" | "none_left" = "used";
-    if (await ledger.once(`grant:wallet:${await tag(signedIn)}`, YEAR_MS)) {
+    // Keep enough test SOL to pay fees for vaults and withdrawals even when the gifts run out.
+    const payerLamports = await chain.balance((await payer).publicKey).catch(() => null);
+    if (payerLamports != null && payerLamports < FEE_RESERVE_LAMPORTS + DEMO_SAVINGS_LAMPORTS) grantNote = "none_left";
+    else if (await ledger.once(`grant:wallet:${await tag(signedIn)}`, YEAR_MS)) {
       if (genesis && (await ledger.once(`grant:sgt:${await tag(genesis.mint)}`, YEAR_MS))) [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "genesis"];
       else if ((await ledger.take(`grant:ip:${ipTag}`, GRANTS_PER_IP_DAY, DAY_MS)) && (await ledger.take("grant:day", GRANTS_PER_DAY, DAY_MS))) {
         [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "allowance"];
@@ -323,6 +328,10 @@ export function createApp(deps: Deps) {
   app.get("/v1/owned", vaultRoute(async (c) => {
     const owner = (c.req.query("owner") ?? "").trim();
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(owner)) return c.json({ error: "Add ?owner= with a wallet address." }, 400);
+    // Only the wallet itself may ask which vaults it owns.
+    const signedIn = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
+    if (!signedIn) return c.json({ error: "Sign in with your wallet first." }, 401);
+    if (signedIn !== owner) return c.json({ error: "You can only look up vaults for the wallet you signed in with." }, 403);
     const vaults = [];
     for (const multisig of (await ledger.members(`owning:${await tag(owner)}`)).slice(-5)) {
       const state = await vaultState(chain, multisig, Math.floor(now() / 1000)).catch(() => null);

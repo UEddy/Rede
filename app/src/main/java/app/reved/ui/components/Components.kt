@@ -253,6 +253,18 @@ fun Attribution(modifier: Modifier = Modifier, onchain: Boolean = false) {
 
 data class NavItem(val label: String, val icon: ImageVector)
 
+/** Fades the page into the background behind the floating nav, so content slides under it instead of being cut. */
+@Composable
+fun NavScrim(modifier: Modifier = Modifier) {
+    val bg = MaterialTheme.colorScheme.background
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(130.dp)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.45f to bg.copy(alpha = 0.85f), 1f to bg)),
+    )
+}
+
 /** Floating pill navigation. The selected item grows to show its label. */
 @Composable
 fun PillNav(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {

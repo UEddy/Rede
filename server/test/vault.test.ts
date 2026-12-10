@@ -358,8 +358,10 @@ describe("vault API", () => {
     expect(guarding.vaults[0].waiting.map((x: { index: number }) => x.index)).toEqual([w.index]);
     expect((await (await app.request(`/v1/guarding?member=${owner.publicKey.toBase58()}`)).json()).vaults).toEqual([]);
     expect((await app.request("/v1/guarding?member=nope")).status).toBe(400);
-    expect((await (await app.request(`/v1/owned?owner=${owner.publicKey.toBase58()}`)).json()).vaults).toEqual([v.multisig]);
-    expect((await (await app.request(`/v1/owned?owner=${trusted.publicKey.toBase58()}`)).json()).vaults).toEqual([]);
+    expect((await app.request(`/v1/owned?owner=${ownerKey}`)).status).toBe(401);
+    const ownerAuth = { authorization: `Bearer ${(await issueSession(ownerKey, "test-secret", clockMs())).token}` };
+    expect((await (await app.request(`/v1/owned?owner=${ownerKey}`, { headers: ownerAuth })).json()).vaults).toEqual([v.multisig]);
+    expect((await app.request(`/v1/owned?owner=${trusted.publicKey.toBase58()}`, { headers: auth })).status).toBe(403);
     const c = await (await post(`/v1/vault/${v.multisig}/cancel`, { member: trusted.publicKey.toBase58(), index: w.index })).json();
     expect((await post("/v1/vault/submit", { tx: c.tx, signer: c.signer, signature: phoneSigns(c, trusted) })).status).toBe(200);
 

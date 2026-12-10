@@ -1,6 +1,6 @@
 # reved terms of use
 
-Version 2, 10 December 2026. You agree to these terms, and to the [privacy note](/privacy), when you tap "Agree and continue" the first time you open reved. If you don't agree, don't use the app.
+Version 3, 10 December 2026. You agree to these terms, and to the [privacy note](/privacy), when you tap "Agree and continue" the first time you open reved. If you don't agree, don't use the app.
 
 ## What reved is
 
@@ -19,7 +19,7 @@ The vault runs on Solana devnet, with test SOL that has no value. It's a Squads 
 
 ## Your trusted person
 
-If you add a trusted person, you confirm they agreed to it. reved stores their name and number on your phone only and never calls or texts them for you. If you add their reved key to your vault, their own reved app checks for withdrawals from your vault and tells them when one is waiting, so they can cancel it.
+If you add a trusted person, you confirm they agreed to it. reved stores their name and number on your phone only and never calls or texts them for you. If you add their reved key to your vault, their own reved app checks for withdrawals from your vault and tells them when one is waiting, so they can cancel it. They can cancel each withdrawal and each change to the vault, including removing them, so pick someone you trust to agree when you really need the money. If they never agree, the SOL stays in the vault: they can't take it, and neither can reved.
 
 ## Using reved fairly
 

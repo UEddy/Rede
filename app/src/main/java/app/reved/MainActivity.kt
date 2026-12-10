@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.reved.ui.components.NavItem
 import app.reved.ui.components.PillNav
+import app.reved.ui.components.NavScrim
 import app.reved.consent.Consent
 import app.reved.ui.screens.AgreeScreen
 import app.reved.ui.screens.AlertsScreen
@@ -243,6 +244,7 @@ class MainActivity : ComponentActivity() {
                     else -> YouScreen(state, padding, onCurrency = vm::setCurrency, onApiBase = vm::setApiBase, onSignOut = { vm.disconnect(); vm.leaveGuest() })
                 }
             }
+            NavScrim(Modifier.align(Alignment.BottomCenter))
             PillNav(
                 items = listOf(
                     NavItem("Home", Icons.Rounded.Home),

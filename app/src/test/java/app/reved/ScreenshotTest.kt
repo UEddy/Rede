@@ -43,6 +43,7 @@ import java.time.LocalDate
 import app.reved.net.WalletValue
 import app.reved.ui.components.NavItem
 import app.reved.ui.components.PillNav
+import app.reved.ui.components.NavScrim
 import app.reved.ui.screens.CheckMode
 import app.reved.ui.screens.CheckScreen
 import app.reved.ui.screens.HomeScreen
@@ -112,7 +113,7 @@ class ScreenshotTest {
         owner = "FYJAsn9TGJmA3WDBYfchsV6pj39rJSsB4JCm95NcVhy3",
         trusted = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
         withdrawals = listOf(Withdrawal(1, "waiting", 30_000_000, "3Xz9kQf1vJcY9wN2T8Gm6bVq7HcRk5PdLs4eMaU1nZwy", vaultNow + 83)),
-        value = 3_105.0,
+        value = 4_095.0,
         currency = "ngn",
         serverNow = vaultNow,
     )
@@ -160,6 +161,7 @@ class ScreenshotTest {
     @Composable
     private fun Nav(selected: Int) {
         Box(Modifier.fillMaxSize()) {
+            NavScrim(Modifier.align(Alignment.BottomCenter))
             PillNav(
                 listOf(
                     NavItem("Home", Icons.Rounded.Home),

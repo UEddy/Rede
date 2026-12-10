@@ -178,7 +178,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
             label = { Text("$trusted's reved key (optional)") },
             singleLine = true,
             shape = MaterialTheme.shapes.medium,
-            supportingText = { Text("They find it at the bottom of their Vault tab. Leave it empty to try it with a stand-in on this phone.") },
+            supportingText = { Text("They find it at the bottom of their Vault tab. Pick someone you'd trust with a no: they can cancel each withdrawal, and nothing lets you skip them. Leave it empty to try it with a stand-in on this phone.") },
             colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         )
         Spacer(Modifier.height(10.dp))
