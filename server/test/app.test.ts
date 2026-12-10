@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createApp } from "../src/app.js";
+import { createApp, depsFromConfig } from "../src/app.js";
 import { CoinGecko } from "../src/coingecko.js";
 import { BONK, coingeckoRoutes, mockFetch, RECORDED_AT, status, type Route } from "./mock.js";
 
@@ -102,5 +102,17 @@ describe("identity for wallets", () => {
     const bytes = new Uint8Array(await icon.arrayBuffer());
     expect([...bytes.slice(1, 4)].map((b) => String.fromCharCode(b)).join("")).toBe("PNG");
     expect(await (await a.request("/")).text()).toMatch(/CoinGecko/);
+  });
+});
+
+describe("health", () => {
+  it("names the live deploy when Cloudflare provides it", async () => {
+    const deps = depsFromConfig({
+      SESSION_SECRET: "s".repeat(32),
+      ALLOW_PUBLIC_FALLBACK: "true",
+      CF_VERSION_METADATA: { id: "abc", timestamp: "2026-12-10T10:00:00Z" },
+    });
+    const res = await createApp(deps).request("/health");
+    expect(await res.json()).toMatchObject({ ok: true, version: { id: "abc", deployedAt: "2026-12-10T10:00:00Z" } });
   });
 });

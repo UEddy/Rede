@@ -17,6 +17,8 @@ export interface Config {
   SESSION_SECRET?: string;
   /** Comma-separated domains a SIWS message may name. */
   SIWS_DOMAINS?: string;
+  /** Set by Cloudflare on each deploy (wrangler.toml [version_metadata]). */
+  CF_VERSION_METADATA?: { id: string; timestamp: string };
 }
 
 export interface Deps {
@@ -29,6 +31,8 @@ export interface Deps {
   now?: () => number;
   /** Requests per minute per client. */
   rateLimit?: number;
+  /** Which deploy is running, so a push can be confirmed live. */
+  version?: { id: string; deployedAt: string };
 }
 
 export const ATTRIBUTION = { text: "Data by CoinGecko", url: "https://www.coingecko.com" };
@@ -45,6 +49,9 @@ export function depsFromConfig(cfg: Config, fetchImpl: FetchLike = (i, init) => 
     rpcDevnet: cfg.SOLANA_RPC_DEVNET || "https://api.devnet.solana.com",
     sessionSecret: sessionSecret(cfg),
     siwsDomains: (cfg.SIWS_DOMAINS || "reved-api.eddyudotong.workers.dev,reved.pages.dev").split(",").map((d) => d.trim()).filter(Boolean),
+    version: cfg.CF_VERSION_METADATA
+      ? { id: cfg.CF_VERSION_METADATA.id, deployedAt: cfg.CF_VERSION_METADATA.timestamp }
+      : undefined,
   };
 }
 
@@ -106,7 +113,7 @@ export function createApp(deps: Deps) {
     ),
   );
 
-  app.get("/health", (c) => c.json({ ok: true, coingecko: deps.cg.mode }));
+  app.get("/health", (c) => c.json({ ok: true, coingecko: deps.cg.mode, ...(deps.version ? { version: deps.version } : {}) }));
 
   /** F9: Sign-In With Solana. The wallet proves who you are; you get a session token back. */
   app.get("/v1/auth/nonce", async (c) => c.json(await issueNonce(deps.sessionSecret, now())));

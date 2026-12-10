@@ -3409,7 +3409,8 @@ function depsFromConfig(cfg, fetchImpl = (i, init) => fetch(i, init)) {
     rpcMainnet: cfg.SOLANA_RPC_MAINNET || "https://api.mainnet-beta.solana.com",
     rpcDevnet: cfg.SOLANA_RPC_DEVNET || "https://api.devnet.solana.com",
     sessionSecret: sessionSecret(cfg),
-    siwsDomains: (cfg.SIWS_DOMAINS || "reved-api.eddyudotong.workers.dev,reved.pages.dev").split(",").map((d) => d.trim()).filter(Boolean)
+    siwsDomains: (cfg.SIWS_DOMAINS || "reved-api.eddyudotong.workers.dev,reved.pages.dev").split(",").map((d) => d.trim()).filter(Boolean),
+    version: cfg.CF_VERSION_METADATA ? { id: cfg.CF_VERSION_METADATA.id, deployedAt: cfg.CF_VERSION_METADATA.timestamp } : void 0
   };
 }
 __name(depsFromConfig, "depsFromConfig");
@@ -3470,7 +3471,7 @@ function createApp(deps) {
       `<!doctype html><meta charset="utf-8"><title>Reved</title><link rel="icon" href="/favicon.png"><body style="font-family:sans-serif;background:#F6F9F3;color:#13201A;padding:40px"><h1>Reved</h1><p>The API behind the Reved app. Data provided by <a href="https://www.coingecko.com">CoinGecko</a>.</p>`
     )
   );
-  app2.get("/health", (c) => c.json({ ok: true, coingecko: deps.cg.mode }));
+  app2.get("/health", (c) => c.json({ ok: true, coingecko: deps.cg.mode, ...deps.version ? { version: deps.version } : {} }));
   app2.get("/v1/auth/nonce", async (c) => c.json(await issueNonce(deps.sessionSecret, now())));
   app2.post("/v1/auth/siws", async (c) => {
     const body = await c.req.json().catch(() => null);
