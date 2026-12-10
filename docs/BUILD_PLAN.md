@@ -33,6 +33,15 @@ Target: an average of 8.7 or more across the rubric, scored by an independent ju
 - **Owlbrake** reads phone usage to coach your trading habits. We detect a third party working on you, in real time.
 - **TailSweep and Airdrop Inbox** clean up wallets. **Chênh** reads price boards. No overlap.
 
+### Prior art (checked 10 Dec 2026)
+- **Past Solana Mobile hackathons** (Solana Mobile Hackathon, MONOLITH, CLOCK IN): none of the 37 winners and honourable mentions is a scam-protection app. Only winners are published, not every submission.
+- **Solana dApp Store:** no public catalogue to search. Press coverage shows no scam-protection app; the store's Guardians (Helius, Jito) review apps, not users' scams. To be confirmed by searching the store on a Seeker.
+- **Long Tail hackathon (2,854 repos):** no repo detects calls or coercion, and none checks platforms against CoinGecko's exchange list.
+- **Closest outside Solana:**
+  - Google's Android in-call scam protection: unknown caller + screen sharing + opening a participating bank or fintech app → full-screen warning, "End call", 30-second pause. UK pilot, US since Dec 2025.
+  - Crypto.com's in-app banner (iOS) that says whether Crypto.com is really the one calling.
+- **What that means for us:** F1 on its own is a known pattern; Google's pilot shows it works. Nobody covers self-custody wallets, chats, fake platforms, fake profits, or an on-chain time lock. The pitch says this openly: "Google built this for banks. Nobody built it for your wallet."
+
 ## 2. Architecture
 
 ```
