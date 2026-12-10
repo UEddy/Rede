@@ -69,7 +69,11 @@ object ChatScanner {
     }
 
     /** Called by [ChatListener] for each new chat message, off the main thread. */
-    suspend fun scan(context: Context, app: String, text: String, now: Long = System.currentTimeMillis(), force: Boolean = false) {
+    suspend fun scan(
+        context: Context, app: String, text: String, now: Long = System.currentTimeMillis(), force: Boolean = false,
+        /** What the alert calls it: "WhatsApp message", "screenshot". */
+        noun: String = "$app message",
+    ) {
         val store = GuardStore(context)
         val prefs = context.getSharedPreferences("scan", Context.MODE_PRIVATE)
         val api = RevedApi { store.apiBase ?: BuildConfig.API_BASE }
@@ -88,11 +92,12 @@ object ChatScanner {
             if (!force && now - prefs.getLong("seen.$domain", 0) < RECHECK_MS || !allowed()) continue
             prefs.edit { putLong("seen.$domain", now) }
             val r = runCatching { api.platform(domain) }.getOrNull() ?: continue
-            store.recordScan(app, domain, r.headline, now)
+            val why = linkAlert(r, cryptoTalk)
+            store.recordScan(app, domain, why ?: r.headline, now, flagged = why != null)
             log.add(ProtectionEvent.LinkChecked, now)
-            linkAlert(r, cryptoTalk)?.let {
+            why?.let {
                 log.add(ProtectionEvent.LinkCaught, now)
-                alert(context, store, app, text, domain, it, now)
+                alert(context, store, app, noun, text, domain, it, now)
             }
         }
 
@@ -102,11 +107,11 @@ object ChatScanner {
             prefs.edit { putLong("seen.$mint", now) }
             val r = runCatching { api.token(mint, store.currency ?: "usd") }.getOrNull() ?: continue
             if (r.verdict == "not_a_token") continue
-            store.recordScan(app, r.symbol?.let { "$$it" } ?: mint.take(6), r.headline, now)
+            store.recordScan(app, r.symbol?.let { "$$it" } ?: mint.take(6), r.headline, now, flagged = r.risky)
             log.add(ProtectionEvent.TokenChecked, now)
             if (r.risky) {
                 log.add(ProtectionEvent.TokenCaught, now)
-                alert(context, store, app, text, mint, r.headline, now)
+                alert(context, store, app, noun, text, mint, r.headline, now)
             }
         }
 
@@ -114,16 +119,17 @@ object ChatScanner {
         if (claims.isNotEmpty() && allowed()) {
             val r = runCatching { api.claims(claims) }.getOrNull() ?: return
             val first = r.results.firstOrNull() ?: return
-            store.recordScan(app, first.symbol ?: first.read.asset, first.headline, now)
+            val why = claimsAlert(r)
+            store.recordScan(app, first.symbol ?: first.read.asset, why ?: first.headline, now, flagged = why != null)
             log.add(ProtectionEvent.ClaimsChecked, now)
-            claimsAlert(r)?.let {
+            why?.let {
                 log.add(ProtectionEvent.ClaimsCaught, now)
-                alert(context, store, app, text, text, it, now)
+                alert(context, store, app, noun, text, text, it, now)
             }
         }
     }
 
-    private fun alert(context: Context, store: GuardStore, app: String, text: String, check: String, why: String, now: Long) {
+    private fun alert(context: Context, store: GuardStore, app: String, noun: String, text: String, check: String, why: String, now: Long) {
         // Counts as pressure for the next hour: opening a wallet now shows the warning.
         store.recordChat(app, PressureRules.quote(text), now, check, why)
         GuardService.createChannels(context)
@@ -134,7 +140,7 @@ object ChatScanner {
         val pending = PendingIntent.getActivity(context, check.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(context, GuardService.CHANNEL_WARNING)
             .setSmallIcon(R.drawable.ic_guard)
-            .setContentTitle("Careful with that $app message")
+            .setContentTitle("Careful with that $noun")
             .setContentText(why)
             .setStyle(NotificationCompat.BigTextStyle().bigText("$why Don't send or buy anything because of it. Tap to see what Reved found."))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

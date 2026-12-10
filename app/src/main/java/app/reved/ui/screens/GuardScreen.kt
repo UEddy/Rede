@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.reved.GuardStatus
+import app.reved.check.PictureWatcher
 import app.reved.ui.components.Eyebrow
 import app.reved.ui.components.PrimaryButton
 import app.reved.ui.components.RevedCard
@@ -107,11 +108,14 @@ fun GuardScreen(
                 Step(3, "Keep the guard running", "A quiet notification shows while it's on.", guard.notifications) {
                     if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                Step(4, "Check your chats and email automatically", "Notification access. Reved reads chat and email apps only, spots pushy messages on this phone, and checks every link and quoted profit against CoinGecko by itself. Only a site's name, or a coin with its price, leaves the phone. Never the message.", guard.chats) {
+                Step(4, "Check your chats and email automatically", "Notification access. Reved reads chat and email apps only, spots pushy messages on this phone, and checks links, tokens and quoted profits against CoinGecko by itself. Only a site's name, or a coin with its price, leaves the phone. Never the message.", guard.chats) {
                     open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 }
                 if (!guard.chats && Build.VERSION.SDK_INT >= 33) RestrictedSettingsHelp()
-                Step(5, "Spot every phone call (optional)", "Reved already notices calls from the phone's sound mode. This also catches held calls.", guard.phone) {
+                Step(5, "Check new screenshots automatically (optional)", "Photo access. When you take a screenshot, or save a picture from WhatsApp, Telegram and the like, Reved reads its text on this phone and checks any profit, link or token in it. Camera photos are left alone, and no picture leaves the phone.", guard.pictures) {
+                    ask.launch(PictureWatcher.permission)
+                }
+                Step(6, "Spot every phone call (optional)", "Reved already notices calls from the phone's sound mode. This also catches held calls.", guard.phone) {
                     ask.launch(Manifest.permission.READ_PHONE_STATE)
                 }
             }

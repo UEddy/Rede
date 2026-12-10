@@ -18,7 +18,7 @@ Crypto scams run on speed: someone rushes you on a call or in a chat until you s
 
 Pressure guard. Open your wallet during a phone call, or within an hour of a pushy message in WhatsApp, Telegram, Signal, X, Discord, SMS or email, and Reved puts a pause over it. The pause quotes the message, shows what your wallet holds in your currency, and offers three ways out: call your trusted person, check what they sent you, or lock your wallets for 10 minutes.
 
-Reality Check. Links in your chats and email are compared with the 898 exchanges CoinGecko tracks and the main Solana wallets and apps, so look-alikes such as binance-support.net or phantom-app.org are flagged. A token pushed in a chat is checked with CoinGecko's onchain data: pool age, liquidity, the largest holders, and whether its creator can mint or freeze it. Share a profit screenshot and Reved reads it on your phone, then compares each price with what the coin traded at on that date.
+Reality Check. Links in your chats and email are compared with the 898 exchanges CoinGecko tracks and the main Solana wallets and apps, so look-alikes such as binance-support.net or phantom-app.org are flagged. A token pushed in a chat is checked with CoinGecko's onchain data: pool age, liquidity, the largest holders, and whether its creator can mint or freeze it. New screenshots and pictures saved from chats are read on your phone as they land, and each price is compared with what the coin traded at on that date. You don't paste or share anything.
 
 Cool-off Vault. Move savings into a Squads v4 vault that your own wallet owns. Every withdrawal waits before it can go out, and your trusted person can cancel it from their phone. The wait is enforced on Solana, so no app can shorten it.
 

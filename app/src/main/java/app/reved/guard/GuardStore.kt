@@ -64,10 +64,16 @@ class GuardStore(context: Context) {
     /** The link or token address in that message, for "Check what they sent me". */
     val chatTarget: String? get() = prefs.getString("chatTarget", null)
 
-    /** The latest link or profit claim checked automatically from a chat, for the guard screen. */
-    fun recordScan(app: String, what: String, headline: String, at: Long) = prefs.edit {
+    /** A link, token or profit claim checked automatically from a chat, for the Check tab. */
+    fun recordScan(app: String, what: String, headline: String, at: Long, flagged: Boolean = false) = prefs.edit {
         putString("scanLast", "$app · $what: $headline"); putLong("scanAt", at); putInt("scanCount", prefs.getInt("scanCount", 0) + 1)
+        val entry = AutoScan(app, what, headline, at, flagged)
+        putString("scanHistory", (listOf(entry) + scans).take(MAX_SCANS).joinToString("\n") { it.encode() })
     }
+
+    /** The latest automatic checks, newest first. */
+    val scans: List<AutoScan>
+        get() = prefs.getString("scanHistory", null)?.lines()?.mapNotNull(AutoScan::decode) ?: emptyList()
 
     val lastScan: String? get() = prefs.getString("scanLast", null)
     val scanCount: Int get() = prefs.getInt("scanCount", 0)
@@ -90,5 +96,26 @@ class GuardStore(context: Context) {
     fun listen(onChange: () -> Unit): SharedPreferences.OnSharedPreferenceChangeListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> onChange() }.also { prefs.registerOnSharedPreferenceChangeListener(it) }
 
+    fun listenScans(onChange: () -> Unit): SharedPreferences.OnSharedPreferenceChangeListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == "scanHistory") onChange() }
+            .also { prefs.registerOnSharedPreferenceChangeListener(it) }
+
     fun unlisten(l: SharedPreferences.OnSharedPreferenceChangeListener) = prefs.unregisterOnSharedPreferenceChangeListener(l)
 }
+
+/** One thing Reved checked by itself as a message arrived. */
+data class AutoScan(val app: String, val what: String, val headline: String, val at: Long, val flagged: Boolean) {
+    internal fun encode() = listOf(app, what, headline, at.toString(), if (flagged) "1" else "0")
+        .joinToString(SEP) { it.replace(SEP, " ").replace("\n", " ") }
+
+    companion object {
+        private const val SEP = "\u001F"
+        internal fun decode(line: String): AutoScan? {
+            val f = line.split(SEP)
+            if (f.size != 5) return null
+            return AutoScan(f[0], f[1], f[2], f[3].toLongOrNull() ?: return null, f[4] == "1")
+        }
+    }
+}
+
+private const val MAX_SCANS = 12

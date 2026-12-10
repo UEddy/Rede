@@ -17,15 +17,15 @@ th, td { text-align: left; padding: 12px 14px; border-top: 1px solid #EDF2E8; ve
 <h2 class="serif">What never leaves your phone</h2>
 <ul>
 <li><strong>Message and email text.</strong> Reved checks notifications from chat and email apps with rules that run on the phone. The text is never sent anywhere.</li>
-<li><strong>Screenshots and photos.</strong> Text recognition (Google ML Kit, bundled in the app) runs on the phone. The picture is never uploaded.</li>
+<li><strong>Screenshots and photos.</strong> Text recognition (Google ML Kit, bundled in the app) runs on the phone. If you allow photo access, it reads new screenshots and pictures saved from chat apps as they land; camera photos are never read. The picture is never uploaded.</li>
 <li><strong>Your contacts and calls.</strong> Reved can tell whether a call is active. It doesn't read the number, the contact or the conversation.</li>
 </ul>
 <h2 class="serif">What Reved sends to its server</h2>
 <p>The server is the Reved API, which runs on Cloudflare Workers. It is the only server the app talks to. It forwards some requests to CoinGecko and to Solana.</p>
 <table><tr><th>What</th><th>When</th><th>Why</th></tr>
-<tr><td>A link's address</td><td>A link appears in a message, or you check one</td><td>To compare its domain with the exchanges CoinGecko tracks</td></tr>
-<tr><td>A token's address</td><td>A message pushes a Solana token, or you check one</td><td>To read its pools, holders and settings from CoinGecko's onchain data</td></tr>
-<tr><td>The coin, price, date and gain read from a screenshot or a message</td><td>You check a screenshot, or a chat message quotes profits</td><td>To compare them with CoinGecko's price history</td></tr>
+<tr><td>A link's address</td><td>A link appears in a message or a new screenshot, or you check one</td><td>To compare its domain with the exchanges CoinGecko tracks</td></tr>
+<tr><td>A token's address</td><td>A message or a new screenshot pushes a Solana token, or you check one</td><td>To read its pools, holders and settings from CoinGecko's onchain data</td></tr>
+<tr><td>The coin, price, date and gain read from a screenshot or a message</td><td>A new screenshot or saved chat picture quotes profits, you check one, or a chat message quotes profits</td><td>To compare them with CoinGecko's price history</td></tr>
 <tr><td>Your wallet address</td><td>You connect your wallet</td><td>To show what your wallet is worth, priced by CoinGecko</td></tr>
 <tr><td>A signed sign-in message</td><td>You sign in with your wallet</td><td>To prove the wallet is yours. Reved never sees your keys</td></tr>
 <tr><td>Vault keys and signed transactions</td><td>You use the Cool-off Vault</td><td>To build and send the vault's Solana transactions</td></tr>
@@ -35,6 +35,7 @@ th, td { text-align: left; padding: 12px 14px; border-top: 1px solid #EDF2E8; ve
 <ul>
 <li>Your settings, your trusted person's name and number, and your sign-in session.</li>
 <li>The last pushy message Reved spotted. It's kept so the warning can quote it, and each new one replaces it.</li>
+<li>The last 12 things checked for you (the app, the site, token or coin, and the result), listed on the Check tab.</li>
 <li>A count of what Reved checked and caught in the last 35 days, used for the weekly summary. Only the kind of event and its time are kept, not the content.</li>
 <li>The key that signs for your vault. It's encrypted with a key held in Android Keystore.</li>
 </ul>
@@ -45,11 +46,12 @@ th, td { text-align: left; padding: 12px 14px; border-top: 1px solid #EDF2E8; ve
 <tr><td>Usage access</td><td>To see when a wallet app comes to the front</td></tr>
 <tr><td>Phone state</td><td>To tell whether a call is active</td></tr>
 <tr><td>Display over other apps</td><td>To show the warning over your wallet</td></tr>
+<tr><td>Photos (optional)</td><td>To read new screenshots and pictures saved from chat apps. Camera folders are skipped</td></tr>
 <tr><td>Notifications</td><td>For warnings, breach alerts and the weekly summary</td></tr>
 <tr><td>Run in the background and start at boot</td><td>To keep the guard running</td></tr>
 <tr><td>Internet</td><td>To reach the Reved API</td></tr>
 </table>
-<p>The camera and photo picker are Android's own, so Reved needs no camera or storage permission.</p>
+<p>The camera and photo picker are Android's own, so sharing or taking a picture needs no extra permission.</p>
 <h2 class="serif">The Cool-off Vault</h2>
 <p>The vault is a Squads v4 multisig on Solana devnet. The Reved server builds each transaction and pays the network fee, but it isn't a member of your vault and can't move your savings. Only you can start a withdrawal, and only your trusted person or you can cancel one.</p>
 <h2 class="serif">Data from CoinGecko</h2>

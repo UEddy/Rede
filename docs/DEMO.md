@@ -38,7 +38,7 @@ Each shot gives what to do, then what to say over it.
 
 **Do:** Check tab, then "Sample" under "Someone showed you their profits?". This is a SOLUSDT 20x screenshot showing +695% from an entry at 182.40.
 
-**Say:** "Scammers send screenshots of huge profits. Reved reads them on the phone, so the picture never leaves it, and checks every number against CoinGecko's price history. SOL never traded at 182.40 on the date in the screenshot: the real range was under 61 dollars. And at 20x leverage, the gain on the screen needs a move SOL never made."
+**Say:** "Scammers send screenshots of huge profits. With photo access on, Reved reads new screenshots and saved chat pictures by itself. Here I use the built-in sample. It reads them on the phone, so the picture never leaves it, and checks every number against CoinGecko's price history. SOL never traded at 182.40 on the date in the screenshot: the real range was under 61 dollars. And at 20x leverage, the gain on the screen needs a move SOL never made."
 
 **Optional, 15 seconds:** On geckoterminal.com, open "New pools" for Solana and copy a pump.fun token that's a few minutes old. Paste it in the Check tab ("Website or token").
 

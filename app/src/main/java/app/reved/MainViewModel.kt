@@ -36,6 +36,8 @@ import app.reved.chat.PressureRules
 import app.reved.guard.GuardRules
 import app.reved.guard.GuardService
 import app.reved.guard.GuardSignals
+import app.reved.guard.AutoScan
+import app.reved.check.PictureWatcher
 import app.reved.guard.GuardStore
 import app.reved.guard.Packages
 import app.reved.guard.ProtectionEvent
@@ -136,6 +138,8 @@ data class GuardStatus(
     val phone: Boolean = false,
     /** Notification access for chat pressure (F2). */
     val chats: Boolean = false,
+    /** New screenshots and saved chat pictures are read automatically (photo access allowed). */
+    val pictures: Boolean = false,
     /** The latest pushy message, as "App: quote", while it still counts. */
     val lastChat: String? = null,
     val wallets: List<String> = emptyList(),
@@ -148,7 +152,12 @@ data class GuardStatus(
     /** The latest link or profit claim checked automatically from a chat, and how many so far. */
     val lastScan: String? = null,
     val scanCount: Int = 0,
+    /** The latest automatic checks, newest first. */
+    val scans: List<AutoScan> = emptyList(),
 ) {
+    /** Messages are checked as they arrive only with the guard on and chat access allowed. */
+    val autoChecks get() = on && chats
+
     val ready get() = usageAccess && overlay
 }
 
@@ -199,6 +208,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
     private val phantom = PhantomLink(prefs)
     private val guardStore = GuardStore(application)
+
+    /** A message checked in the background shows up on the Check tab while the app is open. */
+    private val scanListener = guardStore.listenScans {
+        _state.update { it.copy(guard = it.guard.copy(lastScan = guardStore.lastScan, scanCount = guardStore.scanCount, scans = guardStore.scans)) }
+    }
+
+    override fun onCleared() {
+        guardStore.unlisten(scanListener)
+        super.onCleared()
+    }
 
     private val _state = MutableStateFlow(
         AppState(
@@ -256,6 +275,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             notifications = GuardSignals.hasNotifications(app),
             phone = GuardSignals.hasPhonePermission(app),
             chats = ChatListener.enabled(app),
+            pictures = PictureWatcher.allowed(app),
             lastChat = guardStore.chatReason()?.takeIf { System.currentTimeMillis() - guardStore.chatAt < GuardRules.CHAT_WINDOW_MS }
                 ?.let { "${it.app}: “${it.quote}”" },
             wallets = Packages.wallets(app.packageManager, app.packageName).values.sorted(),
@@ -266,6 +286,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             coolOffUntil = guardStore.coolOffUntil,
             lastScan = guardStore.lastScan,
             scanCount = guardStore.scanCount,
+            scans = guardStore.scans,
         )
         _state.update { it.copy(guard = status, week = protection.week()) }
         // Keep the service in step with the switch (it may have been stopped by the system).

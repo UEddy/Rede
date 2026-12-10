@@ -198,7 +198,8 @@ class MainActivity : ComponentActivity() {
                         HomeScreen(state, padding, onRefresh = vm::refreshWallet, onCheck = { mode = it; tab = 1 }, onSignIn = vm::leaveGuest, onGuard = { guardOpen = true }, onAlerts = { alertsOpen = true; vm.loadAlerts() })
                     }
                     1 -> CheckScreen(state, mode, padding, onMode = { mode = it }, onCheckSite = vm::checkPlatform,
-                        onScreenshot = vm::checkScreenshot, onSampleScreenshot = vm::checkSampleScreenshot)
+                        onScreenshot = vm::checkScreenshot, onSampleScreenshot = vm::checkSampleScreenshot,
+                        onTurnOnAuto = { guardOpen = true; tab = 0 })
                     2 -> VaultScreen(
                         state, padding,
                         onCreate = { key, revedKey -> vm.createVault(this@MainActivity, key, revedKey) },

@@ -30,6 +30,18 @@ class GuardSignals(private val context: Context, private val store: GuardStore =
         return false
     }
 
+    private var remoteAt = 0L
+    private var remote: Map<String, Long> = emptyMap()
+
+    /** The usage-stats query is the costly part of a tick, so it runs at most every five seconds. */
+    private fun remoteCached(now: Long): Map<String, Long> {
+        if (now - remoteAt !in 0 until 5_000) {
+            remote = remoteAccessLastUsed(now)
+            remoteAt = now
+        }
+        return remote
+    }
+
     /** When each installed remote-control app was last in front, within the warning window. */
     fun remoteAccessLastUsed(now: Long): Map<String, Long> {
         val seen = store.remoteSeen()
@@ -45,7 +57,7 @@ class GuardSignals(private val context: Context, private val store: GuardStore =
         now = now,
         inCall = inCall(),
         simulatedCallUntil = store.simulatedCallUntil,
-        remoteAccessLastUsed = remoteAccessLastUsed(now),
+        remoteAccessLastUsed = remoteCached(now),
         chat = store.chatReason(),
         chatAt = store.chatAt,
         coolOffUntil = store.coolOffUntil,

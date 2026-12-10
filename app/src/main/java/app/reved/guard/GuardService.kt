@@ -17,6 +17,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.reved.MainActivity
 import app.reved.R
+import app.reved.check.PictureWatcher
 import app.reved.safety.SafetyAlerts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,7 @@ class GuardService : Service() {
     private var wallets: Map<String, String> = emptyMap()
     private var walletsAt = 0L
     private var lastShownAt = 0L
+    private lateinit var pictures: PictureWatcher
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -49,14 +51,17 @@ class GuardService : Service() {
             this, ONGOING_ID, ongoing(),
             if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0,
         )
+        // New screenshots and saved chat pictures, read on the phone, if the person allowed photos.
+        pictures = PictureWatcher(this, scope).also { it.start() }
         val foreground = GuardSignals.Foreground(getSystemService(UsageStatsManager::class.java))
         val power = getSystemService(PowerManager::class.java)
         scope.launch {
+            // Look often only while something is pushing you. With no call, remote-control app or
+            // pushy chat, nothing can trigger a warning, so the loop skips the app check and slows down.
             while (isActive) {
-                if (power.isInteractive && GuardSignals.hasUsageAccess(this@GuardService)) {
-                    runCatching { tick(foreground.poll()) }
-                }
-                delay(700)
+                val watching = power.isInteractive && GuardSignals.hasUsageAccess(this@GuardService) &&
+                    runCatching { tick(foreground) }.getOrDefault(false)
+                delay(if (watching) 700 else 2_000)
             }
         }
         // Breach alerts every six hours, and the weekly summary when it's due.
@@ -71,26 +76,32 @@ class GuardService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!store.enabled) stopSelf()
+        // Photo access may have just been allowed; starting twice only re-registers.
+        pictures.stop(); pictures.start()
         return START_STICKY
     }
 
     override fun onDestroy() {
+        pictures.stop()
         scope.cancel()
         super.onDestroy()
     }
 
-    private fun tick(front: String?) {
+    /** Returns whether there's a reason to watch closely right now. */
+    private fun tick(foreground: GuardSignals.Foreground): Boolean {
         val now = System.currentTimeMillis()
+        val reasons = GuardRules.reasons(signals.current(now))
+        if (reasons.isEmpty()) return false
         if (now - walletsAt > 60_000) {
             wallets = Packages.wallets(packageManager, packageName)
             walletsAt = now
         }
-        val wallet = front?.let { wallets[it] } ?: return
-        if (now - lastShownAt < 4_000) return
-        val reasons = GuardRules.reasons(signals.current(now))
-        if (!GuardRules.shouldWarn(reasons, store.passUntil, now)) return
+        val wallet = foreground.poll(now)?.let { wallets[it] } ?: return true
+        if (now - lastShownAt < 4_000) return true
+        if (!GuardRules.shouldWarn(reasons, store.passUntil, now)) return true
         lastShownAt = now
         showWarning(this, wallet)
+        return true
     }
 
     private fun ongoing(): Notification {

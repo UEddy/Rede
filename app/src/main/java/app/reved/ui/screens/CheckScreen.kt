@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import app.reved.AppState
+import app.reved.GuardStatus
 import app.reved.ScreenshotCheck
 import app.reved.check.ProfitClaim
 import app.reved.net.ClaimCheck
@@ -88,6 +89,7 @@ fun CheckScreen(
     onCheckSite: (String) -> Unit,
     onScreenshot: (Uri) -> Unit = {},
     onSampleScreenshot: () -> Unit = {},
+    onTurnOnAuto: () -> Unit = {},
 ) {
     val haptics = rememberHaptics()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -106,17 +108,21 @@ fun CheckScreen(
         Text("Reality check", style = MaterialTheme.typography.displaySmall)
         Spacer(Modifier.height(6.dp))
         Text(
-            "If someone sent it to you and wants money, check it first.",
+            "Links, tokens and profit claims in your messages and screenshots are checked as they arrive. You don't paste or share anything.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
+        AutoChecks(state.guard, onTurnOnAuto)
+        Spacer(Modifier.height(24.dp))
+        Eyebrow("Got it some other way? Check it here")
+        Spacer(Modifier.height(10.dp))
         Segmented(mode, onMode)
         Spacer(Modifier.height(18.dp))
 
         when (mode) {
             CheckMode.Site -> {
-                InputField(site, { site = it }, "Paste a website or token address", KeyboardType.Uri) { keyboard?.hide(); onCheckSite(site) }
+                InputField(site, { site = it }, "A website or token address", KeyboardType.Uri) { keyboard?.hide(); onCheckSite(site) }
                 Spacer(Modifier.height(12.dp))
                 PrimaryButton("Check it", onClick = { keyboard?.hide(); onCheckSite(site) }, enabled = site.isNotBlank(), icon = Icons.Rounded.Search)
                 Spacer(Modifier.height(20.dp))
@@ -299,7 +305,7 @@ private fun ScreenshotPicker(onScreenshot: (Uri) -> Unit, onSample: () -> Unit, 
             Text("Someone showed you their profits?", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Fake platforms show made-up gains to get you to deposit. Reved reads the coin, prices and gains in the picture and checks them against CoinGecko's real price history.",
+                "Fake platforms show made-up gains to get you to deposit. New screenshots are checked by themselves once photo access is on. For a picture from anywhere else, choose it here. Reved reads the coin, prices and gains and checks them against CoinGecko's real price history.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -422,4 +428,56 @@ internal fun price(amount: Double, currency: String): String {
         else -> currency.uppercase(Locale.ROOT) + " "
     }
     return symbol + f.format(amount)
+}
+
+/** What Reved checked by itself as messages arrived, or how to turn that on. */
+@Composable
+private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit) {
+    RevedCard(padding = 18.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Checked for you", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            ToneChip(if (guard.autoChecks) Tone.Safe else Tone.Neutral, if (guard.autoChecks) "On" else "Off")
+        }
+        Spacer(Modifier.height(6.dp))
+        when {
+            !guard.autoChecks -> {
+                Text(
+                    "Turn on the guard and let Reved read chat and email notifications. It then checks what lands in WhatsApp, Telegram, Messages, Gmail and more, plus new screenshots if you allow photos, and alerts you about anything fake.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+                PrimaryButton("Turn on automatic checks", onClick = onTurnOn)
+            }
+            guard.scans.isEmpty() -> Text(
+                "Nothing to check yet. When a message or a screenshot brings a link, a token address or a profit claim, the result shows here.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            else -> {
+                Text(
+                    "${guard.scanCount} checked so far. Only a link's domain, a token address or a coin's price and date left the phone.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(4.dp))
+                guard.scans.take(4).forEach { scan ->
+                    ReasonRow(if (scan.flagged) Tone.Danger else Tone.Neutral, "${scan.app} · ${scan.what}, ${ago(scan.at)}\n${scan.headline}")
+                }
+            }
+        }
+        if (guard.autoChecks && !guard.pictures) {
+            TextButton(onClick = onTurnOn, modifier = Modifier.padding(top = 4.dp)) { Text("Check new screenshots too") }
+        }
+    }
+}
+
+private fun ago(at: Long, now: Long = System.currentTimeMillis()): String {
+    val min = (now - at).coerceAtLeast(0) / 60_000
+    return when {
+        min < 1 -> "just now"
+        min < 60 -> "$min min ago"
+        min < 24 * 60 -> "${min / 60} h ago"
+        else -> "${min / (24 * 60)} d ago"
+    }
 }

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import app.reved.guard.AutoScan
 import app.reved.check.ProfitClaim
 import app.reved.net.Tone
 import app.reved.net.TokenSignal
@@ -245,6 +246,19 @@ class ScreenshotTest {
 
     @Test fun checkSite() = shot("03_check_site") {
         CheckScreen(signedIn.copy(platform = Load.Ready(fakeBinance)), CheckMode.Site, pad, {}, {})
+        Nav(1)
+    }
+
+    /** The Check tab after a few messages arrived: nothing was pasted. */
+    @Test fun checkAutomatic() = shot("18_check_automatic") {
+        val now = System.currentTimeMillis()
+        val scans = listOf(
+            AutoScan("WhatsApp", "binance-support.net", "binance-support.net imitates Binance.", now - 3 * 60_000, true),
+            AutoScan("Telegram", "\$GRO", "Risky: \$GRO is 11 minutes old, 170 USD in its pools.", now - 42 * 60_000, true),
+            AutoScan("Gmail", "kraken.com", "This is the real Kraken website.", now - 5 * 3_600_000, false),
+        )
+        val guard = signedIn.guard.copy(chats = true, scans = scans, scanCount = 23)
+        CheckScreen(signedIn.copy(guard = guard), CheckMode.Site, pad, {}, {})
         Nav(1)
     }
 
