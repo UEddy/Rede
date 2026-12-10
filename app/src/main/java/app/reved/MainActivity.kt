@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +45,7 @@ import app.reved.ui.components.NavItem
 import app.reved.ui.components.PillNav
 import app.reved.ui.screens.CheckMode
 import app.reved.ui.screens.CheckScreen
+import app.reved.ui.screens.GuardScreen
 import app.reved.ui.screens.HomeScreen
 import app.reved.ui.screens.VaultScreen
 import app.reved.ui.screens.WelcomeScreen
@@ -54,10 +56,26 @@ import com.solanamobile.seekerconnect.compose.SeekerConnectDialogs
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
 
+    /** A tab another screen asked for (the warning's "Check what they sent me"). */
+    private val tabRequest = mutableStateOf<Int?>(null)
+
+    override fun onResume() {
+        super.onResume()
+        vm.refreshGuard()
+    }
+
+    private fun handle(intent: Intent?) {
+        intent?.data?.let { vm.onWalletLink(this, it) }
+        if (intent?.getIntExtra(EXTRA_TAB, -1) == TAB_CHECK) {
+            if (!vm.state.value.signedIn) vm.browseAsGuest()
+            tabRequest.value = TAB_CHECK
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // A wallet reply can arrive as the launch intent if Android stopped Reved while the wallet was open.
-        if (savedInstanceState == null) intent?.data?.let { vm.onWalletLink(this, it) }
+        if (savedInstanceState == null) handle(intent)
         enableEdgeToEdge()
         setContent {
             RevedTheme {
@@ -83,7 +101,16 @@ class MainActivity : ComponentActivity() {
     private fun RevedApp(state: AppState, vm: MainViewModel) {
         var tab by rememberSaveable { mutableIntStateOf(0) }
         var mode by rememberSaveable { mutableStateOf(CheckMode.Site) }
-        BackHandler(enabled = tab != 0) { tab = 0 }
+        var guardOpen by rememberSaveable { mutableStateOf(false) }
+        val requested = tabRequest.value
+        LaunchedEffect(requested) {
+            if (requested != null) {
+                tab = requested
+                guardOpen = false
+                tabRequest.value = null
+            }
+        }
+        BackHandler(enabled = tab != 0 || guardOpen) { if (guardOpen) guardOpen = false else tab = 0 }
 
         val insets = WindowInsets.safeDrawing.asPaddingValues()
         val dir = LocalLayoutDirection.current
@@ -97,7 +124,19 @@ class MainActivity : ComponentActivity() {
         Box(Modifier.fillMaxSize()) {
             AnimatedContent(tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { t ->
                 when (t) {
-                    0 -> HomeScreen(state, padding, onRefresh = vm::refreshWallet, onCheck = { mode = it; tab = 1 }, onSignIn = vm::leaveGuest)
+                    0 -> if (guardOpen) {
+                        GuardScreen(
+                            state.guard, padding,
+                            onBack = { guardOpen = false },
+                            onSwitch = vm::setGuard,
+                            onTrusted = vm::setTrusted,
+                            onSimulateCall = vm::simulateCall,
+                            onPreview = { vm.previewWarning(this@MainActivity) },
+                            onPermissionResult = vm::refreshGuard,
+                        )
+                    } else {
+                        HomeScreen(state, padding, onRefresh = vm::refreshWallet, onCheck = { mode = it; tab = 1 }, onSignIn = vm::leaveGuest, onGuard = { guardOpen = true })
+                    }
                     1 -> CheckScreen(state, mode, padding, onMode = { mode = it }, onCheckSite = vm::checkPlatform, onCheckToken = vm::checkToken)
                     2 -> VaultScreen(padding)
                     else -> YouScreen(state, padding, onCurrency = vm::setCurrency, onApiBase = vm::setApiBase, onSignOut = { vm.disconnect(); vm.leaveGuest() })
@@ -123,6 +162,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        intent.data?.let { vm.onWalletLink(this, it) }
+        handle(intent)
+    }
+
+    companion object {
+        const val EXTRA_TAB = "tab"
+        const val TAB_CHECK = 1
     }
 }

@@ -27,6 +27,9 @@ import app.reved.ui.components.PillNav
 import app.reved.ui.screens.CheckMode
 import app.reved.ui.screens.CheckScreen
 import app.reved.ui.screens.HomeScreen
+import app.reved.ui.screens.GuardScreen
+import app.reved.guard.Reason
+import app.reved.guard.WarningScreen
 import app.reved.ui.screens.WelcomeScreen
 import app.reved.ui.theme.RevedTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -50,7 +53,10 @@ class ScreenshotTest {
         signedIn = true,
         currency = "ngn",
         wallet = Load.Ready(WalletValue(6_332_738.0, 4638.87, "ngn", 72.043, 6, 1)),
+        guard = GuardStatus(on = true, usageAccess = true, overlay = true, notifications = true, wallets = listOf("Phantom", "Solflare")),
     )
+    private val clock = 1_800_000_000_000L
+    private val stake: Load<WalletValue> = Load.Ready(WalletValue(6_332_738.0, 4638.87, "ngn", 72.043, 6, 1))
     private val pad = PaddingValues(top = 40.dp, bottom = 120.dp)
 
     private fun shot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
@@ -99,6 +105,41 @@ class ScreenshotTest {
     fun checkSmallPhone() = shot("sizes/check_token_360x640") {
         CheckScreen(signedIn.copy(token = Load.Ready(impostor)), CheckMode.Token, pad, {}, {}, {})
         Nav(1)
+    }
+
+    @Test fun homeRemoteAccess() = shot("05_home_remote_access") {
+        HomeScreen(signedIn.copy(guard = signedIn.guard.copy(remoteAccess = mapOf("com.anydesk.anydeskandroid" to "AnyDesk"))), pad, {}, {})
+        Nav(0)
+    }
+
+    @Test fun guardSetup() = shot("06_guard_setup") {
+        GuardScreen(
+            GuardStatus(usageAccess = true, notifications = true, wallets = listOf("Phantom"), trustedName = "Ada", trustedPhone = "+234 803 000 0000"),
+            pad, {}, {}, { _, _ -> }, {}, {}, {},
+        )
+    }
+
+    @Test fun warning() = shot("07_warning", dark = true) {
+        WarningScreen(
+            "Phantom", listOf(Reason.Call, Reason.RemoteAccess("AnyDesk")), stake, "Ada", clock - 3_000,
+            {}, {}, {}, {}, clock = { clock },
+        )
+    }
+
+    @Test fun warningChat() = shot("08_warning_chat", dark = true) {
+        WarningScreen(
+            "Solflare", listOf(Reason.Chat("WhatsApp", "Pay the 0.5 SOL unlock fee within 30 minutes or your profits are frozen")), stake, "", clock - 12_000,
+            {}, {}, {}, {}, clock = { clock },
+        )
+    }
+
+    @Test fun warningCoolOff() = shot("09_warning_cool_off", dark = true) {
+        WarningScreen("Phantom", listOf(Reason.CoolingOff(clock + 7 * 60_000 + 12_000)), stake, "Ada", clock, {}, {}, {}, {}, clock = { clock })
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun warningSmallPhone() = shot("sizes/warning_360x640", dark = true) {
+        WarningScreen("Phantom", listOf(Reason.Call), stake, "Ada", clock - 3_000, {}, {}, {}, {}, clock = { clock })
     }
 
     @Test fun welcome() = shot("01_welcome") { WelcomeScreen(busy = false, message = null) {} }

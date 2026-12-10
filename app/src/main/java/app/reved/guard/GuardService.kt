@@ -1,0 +1,148 @@
+package app.reved.guard
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import app.reved.MainActivity
+import app.reved.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/**
+ * F1: watches for a wallet coming to the front while someone may be pushing you (a call, a
+ * remote-control app, a pushy chat), and puts the warning over it. Runs only while the screen is on.
+ */
+class GuardService : Service() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private lateinit var store: GuardStore
+    private lateinit var signals: GuardSignals
+    private var wallets: Map<String, String> = emptyMap()
+    private var walletsAt = 0L
+    private var lastShownAt = 0L
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        store = GuardStore(this)
+        signals = GuardSignals(this, store)
+        createChannels(this)
+        ServiceCompat.startForeground(
+            this, ONGOING_ID, ongoing(),
+            if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0,
+        )
+        val foreground = GuardSignals.Foreground(getSystemService(UsageStatsManager::class.java))
+        val power = getSystemService(PowerManager::class.java)
+        scope.launch {
+            while (isActive) {
+                if (power.isInteractive && GuardSignals.hasUsageAccess(this@GuardService)) {
+                    runCatching { tick(foreground.poll()) }
+                }
+                delay(700)
+            }
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!store.enabled) stopSelf()
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private fun tick(front: String?) {
+        val now = System.currentTimeMillis()
+        if (now - walletsAt > 60_000) {
+            wallets = Packages.wallets(packageManager, packageName)
+            walletsAt = now
+        }
+        val wallet = front?.let { wallets[it] } ?: return
+        if (now - lastShownAt < 4_000) return
+        val reasons = GuardRules.reasons(signals.current(now))
+        if (!GuardRules.shouldWarn(reasons, store.passUntil, now)) return
+        lastShownAt = now
+        showWarning(this, wallet)
+    }
+
+    private fun ongoing(): Notification {
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        return NotificationCompat.Builder(this, CHANNEL_GUARD)
+            .setSmallIcon(R.drawable.ic_guard)
+            .setContentTitle("Reved is watching your back")
+            .setContentText("It steps in if your wallet opens while someone may be pushing you.")
+            .setContentIntent(open)
+            .setOngoing(true)
+            .setSilent(true)
+            .build()
+    }
+
+    companion object {
+        private const val ONGOING_ID = 1
+        private const val WARNING_ID = 2
+        const val CHANNEL_GUARD = "guard"
+        const val CHANNEL_WARNING = "warnings"
+
+        fun start(context: Context) {
+            GuardStore(context).enabled = true
+            ContextCompat.startForegroundService(context, Intent(context, GuardService::class.java))
+        }
+
+        fun stop(context: Context) {
+            GuardStore(context).enabled = false
+            context.stopService(Intent(context, GuardService::class.java))
+        }
+
+        fun createChannels(context: Context) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_GUARD, "Guard running", NotificationManager.IMPORTANCE_MIN))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_WARNING, "Warnings", NotificationManager.IMPORTANCE_HIGH))
+        }
+
+        /**
+         * Puts the warning over the wallet. "Display over other apps" lets Reved open it from the
+         * background; without it, a heads-up notification opens it instead.
+         */
+        fun showWarning(context: Context, wallet: String, preview: Boolean = false) {
+            val intent = Intent(context, WarningActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(WarningActivity.EXTRA_WALLET, wallet)
+                .putExtra(WarningActivity.EXTRA_PREVIEW, preview)
+            if (GuardSignals.hasOverlay(context) || preview) {
+                context.startActivity(intent)
+                return
+            }
+            val pending = PendingIntent.getActivity(context, 1, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val n = NotificationCompat.Builder(context, CHANNEL_WARNING)
+                .setSmallIcon(R.drawable.ic_guard)
+                .setContentTitle("Pause before you send anything")
+                .setContentText("You opened $wallet while someone may be pushing you. Tap to see why.")
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setContentIntent(pending)
+                .setFullScreenIntent(pending, true)
+                .setAutoCancel(true)
+                .build()
+            runCatching { context.getSystemService(NotificationManager::class.java).notify(WARNING_ID, n) }
+        }
+    }
+}

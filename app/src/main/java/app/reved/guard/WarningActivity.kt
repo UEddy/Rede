@@ -1,0 +1,302 @@
+package app.reved.guard
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Chat
+import androidx.compose.material.icons.rounded.ScreenShare
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import app.reved.BuildConfig
+import app.reved.Load
+import app.reved.MainActivity
+import app.reved.net.RevedApi
+import app.reved.net.WalletValue
+import app.reved.ui.components.Attribution
+import app.reved.ui.components.Eyebrow
+import app.reved.ui.components.PrimaryButton
+import app.reved.ui.components.RevedCard
+import app.reved.ui.components.WavyProgress
+import app.reved.ui.components.formatMoney
+import app.reved.ui.rememberHaptics
+import app.reved.ui.theme.Coral80
+import app.reved.ui.theme.LocalVerdicts
+import app.reved.ui.theme.RevedTheme
+import kotlinx.coroutines.delay
+
+/** F4: the pause screen that appears over a wallet. Always dark, so it reads as a different moment. */
+class WarningActivity : ComponentActivity() {
+    private val store by lazy { GuardStore(this) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val wallet = intent.getStringExtra(EXTRA_WALLET) ?: "your wallet"
+        val preview = intent.getBooleanExtra(EXTRA_PREVIEW, false)
+        val shownAt = System.currentTimeMillis()
+        val signals = GuardSignals(this, store).current(shownAt)
+        val reasons = GuardRules.reasons(signals).ifEmpty { if (preview) listOf(Reason.SimulatedCall) else emptyList() }
+        if (reasons.isEmpty()) {
+            finish()
+            return
+        }
+        val api = RevedApi { store.apiBase ?: BuildConfig.API_BASE }
+        setContent {
+            RevedTheme(darkTheme = true) {
+                var stake by remember { mutableStateOf<Load<WalletValue>>(Load.Idle) }
+                LaunchedEffect(Unit) {
+                    val address = store.address ?: return@LaunchedEffect
+                    stake = Load.Loading
+                    stake = runCatching { api.walletValue(address, store.currency) }
+                        .fold({ Load.Ready(it) }, { Load.Failed("Couldn't price this wallet just now.") })
+                }
+                BackHandler { goHome() }
+                WarningScreen(
+                    wallet = wallet,
+                    reasons = reasons,
+                    stake = stake,
+                    trustedName = store.trustedName,
+                    shownAt = shownAt,
+                    onCallTrusted = {
+                        startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${store.trustedPhone}")))
+                    },
+                    onCheck = {
+                        startActivity(
+                            Intent(this, MainActivity::class.java)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                                .putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_CHECK),
+                        )
+                        finish()
+                    },
+                    onCoolOff = {
+                        store.coolOffUntil = System.currentTimeMillis() + GuardRules.COOL_OFF_MS
+                        goHome()
+                    },
+                    onContinue = {
+                        store.passUntil = System.currentTimeMillis() + GuardRules.PASS_MS
+                        finish()
+                    },
+                )
+            }
+        }
+    }
+
+    /** Leaves to the home screen rather than back to the wallet. */
+    private fun goHome() {
+        startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        finish()
+    }
+
+    companion object {
+        const val EXTRA_WALLET = "wallet"
+        const val EXTRA_PREVIEW = "preview"
+    }
+}
+
+@Composable
+fun WarningScreen(
+    wallet: String,
+    reasons: List<Reason>,
+    stake: Load<WalletValue>,
+    trustedName: String,
+    shownAt: Long,
+    onCallTrusted: () -> Unit,
+    onCheck: () -> Unit,
+    onCoolOff: () -> Unit,
+    onContinue: () -> Unit,
+    clock: () -> Long = System::currentTimeMillis,
+) {
+    val danger = LocalVerdicts.current.danger
+    val haptics = rememberHaptics()
+    var now by remember { mutableLongStateOf(clock()) }
+    LaunchedEffect(Unit) {
+        haptics.alarm()
+        while (true) {
+            delay(500)
+            now = clock()
+        }
+    }
+    val continueAt = GuardRules.continueAllowedAt(reasons, shownAt)
+    val coolOff = reasons.filterIsInstance<Reason.CoolingOff>().firstOrNull()
+
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+    ) {
+        val short = maxHeight < 720.dp
+        // The choices stay pinned on screen; only the explanation above them scrolls on small phones.
+        Column(Modifier.fillMaxSize()) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Shield, null, tint = danger, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Eyebrow("Reved · Pause", color = danger)
+                }
+                Spacer(Modifier.height(if (short) 10.dp else 18.dp))
+                Text(
+                    buildAnnotatedString {
+                        append(if (coolOff != null) "You asked for\n" else "Wait.\nSomeone may be\n")
+                        withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = Coral80)) {
+                            append(if (coolOff != null) "a cool-off." else "rushing you.")
+                        }
+                    },
+                    style = if (short) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "You opened $wallet. Real banks, exchanges and support teams never need you to move crypto while they wait.",
+                    style = if (short) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(if (short) 12.dp else 18.dp))
+                RevedCard(color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Eyebrow("Why Reved stepped in")
+                    Spacer(Modifier.height(6.dp))
+                    reasons.forEach { r -> WhyRow(r, now, danger) }
+                }
+                Spacer(Modifier.height(12.dp))
+                RevedCard(color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Eyebrow("In this wallet right now")
+                    Spacer(Modifier.height(4.dp))
+                    when (stake) {
+                        is Load.Ready -> {
+                            Text(formatMoney(stake.value.total, stake.value.currency), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
+                            Text("That's what they're after. Once it's sent, nobody can reverse it.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.height(6.dp))
+                            Attribution(onchain = true)
+                        }
+                        Load.Loading -> WavyProgress(Modifier.padding(vertical = 14.dp))
+                        is Load.Failed -> Text(stake.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Load.Idle -> Text("Sign in to Reved to see your wallet's value here.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = 4.dp)) {
+                PrimaryButton(
+                    if (trustedName.isNotBlank()) "Call $trustedName" else "Call someone you trust",
+                    onClick = onCallTrusted,
+                    icon = Icons.Rounded.Call,
+                )
+                Spacer(Modifier.height(8.dp))
+                SecondaryButton("Check what they sent me", Icons.Rounded.TravelExplore, onCheck)
+                if (coolOff == null) {
+                    Spacer(Modifier.height(8.dp))
+                    SecondaryButton("Lock my wallets for 10 minutes", Icons.Rounded.Timer, onCoolOff)
+                }
+                when {
+                    continueAt == null -> Text(
+                        "Your wallets reopen when the cool-off ends.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 14.dp),
+                    )
+                    else -> {
+                        val wait = ((continueAt - now) / 1000).coerceAtLeast(0)
+                        TextButton(onClick = onContinue, enabled = wait == 0L, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (wait > 0) "Continue to $wallet in ${wait}s" else "I'm sure. Continue to $wallet")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WhyRow(r: Reason, now: Long, danger: Color) {
+    val (icon, text) = when (r) {
+        Reason.Call -> Icons.Rounded.Call to "You're on a call. Scammers keep you talking so you send before you think."
+        Reason.SimulatedCall -> Icons.Rounded.Science to "Demo: a simulated call is on. This is what a real call would show."
+        is Reason.RemoteAccess -> Icons.Rounded.ScreenShare to "${r.app} was open in the last 30 minutes. It lets someone see and control your phone."
+        is Reason.Chat -> Icons.Rounded.Chat to "A message in ${r.app} looked like pressure: “${r.quote}”"
+        is Reason.CoolingOff -> {
+            val left = ((r.untilMs - now) / 1000).coerceAtLeast(0)
+            Icons.Rounded.Timer to "Cool-off: %d:%02d left. You chose this so nobody could rush you.".format(left / 60, left % 60)
+        }
+    }
+    Row(Modifier.padding(vertical = 7.dp), verticalAlignment = Alignment.Top) {
+        Box(
+            Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(danger.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, tint = danger, modifier = Modifier.size(16.dp)) }
+        Spacer(Modifier.width(12.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 5.dp))
+    }
+}
+
+@Composable
+private fun SecondaryButton(text: String, icon: ImageVector, onClick: () -> Unit) {
+    val haptics = rememberHaptics()
+    OutlinedButton(
+        onClick = { haptics.tick(); onClick() },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp),
+        shape = CircleShape,
+    ) {
+        Icon(icon, null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge)
+    }
+}

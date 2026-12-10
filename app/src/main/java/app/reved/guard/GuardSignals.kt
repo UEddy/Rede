@@ -1,0 +1,90 @@
+package app.reved.guard
+
+import android.Manifest
+import android.app.AppOpsManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.os.Build
+import android.os.Process
+import android.provider.Settings
+import android.telecom.TelecomManager
+import androidx.core.content.ContextCompat
+
+/** Reads the phone's state for [GuardRules]. Nothing it reads leaves the phone. */
+class GuardSignals(private val context: Context, private val store: GuardStore = GuardStore(context)) {
+    private val usage = context.getSystemService(UsageStatsManager::class.java)
+    private val audio = context.getSystemService(AudioManager::class.java)
+
+    /** A phone call, or a voice call in WhatsApp, Telegram and the like (they switch audio to communication mode). */
+    fun inCall(): Boolean {
+        val mode = audio.mode
+        if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_RINGTONE) return true
+        if (Build.VERSION.SDK_INT >= 30 && mode == AudioManager.MODE_CALL_SCREENING) return true
+        if (Build.VERSION.SDK_INT >= 33 && (mode == AudioManager.MODE_CALL_REDIRECT || mode == AudioManager.MODE_COMMUNICATION_REDIRECT)) return true
+        if (hasPhonePermission(context)) {
+            return runCatching { context.getSystemService(TelecomManager::class.java).isInCall }.getOrDefault(false)
+        }
+        return false
+    }
+
+    /** When each installed remote-control app was last in front, within the warning window. */
+    fun remoteAccessLastUsed(now: Long): Map<String, Long> {
+        if (!hasUsageAccess(context)) return emptyMap()
+        val stats = usage.queryAndAggregateUsageStats(now - GuardRules.REMOTE_WINDOW_MS, now)
+        return Packages.REMOTE_ACCESS.mapNotNull { (pkg, name) ->
+            stats[pkg]?.lastTimeUsed?.takeIf { it > 0 }?.let { name to it }
+        }.toMap()
+    }
+
+    fun current(now: Long = System.currentTimeMillis()) = Signals(
+        now = now,
+        inCall = inCall(),
+        simulatedCallUntil = store.simulatedCallUntil,
+        remoteAccessLastUsed = remoteAccessLastUsed(now),
+        chat = store.chatReason(),
+        chatAt = store.chatAt,
+        coolOffUntil = store.coolOffUntil,
+    )
+
+    /** Follows which app is in front, from usage events since the last call. */
+    class Foreground(private val usage: UsageStatsManager) {
+        private var since = System.currentTimeMillis() - 60_000
+        var current: String? = null
+            private set
+
+        fun poll(now: Long = System.currentTimeMillis()): String? {
+            val events = usage.queryEvents(since, now)
+            val e = UsageEvents.Event()
+            while (events.hasNextEvent()) {
+                events.getNextEvent(e)
+                if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED) current = e.packageName
+                since = maxOf(since, e.timeStamp + 1)
+            }
+            return current
+        }
+    }
+
+    companion object {
+        fun hasUsageAccess(context: Context): Boolean {
+            val ops = context.getSystemService(AppOpsManager::class.java)
+            val mode = if (Build.VERSION.SDK_INT >= 29) {
+                ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
+            } else {
+                @Suppress("DEPRECATION")
+                ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
+            }
+            return mode == AppOpsManager.MODE_ALLOWED
+        }
+
+        fun hasOverlay(context: Context) = Settings.canDrawOverlays(context)
+
+        fun hasPhonePermission(context: Context) =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+
+        fun hasNotifications(context: Context) = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    }
+}

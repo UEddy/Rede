@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import app.reved.AppState
+import app.reved.GuardStatus
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import app.reved.Load
 import app.reved.ui.components.Attribution
 import app.reved.ui.components.Eyebrow
@@ -55,6 +57,7 @@ fun HomeScreen(
     onRefresh: () -> Unit,
     onCheck: (CheckMode) -> Unit,
     onSignIn: () -> Unit = {},
+    onGuard: () -> Unit = {},
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -90,7 +93,10 @@ fun HomeScreen(
                 }
             }
         }
-        item { GuardCard(Modifier.padding(horizontal = 16.dp)) }
+        item { GuardCard(state.guard, onGuard, Modifier.padding(horizontal = 16.dp)) }
+        if (state.guard.remoteAccess.isNotEmpty()) {
+            item { RemoteAccessCard(state.guard.remoteAccess, Modifier.padding(horizontal = 16.dp)) }
+        }
         item {
             if (state.signedIn) {
                 WalletCard(state, onRefresh, Modifier.padding(horizontal = 16.dp))
@@ -122,9 +128,22 @@ fun HomeScreen(
 }
 
 @Composable
-private fun GuardCard(modifier: Modifier = Modifier) {
+private fun GuardCard(guard: GuardStatus, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val forest = LocalForest.current
-    RevedCard(modifier, color = forest.bg) {
+    val now = System.currentTimeMillis()
+    val (title, detail) = when {
+        guard.coolOffUntil > now -> {
+            val left = (guard.coolOffUntil - now) / 60_000 + 1
+            "Cool-off on" to "Your wallets show a pause for about $left more minute${if (left == 1L) "" else "s"}. You chose this so nobody could rush you."
+        }
+        guard.on && !guard.ready -> "Needs attention" to "A permission was turned off, so the guard can't see your wallet open. Tap to fix it."
+        guard.on -> "On" to when (guard.wallets.size) {
+            0 -> "No wallet app found yet. Reved will watch any wallet you install."
+            else -> "Watching ${guard.wallets.joinToString()}. Reved steps in if one opens during a call or after a pushy message."
+        }
+        else -> "Not switched on yet" to "Reved can step in when your wallet opens during a call, after a remote-control app or after a pushy message. Setup takes a minute."
+    }
+    RevedCard(modifier, color = forest.bg, onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
@@ -134,17 +153,14 @@ private fun GuardCard(modifier: Modifier = Modifier) {
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.Shield, null, tint = forest.accent) }
             Spacer(Modifier.width(14.dp))
-            Column {
+            Column(Modifier.weight(1f)) {
                 Eyebrow("Pressure guard", color = forest.accent)
-                Text("Not switched on yet", style = MaterialTheme.typography.titleLarge, color = forest.fg)
+                Text(title, style = MaterialTheme.typography.titleLarge, color = forest.fg)
             }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = forest.fg.copy(alpha = 0.7f))
         }
         Spacer(Modifier.height(12.dp))
-        Text(
-            "Reved will step in when your wallet opens during a call or after a pushy message. Setup arrives in the next build.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = forest.fg.copy(alpha = 0.8f),
-        )
+        Text(detail, style = MaterialTheme.typography.bodyMedium, color = forest.fg.copy(alpha = 0.8f))
     }
 }
 

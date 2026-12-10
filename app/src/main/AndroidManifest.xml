@@ -5,9 +5,36 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
-    <!-- To offer Phantom's own connect link when Mobile Wallet Adapter can't reach it. -->
+    <!-- Pressure guard (F1, F3, F4). Each one is explained and asked for in the guard setup. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- Wallets the guard watches and remote-control apps it warns about (guard/Packages.kt),
+         plus Phantom for its own connect link. -->
     <queries>
         <package android:name="app.phantom" />
+        <package android:name="com.solflare.mobile" />
+        <package android:name="app.backpack.mobile" />
+        <package android:name="com.wallet.crypto.trustapp" />
+        <package android:name="io.metamask" />
+        <package android:name="org.toshi" />
+        <package android:name="com.coinbase.android" />
+        <package android:name="exodusmovement.exodus" />
+        <package android:name="com.binance.dev" />
+        <package android:name="com.okinc.okex.gp" />
+        <package android:name="com.bybit.app" />
+        <package android:name="com.anydesk.anydeskandroid" />
+        <package android:name="com.teamviewer.quicksupport.market" />
+        <package android:name="com.teamviewer.host.market" />
+        <package android:name="com.carriez.flutter_hbb" />
+        <package android:name="com.sand.airdroid" />
     </queries>
 
     <application
@@ -41,6 +68,31 @@
                 <data android:scheme="reved" android:host="phantom" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".guard.WarningActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="app.reved.warning"
+            android:theme="@style/Theme.Reved" />
+
+        <service
+            android:name=".guard.GuardService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Watches for a crypto wallet opening during a call or after a scam message, to show a safety warning over it." />
+        </service>
+
+        <receiver
+            android:name=".guard.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

@@ -1,0 +1,250 @@
+package app.reved.ui.screens
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.ScreenShare
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import app.reved.GuardStatus
+import app.reved.ui.components.Eyebrow
+import app.reved.ui.components.PrimaryButton
+import app.reved.ui.components.RevedCard
+import app.reved.ui.theme.LocalVerdicts
+
+/** Guard setup: each permission with why it's needed, the trusted person, and the Try-it panel. */
+@Composable
+fun GuardScreen(
+    guard: GuardStatus,
+    contentPadding: PaddingValues,
+    onBack: () -> Unit,
+    onSwitch: (Boolean) -> Unit,
+    onTrusted: (String, String) -> Unit,
+    onSimulateCall: () -> Unit,
+    onPreview: () -> Unit,
+    onPermissionResult: () -> Unit,
+) {
+    val context = LocalContext.current
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onPermissionResult() }
+    fun open(action: String) = runCatching {
+        context.startActivity(Intent(action, Uri.parse("package:${context.packageName}")))
+    }.recoverCatching { context.startActivity(Intent(action)) }
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                Eyebrow("Pressure guard")
+            }
+            Text(
+                "Set up your guard",
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.padding(horizontal = 24.dp),
+            )
+            Text(
+                "Reved steps in when a wallet opens during a call, after a remote-control app, or after a pushy message. Everything it notices stays on this phone.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+            )
+        }
+        item {
+            RevedCard(Modifier.padding(horizontal = 16.dp)) {
+                Step(1, "See when a wallet opens", "Usage access. Reved only checks which app is in front, never what's on screen.", guard.usageAccess) {
+                    open(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+                }
+                Step(2, "Put the warning over your wallet", "Display over other apps, so the pause appears on top of the wallet.", guard.overlay) {
+                    open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+                }
+                Step(3, "Keep the guard running", "A quiet notification shows while it's on.", guard.notifications) {
+                    if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                Step(4, "Spot every phone call (optional)", "Reved already notices calls from the phone's sound mode. This also catches held calls.", guard.phone) {
+                    ask.launch(Manifest.permission.READ_PHONE_STATE)
+                }
+            }
+        }
+        item { TrustedCard(guard, onTrusted, Modifier.padding(horizontal = 16.dp)) }
+        if (guard.remoteAccess.isNotEmpty()) item { RemoteAccessCard(guard.remoteAccess, Modifier.padding(horizontal = 16.dp)) }
+        item {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                PrimaryButton(
+                    if (guard.on) "Switch the guard off" else "Switch the guard on",
+                    onClick = { onSwitch(!guard.on) },
+                    enabled = guard.on || guard.ready,
+                    icon = Icons.Rounded.Shield,
+                )
+                if (!guard.ready) {
+                    Text(
+                        "Allow steps 1 and 2 first.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp, start = 8.dp),
+                    )
+                }
+            }
+        }
+        item { TryIt(guard, onSimulateCall, onPreview, Modifier.padding(horizontal = 16.dp)) }
+    }
+}
+
+@Composable
+private fun Step(n: Int, title: String, why: String, done: Boolean, onAllow: () -> Unit) {
+    Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (done) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+            else Text("$n", style = MaterialTheme.typography.labelLarge)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(why, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(8.dp))
+        if (done) {
+            Text("Allowed", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        } else {
+            FilledTonalButton(onClick = onAllow) { Text("Allow") }
+        }
+    }
+}
+
+@Composable
+private fun TrustedCard(guard: GuardStatus, onSave: (String, String) -> Unit, modifier: Modifier) {
+    var name by remember(guard.trustedName) { mutableStateOf(guard.trustedName) }
+    var phone by remember(guard.trustedPhone) { mutableStateOf(guard.trustedPhone) }
+    RevedCard(modifier) {
+        Eyebrow("Your trusted person")
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "The warning offers to call them first. Pick someone calm who knows a little about crypto.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            phone, { phone = it }, label = { Text("Phone number") }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (name != guard.trustedName || phone != guard.trustedPhone) {
+            TextButton(onClick = { onSave(name, phone) }, modifier = Modifier.align(Alignment.End)) { Text("Save") }
+        }
+    }
+}
+
+/** F3: remote-control apps that are installed right now. */
+@Composable
+fun RemoteAccessCard(apps: Map<String, String>, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val v = LocalVerdicts.current
+    RevedCard(modifier, color = v.dangerContainer) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.ScreenShare, null, tint = v.danger, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Eyebrow("Remote control installed", color = v.danger)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "${apps.values.joinToString(" and ")} can let someone else see and control this phone. Scammers ask people to install it. If a stranger asked you to, remove it.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(8.dp))
+        apps.forEach { (pkg, appName) ->
+            OutlinedButton(
+                onClick = {
+                    runCatching {
+                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                },
+                shape = CircleShape,
+            ) { Text("Review $appName") }
+        }
+    }
+}
+
+@Composable
+private fun TryIt(guard: GuardStatus, onSimulateCall: () -> Unit, onPreview: () -> Unit, modifier: Modifier) {
+    val simulating = guard.simulatedCallUntil > System.currentTimeMillis()
+    RevedCard(modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Science, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Eyebrow("Try it · demo")
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "No second phone needed. A simulated call runs the same checks as a real one and is labelled as a demo on the warning.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(10.dp))
+        FilledTonalButton(onClick = onSimulateCall, enabled = !simulating, modifier = Modifier.fillMaxWidth()) {
+            Text(if (simulating) "Simulated call on. Now open a wallet." else "Simulate a call for 2 minutes")
+        }
+        if (guard.wallets.isNotEmpty()) {
+            Text(
+                "Watching: ${guard.wallets.joinToString()}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+        TextButton(onClick = onPreview, modifier = Modifier.fillMaxWidth()) { Text("Preview the warning") }
+    }
+}

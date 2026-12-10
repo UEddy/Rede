@@ -14,6 +14,11 @@ import app.reved.net.PlatformResult
 import app.reved.net.RevedApi
 import app.reved.net.TokenResult
 import app.reved.net.WalletValue
+import app.reved.guard.GuardRules
+import app.reved.guard.GuardService
+import app.reved.guard.GuardSignals
+import app.reved.guard.GuardStore
+import app.reved.guard.Packages
 import app.reved.wallet.PhantomLink
 import com.solanamobile.seekerconnect.DappIdentity
 import com.solanamobile.seekerconnect.SeekerConnect
@@ -29,7 +34,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -59,7 +66,26 @@ data class AppState(
     val platform: Load<PlatformResult> = Load.Idle,
     val token: Load<TokenResult> = Load.Idle,
     val apiBase: String = BuildConfig.API_BASE,
+    val guard: GuardStatus = GuardStatus(),
 )
+
+/** What the guard setup and the Home card show. */
+data class GuardStatus(
+    val on: Boolean = false,
+    val usageAccess: Boolean = false,
+    val overlay: Boolean = false,
+    val notifications: Boolean = false,
+    val phone: Boolean = false,
+    val wallets: List<String> = emptyList(),
+    /** Package → name of installed remote-control apps (F3). */
+    val remoteAccess: Map<String, String> = emptyMap(),
+    val trustedName: String = "",
+    val trustedPhone: String = "",
+    val simulatedCallUntil: Long = 0,
+    val coolOffUntil: Long = 0,
+) {
+    val ready get() = usageAccess && overlay
+}
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -84,6 +110,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         },
     )
     private val phantom = PhantomLink(prefs)
+    private val guardStore = GuardStore(application)
 
     private val _state = MutableStateFlow(
         AppState(
@@ -108,7 +135,58 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             .launchIn(viewModelScope)
         viewModelScope.launch { runCatching { seekerConnect.restore() } }
+        // The guard and its warning screen run outside this screen, so they read these from GuardStore.
+        state.map { Triple(if (it.signedIn) it.address else null, it.currency, it.apiBase) }
+            .distinctUntilChanged()
+            .onEach { (address, currency, base) ->
+                guardStore.address = address
+                guardStore.currency = currency
+                guardStore.apiBase = base
+            }
+            .launchIn(viewModelScope)
+        refreshGuard()
     }
+
+    /** Re-reads permissions and settings; called whenever Reved comes back to the front. */
+    fun refreshGuard() {
+        val app = getApplication<Application>()
+        val status = GuardStatus(
+            on = guardStore.enabled,
+            usageAccess = GuardSignals.hasUsageAccess(app),
+            overlay = GuardSignals.hasOverlay(app),
+            notifications = GuardSignals.hasNotifications(app),
+            phone = GuardSignals.hasPhonePermission(app),
+            wallets = Packages.wallets(app.packageManager, app.packageName).values.sorted(),
+            remoteAccess = Packages.remoteAccess(app.packageManager),
+            trustedName = guardStore.trustedName,
+            trustedPhone = guardStore.trustedPhone,
+            simulatedCallUntil = guardStore.simulatedCallUntil,
+            coolOffUntil = guardStore.coolOffUntil,
+        )
+        _state.update { it.copy(guard = status) }
+        // Keep the service in step with the switch (it may have been stopped by the system).
+        if (status.on && status.ready) GuardService.start(app)
+    }
+
+    fun setGuard(on: Boolean) {
+        val app = getApplication<Application>()
+        if (on) GuardService.start(app) else GuardService.stop(app)
+        refreshGuard()
+    }
+
+    fun setTrusted(name: String, phone: String) {
+        guardStore.trustedName = name
+        guardStore.trustedPhone = phone
+        refreshGuard()
+    }
+
+    /** Try-it panel: acts as if a call is on for two minutes. Labelled as a demo on the warning. */
+    fun simulateCall() {
+        guardStore.simulatedCallUntil = System.currentTimeMillis() + GuardRules.SIMULATED_CALL_MS
+        refreshGuard()
+    }
+
+    fun previewWarning(context: Context) = GuardService.showWarning(context, "your wallet", preview = true)
 
     /**
      * Connect and Sign-In With Solana in one wallet prompt. The signed message proves to the
