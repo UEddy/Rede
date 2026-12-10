@@ -16,6 +16,11 @@ import app.reved.check.ProfitClaims
 import app.reved.check.ScreenshotReader
 import app.reved.net.ApiException
 import app.reved.net.ClaimsResult
+import app.reved.net.Prepared
+import app.reved.net.VaultState
+import app.reved.vault.DeviceKey
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import app.reved.ui.screens.CheckMode
 import app.reved.net.PlatformResult
 import app.reved.net.RevedApi
@@ -74,10 +79,28 @@ data class AppState(
     val wallet: Load<WalletValue> = Load.Idle,
     val platform: Load<PlatformResult> = Load.Idle,
     val screenshot: Load<ScreenshotCheck> = Load.Idle,
+    val vault: VaultUi = VaultUi(),
     val apiBase: String = BuildConfig.API_BASE,
     val guard: GuardStatus = GuardStatus(),
     /** Something to check, handed over from the warning ("Check what they sent me"). */
     val checkPrefill: CheckPrefill? = null,
+)
+
+/** F8: the Cool-off Vault as the Vault tab shows it. */
+data class VaultUi(
+    /** Your vault, once made. */
+    val multisig: String? = null,
+    val state: Load<VaultState> = Load.Idle,
+    /** Someone else's vault, opened from their "please cancel" link: you're their trusted person. */
+    val guarded: Load<VaultState> = Load.Idle,
+    val busy: Boolean = false,
+    val message: String? = null,
+    /** This phone's vault key, which a friend adds to make you their trusted person. */
+    val myKey: String? = null,
+    /** The trusted person is the stand-in key on this phone, so the cancel can be tried alone. */
+    val demoTrusted: Boolean = false,
+    /** API clock minus phone clock, in seconds, so the countdown matches the chain. */
+    val clockOffset: Long = 0,
 )
 
 data class CheckPrefill(val text: String, val mode: CheckMode = CheckMode.Site)
@@ -111,6 +134,8 @@ data class GuardStatus(
 }
 
 const val SAMPLE_SCREENSHOT = "sample_profits.png"
+private const val K_VAULT = "vault.multisig"
+private const val K_VAULT_DEMO = "vault.demoTrusted"
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -161,6 +186,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             .launchIn(viewModelScope)
         viewModelScope.launch { runCatching { seekerConnect.restore() } }
+        loadVault()
         // The guard and its warning screen run outside this screen, so they read these from GuardStore.
         state.map { Triple(if (it.signedIn) it.address else null, it.currency, it.apiBase) }
             .distinctUntilChanged()
@@ -494,6 +520,89 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         prefs.edit().putString("currency", code.lowercase(Locale.ROOT)).apply()
         _state.update { it.copy(currency = code.lowercase(Locale.ROOT)) }
         refreshWallet()
+        refreshVault()
+    }
+
+    // F8: the Cool-off Vault.
+
+    private val myKey by lazy { DeviceKey.mine(getApplication()) }
+    private val standIn by lazy { DeviceKey.demoTrusted(getApplication()) }
+
+    private fun updateVault(f: (VaultUi) -> VaultUi) = _state.update { it.copy(vault = f(it.vault)) }
+
+    fun loadVault() = viewModelScope.launch {
+        val key = runCatching { withContext(Dispatchers.Default) { myKey.address } }.getOrNull()
+        updateVault { it.copy(myKey = key, multisig = prefs.getString(K_VAULT, null), demoTrusted = prefs.getBoolean(K_VAULT_DEMO, false)) }
+        refreshVault()
+    }
+
+    fun refreshVault() = viewModelScope.launch {
+        val multisig = _state.value.vault.multisig ?: return@launch
+        val r = runCatching { api.vault(multisig, _state.value.currency) }
+        updateVault { v ->
+            r.fold(
+                { v.copy(state = Load.Ready(it), clockOffset = it.serverNow - System.currentTimeMillis() / 1000) },
+                { if (v.state is Load.Ready) v.copy(message = it.message) else v.copy(state = Load.Failed(it.message ?: "Couldn't reach the vault.")) },
+            )
+        }
+    }
+
+    /** Makes the vault on devnet. Without a friend's key, a stand-in on this phone plays your trusted person. */
+    fun createVault(trustedKey: String) = vaultAction {
+        val trusted = trustedKey.trim().ifEmpty { standIn.address }
+        val multisig = api.createVault(myKey.address, trusted, prefs.getString("session", null))
+        prefs.edit().putString(K_VAULT, multisig).putBoolean(K_VAULT_DEMO, trustedKey.isBlank()).apply()
+        updateVault { it.copy(multisig = multisig, demoTrusted = trustedKey.isBlank()) }
+        "Your vault is ready, with 0.05 test SOL in it."
+    }
+
+    fun startWithdrawal(amountSol: String, to: String) = vaultAction {
+        val multisig = _state.value.vault.multisig ?: return@vaultAction null
+        val sol = amountSol.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 } ?: throw IllegalArgumentException("Enter an amount of SOL.")
+        val dest = to.trim().ifEmpty { _state.value.address ?: throw IllegalArgumentException("Enter where to send it.") }
+        signAndSend(api.prepareWithdrawal(multisig, myKey.address, dest, Math.round(sol * 1e9)), myKey)
+        "Withdrawal started. It waits before it can be sent."
+    }
+
+    fun sendWithdrawal(index: Int) = vaultAction {
+        val multisig = _state.value.vault.multisig ?: return@vaultAction null
+        signAndSend(api.prepareExecute(multisig, myKey.address, index), myKey)
+        "Sent."
+    }
+
+    /** Cancel on your own vault: as yourself, or as the stand-in trusted person on this phone. */
+    fun cancelWithdrawal(index: Int, asTrusted: Boolean) = vaultAction {
+        val multisig = _state.value.vault.multisig ?: return@vaultAction null
+        val key = if (asTrusted) standIn else myKey
+        signAndSend(api.prepareCancel(multisig, key.address, index), key)
+        "Cancelled. The SOL stays in the vault."
+    }
+
+    /** A friend's "please check this withdrawal" link: you're their trusted person. */
+    fun openGuarded(multisig: String) = viewModelScope.launch {
+        updateVault { it.copy(guarded = Load.Loading) }
+        val r = runCatching { api.vault(multisig, _state.value.currency) }
+        updateVault { v -> v.copy(guarded = r.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "Couldn't open that vault.") })) }
+    }
+
+    fun cancelGuarded(index: Int) = viewModelScope.launch {
+        val g = (_state.value.vault.guarded as? Load.Ready)?.value ?: return@launch
+        updateVault { it.copy(busy = true, message = null) }
+        val r = runCatching { signAndSend(api.prepareCancel(g.multisig, myKey.address, index), myKey) }
+        updateVault { it.copy(busy = false, message = r.fold({ "You cancelled it. Their SOL stays in their vault." }, { it.message })) }
+        openGuarded(g.multisig)
+    }
+
+    private suspend fun signAndSend(p: Prepared, key: DeviceKey): String {
+        val signature = withContext(Dispatchers.Default) { key.sign(p.message) }
+        return api.submit(p, signature)
+    }
+
+    private fun vaultAction(action: suspend () -> String?) = viewModelScope.launch {
+        updateVault { it.copy(busy = true, message = null) }
+        val r = runCatching { action() }
+        updateVault { it.copy(busy = false, message = r.fold({ it }, { e -> e.message ?: "That didn't work." })) }
+        refreshVault()
     }
 
     fun dismissMessage() = _state.update { it.copy(message = null) }

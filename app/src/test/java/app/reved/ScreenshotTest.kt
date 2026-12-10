@@ -22,6 +22,9 @@ import app.reved.check.ProfitClaim
 import app.reved.net.ClaimCheck
 import app.reved.net.ClaimsResult
 import app.reved.net.PlatformResult
+import app.reved.net.VaultState
+import app.reved.net.Withdrawal
+import app.reved.ui.screens.VaultScreen
 import java.time.LocalDate
 import app.reved.net.WalletValue
 import app.reved.ui.components.NavItem
@@ -83,6 +86,19 @@ class ScreenshotTest {
             ),
         ),
         "the sample screenshot",
+    )
+    private val vaultNow = 1_800_000_000L
+    private val vault = VaultState(
+        multisig = "4fYNw3dojWmQ4dXtSGE9epjRGy9pFSx62YypT7avPYvA",
+        vault = "Gu8HPcqY4c7hCN8T9N2aa1nEC6hvGWHd2cE2tqmb8Ued",
+        lamports = 50_000_000,
+        timeLock = 120,
+        owner = "FYJAsn9TGJmA3WDBYfchsV6pj39rJSsB4JCm95NcVhy3",
+        trusted = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+        withdrawals = listOf(Withdrawal(1, "waiting", 30_000_000, "3Xz9kQf1vJcY9wN2T8Gm6bVq7HcRk5PdLs4eMaU1nZwy", vaultNow + 83)),
+        value = 3_105.0,
+        currency = "ngn",
+        serverNow = vaultNow,
     )
     private val pad = PaddingValues(top = 40.dp, bottom = 120.dp)
 
@@ -206,5 +222,22 @@ class ScreenshotTest {
     fun checkScreenshotSmallPhone() = shot("sizes/check_screenshot_360x640") {
         CheckScreen(signedIn.copy(screenshot = Load.Ready(sampleCheck)), CheckMode.Screenshot, pad, {}, {})
         Nav(1)
+    }
+
+    @Test fun vaultEmpty() = shot("10_vault_start") {
+        VaultScreen(signedIn.copy(guard = signedIn.guard.copy(trustedName = "Ada")), pad, clock = { vaultNow })
+        Nav(2)
+    }
+
+    @Test fun vaultWaiting() = shot("11_vault_waiting") {
+        val v = VaultUi(multisig = vault.multisig, state = Load.Ready(vault), demoTrusted = true, myKey = vault.owner)
+        VaultScreen(signedIn.copy(vault = v, guard = signedIn.guard.copy(trustedName = "Ada")), pad, clock = { vaultNow })
+        Nav(2)
+    }
+
+    @Test fun vaultGuarded() = shot("12_vault_trusted_person") {
+        val v = VaultUi(guarded = Load.Ready(vault), myKey = vault.trusted)
+        VaultScreen(signedIn.copy(vault = v), pad, clock = { vaultNow })
+        Nav(2)
     }
 }

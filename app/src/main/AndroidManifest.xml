@@ -66,6 +66,8 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:scheme="reved" android:host="phantom" />
+                <!-- A friend's vault, opened from their "please cancel" link. -->
+                <data android:scheme="reved" android:host="vault" />
             </intent-filter>
             <!-- Share a "profits" screenshot, a link or a message to Reved to check it. -->
             <intent-filter>

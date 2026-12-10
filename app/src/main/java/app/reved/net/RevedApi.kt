@@ -42,6 +42,27 @@ class RevedApi(private val baseUrl: () -> String) {
     }
 
 
+    // F8: the Cool-off Vault (Squads v4, devnet). The API builds and pays for each transaction;
+    // this phone signs it as a vault member.
+
+    suspend fun createVault(owner: String, trusted: String, session: String?): String =
+        request("POST", "/v1/vault", JSONObject().put("owner", owner).put("trusted", trusted), session).getString("multisig")
+
+    suspend fun vault(multisig: String, currency: String): VaultState = VaultState.from(get("/v1/vault/${enc(multisig)}?currency=${enc(currency)}"))
+
+    suspend fun prepareWithdrawal(multisig: String, member: String, to: String, lamports: Long): Prepared =
+        Prepared.from(post("/v1/vault/${enc(multisig)}/withdraw", JSONObject().put("member", member).put("to", to).put("lamports", lamports)))
+
+    suspend fun prepareCancel(multisig: String, member: String, index: Int): Prepared =
+        Prepared.from(post("/v1/vault/${enc(multisig)}/cancel", JSONObject().put("member", member).put("index", index)))
+
+    suspend fun prepareExecute(multisig: String, member: String, index: Int): Prepared =
+        Prepared.from(post("/v1/vault/${enc(multisig)}/execute", JSONObject().put("member", member).put("index", index)))
+
+    suspend fun submit(p: Prepared, signature: ByteArray): String =
+        post("/v1/vault/submit", JSONObject().put("tx", p.tx).put("signer", p.signer).put("signature", android.util.Base64.encodeToString(signature, android.util.Base64.NO_WRAP)))
+            .getString("signature")
+
     suspend fun nonce(): String = get("/v1/auth/nonce").getString("nonce")
 
     suspend fun signIn(address: String, signedMessage: String, signature: String): Session {
@@ -204,4 +225,68 @@ private fun verdictTone(v: String) = when (v) {
     "unknown_asset" -> Tone.Caution
     "consistent" -> Tone.Safe
     else -> Tone.Neutral
+}
+
+/** A transaction the API built: sign [message] with [signer]'s key and hand [tx] back. */
+data class Prepared(val index: Int, val tx: String, val message: ByteArray, val signer: String) {
+    companion object {
+        fun from(j: JSONObject) = Prepared(
+            j.getInt("index"), j.getString("tx"), android.util.Base64.decode(j.getString("message"), android.util.Base64.DEFAULT), j.getString("signer"),
+        )
+    }
+}
+
+data class Withdrawal(
+    val index: Int,
+    /** pending, waiting, ready, sent, cancelled or rejected. */
+    val status: String,
+    val lamports: Long?,
+    val to: String?,
+    val readyAt: Long?,
+)
+
+data class VaultState(
+    val multisig: String,
+    val vault: String,
+    val lamports: Long,
+    val timeLock: Int,
+    val owner: String?,
+    val trusted: String?,
+    val withdrawals: List<Withdrawal>,
+    /** What the savings are worth in your currency, from CoinGecko. */
+    val value: Double?,
+    val currency: String?,
+    /** The API's clock when it answered, to count down without trusting the phone's clock. */
+    val serverNow: Long,
+) {
+    val sol: Double get() = lamports / 1e9
+
+    companion object {
+        fun from(j: JSONObject): VaultState {
+            val members = j.optJSONArray("members") ?: JSONArray()
+            fun member(role: String) = (0 until members.length()).map { members.getJSONObject(it) }.firstOrNull { it.optString("role") == role }?.optString("key")
+            val ws = j.optJSONArray("withdrawals") ?: JSONArray()
+            val value = j.optJSONObject("value")
+            return VaultState(
+                multisig = j.getString("multisig"),
+                vault = j.getString("vault"),
+                lamports = j.getLong("lamports"),
+                timeLock = j.getInt("timeLock"),
+                owner = member("owner"),
+                trusted = member("trusted"),
+                withdrawals = List(ws.length()) { i ->
+                    val w = ws.getJSONObject(i)
+                    Withdrawal(
+                        w.getInt("index"), w.getString("status"),
+                        if (w.isNull("lamports")) null else w.getLong("lamports"),
+                        w.str("to"),
+                        if (w.isNull("readyAt")) null else w.getLong("readyAt"),
+                    )
+                },
+                value = value?.dbl("amount"),
+                currency = value?.str("currency"),
+                serverNow = j.optLong("now"),
+            )
+        }
+    }
 }

@@ -28,37 +28,6 @@ import app.reved.ui.components.Eyebrow
 import app.reved.ui.components.RevedCard
 
 @Composable
-fun VaultScreen(contentPadding: PaddingValues) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(contentPadding)
-            .padding(horizontal = 20.dp),
-    ) {
-        Text("Cool-off vault", style = MaterialTheme.typography.displaySmall)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Savings that take 24 hours to leave. Long enough for the pressure to pass, and for someone you trust to cancel.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(20.dp))
-        RevedCard(color = MaterialTheme.colorScheme.secondaryContainer) {
-            androidx.compose.material3.Icon(Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-            Spacer(Modifier.height(10.dp))
-            Eyebrow("Coming in a later build")
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Built on a Squads multisig with a time lock, on Solana devnet for the demo.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-        }
-    }
-}
-
-@Composable
 fun YouScreen(
     state: AppState,
     contentPadding: PaddingValues,

@@ -71,7 +71,15 @@ class MainActivity : ComponentActivity() {
             shared(intent)
             return
         }
-        intent?.data?.let { vm.onWalletLink(this, it) }
+        val data = intent?.data
+        // A friend's "please cancel" link: open their vault as their trusted person.
+        if (data?.scheme == "reved" && data.host == "vault") {
+            data.getQueryParameter("m")?.let { vm.openGuarded(it) }
+            if (!vm.state.value.signedIn) vm.browseAsGuest()
+            tabRequest.value = TAB_VAULT
+            return
+        }
+        data?.let { vm.onWalletLink(this, it) }
         if (intent?.getIntExtra(EXTRA_TAB, -1) == TAB_CHECK) {
             if (!vm.state.value.signedIn) vm.browseAsGuest()
             tabRequest.value = TAB_CHECK
@@ -173,7 +181,15 @@ class MainActivity : ComponentActivity() {
                     }
                     1 -> CheckScreen(state, mode, padding, onMode = { mode = it }, onCheckSite = vm::checkPlatform,
                         onScreenshot = vm::checkScreenshot, onSampleScreenshot = vm::checkSampleScreenshot)
-                    2 -> VaultScreen(padding)
+                    2 -> VaultScreen(
+                        state, padding,
+                        onCreate = vm::createVault,
+                        onWithdraw = vm::startWithdrawal,
+                        onSend = vm::sendWithdrawal,
+                        onCancel = vm::cancelWithdrawal,
+                        onCancelGuarded = vm::cancelGuarded,
+                        onRefresh = vm::refreshVault,
+                    )
                     else -> YouScreen(state, padding, onCurrency = vm::setCurrency, onApiBase = vm::setApiBase, onSignOut = { vm.disconnect(); vm.leaveGuest() })
                 }
             }
@@ -203,6 +219,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_TAB = "tab"
         const val TAB_CHECK = 1
+        const val TAB_VAULT = 2
         const val EXTRA_CHECK = "check"
     }
 }

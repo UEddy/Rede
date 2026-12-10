@@ -127,6 +127,23 @@ export function createApp(deps: Deps) {
     ),
   );
 
+  // F8: the link a vault owner sends their trusted person. Chat apps don't open reved:// links,
+  // so this page hands over to the app with one tap.
+  app.get("/v/:multisig", (c) => {
+    const m = c.req.param("multisig");
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m)) return c.text("Not a vault link.", 404);
+    const open = `intent://vault?m=${m}#Intent;scheme=reved;package=app.reved;end`;
+    return c.html(
+      `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reved vault</title>` +
+        `<link rel="icon" href="/favicon.png"><body style="font-family:sans-serif;background:#F6F9F3;color:#13201A;padding:28px;max-width:520px;margin:auto">` +
+        `<h1 style="font-weight:600">Someone trusts you with their savings</h1>` +
+        `<p>They started a withdrawal from their Reved cool-off vault. It waits before it can leave, and you can cancel it.</p>` +
+        `<p><b>Call them first.</b> If someone is pushing them to send or buy crypto, cancel it.</p>` +
+        `<p><a href="${open}" style="display:inline-block;background:#1F6F4E;color:#fff;padding:16px 26px;border-radius:999px;text-decoration:none;font-weight:600">Open in Reved</a></p>` +
+        `<p style="color:#5B6B62;font-size:14px">Vault ${m} on Solana devnet · <a href="https://explorer.solana.com/address/${m}?cluster=devnet">Explorer</a></p>`,
+    );
+  });
+
   app.get("/health", (c) => c.json({ ok: true, coingecko: deps.cg.mode, ...(deps.version ? { version: deps.version } : {}) }));
 
   /** F9: Sign-In With Solana. The wallet proves who you are; you get a session token back. */

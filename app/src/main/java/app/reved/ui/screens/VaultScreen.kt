@@ -1,0 +1,369 @@
+package app.reved.ui.screens
+
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import app.reved.AppState
+import app.reved.Load
+import app.reved.VaultUi
+import app.reved.net.Tone
+import app.reved.net.VaultState
+import app.reved.net.Withdrawal
+import app.reved.ui.components.Attribution
+import app.reved.ui.components.Eyebrow
+import app.reved.ui.components.PrimaryButton
+import app.reved.ui.components.RevedCard
+import app.reved.ui.components.ToneChip
+import app.reved.ui.components.WavyProgress
+import app.reved.ui.components.formatMoney
+import app.reved.ui.components.shortAddress
+import app.reved.ui.components.toneColors
+import kotlinx.coroutines.delay
+import java.util.Locale
+
+/**
+ * F8: the same pause as the guard, for savings, enforced on-chain. Every withdrawal waits, and
+ * the trusted person can cancel it from their own phone.
+ */
+@Composable
+fun VaultScreen(
+    state: AppState,
+    contentPadding: PaddingValues,
+    onCreate: (trustedKey: String) -> Unit = {},
+    onWithdraw: (amount: String, to: String) -> Unit = { _, _ -> },
+    onSend: (Int) -> Unit = {},
+    onCancel: (index: Int, asTrusted: Boolean) -> Unit = { _, _ -> },
+    onCancelGuarded: (Int) -> Unit = {},
+    onRefresh: () -> Unit = {},
+    clock: () -> Long = { System.currentTimeMillis() / 1000 },
+) {
+    val v = state.vault
+    val trusted = state.guard.trustedName.ifBlank { "your trusted person" }
+    // A one-second tick for the countdowns; the API is asked again every few seconds while one runs.
+    var now by remember { mutableLongStateOf(clock() + v.clockOffset) }
+    val waiting = (v.state as? Load.Ready)?.value?.withdrawals?.any { it.status == "waiting" } == true
+    LaunchedEffect(waiting, v.clockOffset) {
+        var n = 0
+        while (true) {
+            now = clock() + v.clockOffset
+            delay(1000)
+            if (waiting && ++n % 5 == 0) onRefresh()
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(contentPadding)
+            .padding(horizontal = 20.dp),
+    ) {
+        Text("Cool-off vault", style = MaterialTheme.typography.displaySmall)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Scams work by rushing you. Savings here can't be rushed: every withdrawal waits, and $trusted can cancel it from their own phone.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(20.dp))
+
+        GuardedCard(v, now, onCancelGuarded)
+
+        when {
+            v.multisig == null -> CreateCard(state, trusted, onCreate)
+            v.state is Load.Ready -> {
+                val s = (v.state as Load.Ready).value
+                BalanceCard(s, state.guard.trustedName.ifBlank { "Trusted person" }, v.demoTrusted)
+                Spacer(Modifier.height(14.dp))
+                s.withdrawals.forEach { w ->
+                    WithdrawalCard(w, s, now, trusted, v.demoTrusted, state.apiBase, onSend, onCancel)
+                    Spacer(Modifier.height(14.dp))
+                }
+                WithdrawCard(state, v.busy, onWithdraw)
+            }
+            v.state is Load.Failed -> RevedCard {
+                Text((v.state as Load.Failed).message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = onRefresh) { Text("Try again") }
+            }
+            else -> WavyProgress(Modifier.padding(vertical = 18.dp))
+        }
+        if (v.busy) WavyProgress(Modifier.padding(vertical = 12.dp))
+        v.message?.let {
+            Spacer(Modifier.height(10.dp))
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(14.dp))
+        HowItWorks(v.myKey)
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun CreateCard(state: AppState, trusted: String, onCreate: (String) -> Unit) {
+    var friendKey by rememberSaveable { mutableStateOf("") }
+    RevedCard {
+        Icon(Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.height(10.dp))
+        Text("Put savings where pressure can't reach", style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Reved makes a Squads vault on Solana devnet with 0.05 test SOL in it. Withdrawals wait 2 minutes here (24 hours on mainnet), and Squads enforces the wait on-chain.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(14.dp))
+        OutlinedTextField(
+            value = friendKey,
+            onValueChange = { friendKey = it.trim() },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("$trusted's Reved key (optional)") },
+            singleLine = true,
+            shape = MaterialTheme.shapes.medium,
+            supportingText = { Text("They find it at the bottom of their Vault tab. Leave it empty to try it with a stand-in on this phone.") },
+            colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        )
+        Spacer(Modifier.height(10.dp))
+        PrimaryButton(
+            if (state.signedIn) "Make my vault" else "Sign in to make a vault",
+            onClick = { onCreate(friendKey) },
+            enabled = state.signedIn && !state.vault.busy,
+            icon = Icons.Rounded.Lock,
+        )
+    }
+}
+
+@Composable
+private fun BalanceCard(s: VaultState, trustedName: String, demoTrusted: Boolean) {
+    val uri = LocalUriHandler.current
+    RevedCard(color = MaterialTheme.colorScheme.primaryContainer) {
+        Eyebrow("In your vault", color = MaterialTheme.colorScheme.onPrimaryContainer)
+        Spacer(Modifier.height(6.dp))
+        Text(String.format(Locale.US, "%.4f SOL", s.sol), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        if (s.value != null && s.currency != null) {
+            Text("about ${formatMoney(s.value, s.currency)}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+        Spacer(Modifier.height(12.dp))
+        Fact("Wait before it leaves", waitText(s.timeLock))
+        Fact("Can cancel", if (demoTrusted) "$trustedName (stand-in on this phone)" else "$trustedName · ${shortAddress(s.trusted ?: "")}")
+        Fact("Squads v4 vault", shortAddress(s.vault) + " · devnet")
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { uri.openUri("https://explorer.solana.com/address/${s.vault}?cluster=devnet") }) {
+                Icon(Icons.Rounded.OpenInNew, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("See it on Solana Explorer")
+            }
+        }
+        if (s.value != null) Attribution()
+    }
+}
+
+@Composable
+private fun Fact(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f), modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+    }
+}
+
+private fun waitText(seconds: Int) = when {
+    seconds >= 3600 -> "${seconds / 3600} hours"
+    seconds >= 60 -> "${seconds / 60} minutes (demo)"
+    else -> "$seconds seconds"
+}
+
+private fun countdown(left: Long): String = "%d:%02d".format(Locale.US, left / 60, left % 60)
+
+@Composable
+private fun WithdrawalCard(
+    w: Withdrawal,
+    s: VaultState,
+    now: Long,
+    trusted: String,
+    demoTrusted: Boolean,
+    apiBase: String,
+    onSend: (Int) -> Unit,
+    onCancel: (Int, Boolean) -> Unit,
+) {
+    val context = LocalContext.current
+    val amount = w.lamports?.let { String.format(Locale.US, "%.4f SOL", it / 1e9) } ?: "SOL"
+    val to = w.to?.let { " to ${shortAddress(it)}" }.orEmpty()
+    val left = (w.readyAt ?: now) - now
+    val status = if (w.status == "waiting" && left <= 0) "ready" else w.status
+    val tone = when (status) {
+        "waiting" -> Tone.Caution
+        "ready" -> Tone.Neutral
+        "sent" -> Tone.Safe
+        else -> Tone.Neutral
+    }
+    RevedCard(color = toneColors(tone).bg) {
+        ToneChip(
+            tone,
+            when (status) {
+                "waiting" -> "Waiting"
+                "ready" -> "Ready to send"
+                "sent" -> "Sent"
+                "cancelled" -> "Cancelled"
+                else -> "Not approved"
+            },
+        )
+        Spacer(Modifier.height(10.dp))
+        Text("Withdraw $amount$to", style = MaterialTheme.typography.titleLarge)
+        when (status) {
+            "waiting" -> {
+                Spacer(Modifier.height(8.dp))
+                Text(countdown(left), style = MaterialTheme.typography.displayMedium)
+                Text(
+                    "Squads won't release it before then. If someone is pushing you, this is the time to call $trusted.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(12.dp))
+                FilledTonalButton(
+                    onClick = {
+                        val link = apiBase.trimEnd('/') + "/v/" + s.multisig
+                        val text = "I started a withdrawal of $amount from my Reved vault. If anyone is pressuring me, please cancel it before the wait ends: $link"
+                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Rounded.Share, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Tell $trusted")
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (demoTrusted) {
+                        OutlinedButton(onClick = { onCancel(w.index, true) }, modifier = Modifier.weight(1f), shape = CircleShape) {
+                            Text("Cancel as $trusted", maxLines = 1)
+                        }
+                    }
+                    TextButton(onClick = { onCancel(w.index, false) }, modifier = Modifier.weight(1f)) { Text("Cancel it myself") }
+                }
+            }
+            "ready" -> {
+                Spacer(Modifier.height(8.dp))
+                Text("The wait is over and nobody cancelled. Still sure?", style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(10.dp))
+                PrimaryButton("Send $amount", onClick = { onSend(w.index) })
+                TextButton(onClick = { onCancel(w.index, false) }, modifier = Modifier.fillMaxWidth()) { Text("Cancel instead") }
+            }
+            "cancelled" -> Text("The SOL stayed in the vault.", style = MaterialTheme.typography.bodyMedium)
+            "sent" -> Text("It left the vault after the full wait.", style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun WithdrawCard(state: AppState, busy: Boolean, onWithdraw: (String, String) -> Unit) {
+    var amount by rememberSaveable { mutableStateOf("0.01") }
+    var to by rememberSaveable { mutableStateOf("") }
+    RevedCard {
+        Text("Take some out", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            amount, { amount = it }, Modifier.fillMaxWidth(), label = { Text("Amount in SOL") }, singleLine = true,
+            shape = MaterialTheme.shapes.medium, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            to, { to = it.trim() }, Modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.medium,
+            label = { Text("Send to") },
+            placeholder = { Text(state.address?.let { "Your wallet, ${shortAddress(it)}" } ?: "A Solana address") },
+        )
+        Spacer(Modifier.height(12.dp))
+        PrimaryButton("Start the wait", onClick = { onWithdraw(amount, to) }, enabled = !busy)
+    }
+}
+
+/** Someone's "please cancel" link opened on this phone: you're their trusted person. */
+@Composable
+private fun GuardedCard(v: VaultUi, now: Long, onCancelGuarded: (Int) -> Unit) {
+    val g = v.guarded
+    if (g is Load.Idle) return
+    RevedCard(color = toneColors(Tone.Caution).bg) {
+        Eyebrow("You're their trusted person")
+        Spacer(Modifier.height(6.dp))
+        when (g) {
+            is Load.Ready -> {
+                val pending = g.value.withdrawals.filter { it.status == "waiting" || it.status == "ready" }
+                if (pending.isEmpty()) {
+                    Text("Nothing is waiting in this vault right now.", style = MaterialTheme.typography.titleMedium)
+                }
+                pending.forEach { w ->
+                    val left = ((w.readyAt ?: now) - now).coerceAtLeast(0)
+                    Text(
+                        "${String.format(Locale.US, "%.4f SOL", (w.lamports ?: 0) / 1e9)} is waiting to leave their vault" +
+                            if (left > 0) " (${countdown(left)} left)." else ".",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text("Call them first. If someone is pushing them, cancel it and the SOL stays put.", style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(10.dp))
+                    PrimaryButton("Cancel this withdrawal", onClick = { onCancelGuarded(w.index) }, enabled = !v.busy)
+                }
+            }
+            is Load.Failed -> Text(g.message, color = MaterialTheme.colorScheme.error)
+            else -> WavyProgress(Modifier.padding(vertical = 12.dp))
+        }
+    }
+    Spacer(Modifier.height(14.dp))
+}
+
+@Composable
+private fun HowItWorks(myKey: String?) {
+    val context = LocalContext.current
+    RevedCard(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Eyebrow("Be someone's trusted person")
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Send them your Reved key. When they start a withdrawal, they can send you a link, and you can cancel it from this phone.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (myKey != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(myKey, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = {
+                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "My Reved key, so I can be your trusted person: $myKey"), null))
+            }) { Text("Share my key") }
+        }
+    }
+}
