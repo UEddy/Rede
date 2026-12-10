@@ -110,8 +110,12 @@ class ScamCorpusTest {
     @Test fun blindMessages() = blind("blind", "BLIND")
 
     /**
-     * A second blind set from a fresh agent, written after the rules for the first one were added
-     * and measured once before any change to the rules. Prints only.
+     * A second blind set from a fresh agent, written after the rules for the first one were added.
+     * First measurement, before any change: 40 of 80 caught (50%), 5 of 80 ordinary messages
+     * flagged (6.3%); 4 of 5 slow scam chats caught, 0 of 5 ordinary chats flagged. The new families
+     * (marketplace, tech support, callbacks, grants, rentals, fake recruiters) were then added, so it
+     * is no longer unseen. The five it still misses are friendly openers that only count over a chat.
+     * Prints only.
      */
     @Test fun secondBlindMessages() = blind("blind2", "BLIND2")
 

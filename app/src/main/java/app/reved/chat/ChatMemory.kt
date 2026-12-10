@@ -86,6 +86,10 @@ enum class Playbook(val label: String, val reason: String) {
         "an unsolicited job offer is moving toward a platform, the pattern of task scams",
         "comes from an unsolicited job offer that is moving toward a platform",
     ),
+    NewNumberMoney(
+        "someone writing from a new number is now asking for money, the pattern of \"hi mum\" scams",
+        "comes from someone on a new number who is now asking for money",
+    ),
     GuiltAfterMoney(
         "guilt is being used after talk of money or investing",
         "uses guilt after talk of money or investing",
@@ -105,6 +109,7 @@ enum class Playbook(val label: String, val reason: String) {
             Kind.InvestPivot in cues && cues.count { it in invest } >= 2 && cues.any { it in investStrong - Kind.InvestPivot || it == Kind.PlatformPush } -> InvestmentGrooming
             Kind.RemoteJob in cues && (Kind.PlatformPush in cues || Kind.MoneyAsk in cues) -> JobToDeposit
             Kind.MoneyAsk in cues && (Kind.Affection in cues || Kind.NoCalls in cues) && (cues.size >= 3 || Kind.NoCalls in cues) -> RomanceMoney
+            Kind.NewContact in cues && Kind.MoneyAsk in cues -> NewNumberMoney
             Kind.Guilt in cues && cues.any { it in invest || it == Kind.MoneyAsk } -> GuiltAfterMoney
             cues.size >= 4 -> ManyTactics
             else -> null
