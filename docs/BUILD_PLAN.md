@@ -1,4 +1,4 @@
-# Hang Up: build plan
+# Reved: build plan
 
 Track: Long Tail, Seeker Mobile Apps with CoinGecko Data
 Deadline: 15 Dec 2026, 23:59 UTC
@@ -6,20 +6,21 @@ Target: an average of 8.7 or more across the rubric, scored by an independent ju
 
 ## 1. What we are building
 
-**One-liner:** Hang Up spots when someone is working you over (on a call or in your chats) and steps in before you sign, then uses CoinGecko data to show whether the platform, profits and token you're being shown are fake.
+**One-liner:** Reved spots when someone is working you over (on a call or in your chats) and steps in before you sign, then uses CoinGecko data to show whether the platform, profits and token you're being shown are fake.
 
 ### Features in scope
 
 | # | Feature | What the user sees |
 |---|---|---|
 | F1 | **Pressure detection: calls** | You open your wallet while a call is active, and a full-screen warning appears over the wallet. |
-| F2 | **Pressure detection: chats** | A message in WhatsApp, Telegram, Signal, Messenger, Instagram, X, Discord or SMS matches a scam pattern: guaranteed returns, a fee to withdraw, "support" asking for your phrase, an urgent request to send, a request to install AnyDesk. Hang Up raises your pressure level, and opening your wallet in the next 60 minutes shows the warning, quoting the message that triggered it. Links, addresses and tokens in that message get a one-tap Reality Check. |
-| F3 | **Remote-access check** | Hang Up warns if AnyDesk, TeamViewer, RustDesk or a similar app is installed. |
+| F2 | **Pressure detection: chats** | A message in WhatsApp, Telegram, Signal, Messenger, Instagram, X, Discord or SMS matches a scam pattern: guaranteed returns, a fee to withdraw, "support" asking for your phrase, an urgent request to send, a request to install AnyDesk. Reved raises your pressure level, and opening your wallet in the next 60 minutes shows the warning, quoting the message that triggered it. Links, addresses and tokens in that message get a one-tap Reality Check. |
+| F3 | **Remote-access check** | Reved warns if AnyDesk, TeamViewer, RustDesk or a similar app is installed. |
 | F4 | **Warning screen** | Shows the wallet's value right now, priced by CoinGecko, and the reason for the warning (call, chat, remote access). Three choices: call my trusted person, check what they sent me, start a 10-minute cool-off. |
-| F5 | **Reality Check: platform** | Paste or share a link. Hang Up compares its domain with every exchange CoinGecko tracks (address, trust score, founding year) and flags look-alike domains. |
-| F6 | **Reality Check: profits** | Share a screenshot or take a photo. Text recognition runs on the phone and pulls out coin names, prices, dates and percentage gains. Hang Up compares them with CoinGecko price history for that day. |
-| F7 | **Reality Check: token** | Paste a name or address. Hang Up checks whether it exists, then GT Score, mint and freeze authority, liquidity, pool age and top-holder concentration, with a plain-language verdict. |
+| F5 | **Reality Check: platform** | Paste or share a link. Reved compares its domain with every exchange CoinGecko tracks (address, trust score, founding year) and flags look-alike domains. |
+| F6 | **Reality Check: profits** | Share a screenshot or take a photo. Text recognition runs on the phone and pulls out coin names, prices, dates and percentage gains. Reved compares them with CoinGecko price history for that day. |
+| F7 | **Reality Check: token** | Paste a name or address. Reved checks whether it exists, then GT Score, mint and freeze authority, liquidity, pool age and top-holder concentration, with a plain-language verdict. |
 | F8 | **Cool-off Vault** | Savings sit in a Squads v4 vault on Solana with a time lock. Every withdrawal waits (24 hours, or 2 minutes in demo mode), and your trusted person can cancel it from their own phone. A scammer's urgency can't beat it, because the wait is enforced on-chain. |
+| F10 | **Landing page** | A one-page site at the project's domain: what Reved does, the 3 checks, demo video, APK download, privacy promise, CoinGecko attribution. Same design language as the app. Static (no backend), served by Cloudflare Pages next to the API (it also hosts the Digital Asset Links file wallets use to verify the app). |
 | F9 | **Wallet and Seeker** | Connect and sign with Seeker Connect / Mobile Wallet Adapter, Sign-In With Solana, SKR priced and sendable, Seeker Genesis Token badge. |
 
 ### Out of scope (and why)
@@ -41,6 +42,9 @@ Target: an average of 8.7 or more across the rubric, scored by an independent ju
   - Google's Android in-call scam protection: unknown caller + screen sharing + opening a participating bank or fintech app → full-screen warning, "End call", 30-second pause. UK pilot, US since Dec 2025.
   - Crypto.com's in-app banner (iOS) that says whether Crypto.com is really the one calling.
 - **What that means for us:** F1 on its own is a known pattern; Google's pilot shows it works. Nobody covers self-custody wallets, chats, fake platforms, fake profits, or an on-chain time lock. The pitch says this openly: "Google built this for banks. Nobody built it for your wallet."
+
+## Design
+The visual direction is chosen by you from three reference designs (see the design review). Once chosen it becomes a Compose theme (colour, type, shape, motion tokens) shared with the landing page.
 
 ## 2. Architecture
 
@@ -136,7 +140,7 @@ Demo mode never fakes results. Only the trigger is simulated, and it's labelled.
 | Dec 11 | F1, F3, F4 (call guard, remote-access, warning over wallet); F2 chat listener + pattern rules + unit tests | — |
 | Dec 12 | F5, F6, F7 Reality Check (backend + screens + OCR); share-sheet entry | **C2** judge: core features |
 | Dec 13 | F8 Cool-off Vault on Squads devnet; SKR, Seeker Genesis Token; demo panel | — |
-| Dec 14 | Polish, onboarding, attribution everywhere, release signing, GitHub release APK, README, screenshots, dApp Store prep | **C3** judge: full submission |
+| Dec 14 | Landing page; polish, onboarding, attribution everywhere, release signing, GitHub release APK, README, screenshots, dApp Store prep | **C3** judge: full submission |
 | Dec 15 | Fix list from C3, demo video (you record), final judge pass, submit by 18:00 UTC with 6 h margin | **C4** judge: final |
 
 ## 6. What you need to do
