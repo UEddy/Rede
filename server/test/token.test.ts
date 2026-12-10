@@ -10,9 +10,17 @@ const BONK = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
 const FRESH = "4tiefphNHJ5yX42SL8sbXVtMK9y2VZ5F48QN7j6rpump"; // "Get Rich Once" on pump.fun, minutes old
 const METEORA = "Db4NsjsNbe7aHhmZaQdH2i3fMUSAoNhc4dtDbeP4DQbN";
 const WALLET = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
+/** Recorded the same day at about 21:39 UTC: the coins people paste most, which must never read as scams. */
+const WELL_KNOWN: [string, string, string][] = [
+  ["usdc", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "USDC"],
+  ["usdt", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", "USDT"],
+  ["wsol", "So11111111111111111111111111111111111111112", "SOL"],
+  ["jup", "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", "JUP"],
+  ["skr", "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3", "SKR"],
+];
 
 const routes: Route[] = [
-  ...[["bonk", BONK], ["fresh", FRESH], ["meteora", METEORA]].flatMap(([n, m]) => [
+  ...[["bonk", BONK], ["fresh", FRESH], ["meteora", METEORA], ...WELL_KNOWN.map(([n, m]) => [n, m])].flatMap(([n, m]) => [
     [new RegExp(`/tokens/${m}/info`), () => fixture(`token/${n}_info.json`)] as Route,
     [new RegExp(`/tokens/${m}/pools`), () => fixture(`token/${n}_pools.json`)] as Route,
   ]),
@@ -28,7 +36,7 @@ describe("checkToken (F7)", () => {
     expect(r.symbol).toBe("GRO");
     expect(r.poolAgeHours!).toBeLessThan(1);
     expect(r.liquidity!.amount).toBeLessThan(1_000);
-    expect(r.headline).toMatch(/^Risky: \$GRO is \d+ minutes old, [\d,.]+ USD in its pools\.$/);
+    expect(r.headline).toMatch(/^Risky: \$GRO is \d+ minutes old and has [\d,.]+ USD in its pools\.$/);
     expect(r.signals[0]!.level).toBe("danger");
   });
 
@@ -52,6 +60,21 @@ describe("checkToken (F7)", () => {
     expect(r.holders).toBeGreaterThan(1_000_000);
     expect(["established", "caution"]).toContain(r.verdict);
     expect(r.signals.every((s) => s.level !== "danger")).toBe(true);
+  });
+
+  it.each(WELL_KNOWN)("calls %s established, with its own price", async (_n, mint, symbol) => {
+    const r = await checkToken(cg(), mint, "usd", AT);
+    expect(r.verdict).toBe("established");
+    expect(r.signals.every((s) => s.level !== "danger")).toBe(true);
+    expect(r.headline.startsWith(`$${symbol} is a coin CoinGecko lists, has traded for at least `)).toBe(true);
+    expect(r.headline).toMatch(/ (days|years|a year) and has [\d,]+ USD in its pools\./);
+    if (symbol === "USDC" || symbol === "USDT") expect(Math.abs(r.priceUsd! - 1)).toBeLessThan(0.02);
+  });
+
+  it("states the real reasons, in a sentence", async () => {
+    const r = await checkToken(cg(), METEORA, "usd", AT);
+    expect(r.headline).not.toMatch(/young or thinly traded|has more can/);
+    expect(r.headline).toMatch(/^Risky: \$\S+ (is|has|can)/);
   });
 
   it("says when an address isn't a token", async () => {

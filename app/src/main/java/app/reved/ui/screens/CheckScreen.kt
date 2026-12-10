@@ -273,7 +273,7 @@ private fun PlatformCard(r: PlatformResult) {
 internal fun TokenCard(r: TokenCheck) {
     val chip = when (r.verdict) {
         "risky", "no_pools" -> "Risky token"
-        "caution" -> "Young token"
+        "caution" -> "Be careful"
         "established" -> "Established token"
         else -> "Not a token"
     }

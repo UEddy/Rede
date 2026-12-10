@@ -21,11 +21,17 @@ interface InfoAttributes {
   developer_holding_percentage?: string | null;
 }
 
+interface Pool {
+  attributes: PoolAttributes;
+  relationships?: { base_token?: { data?: { id?: string } }; quote_token?: { data?: { id?: string } } };
+}
+
 interface PoolAttributes {
   name: string;
   pool_created_at: string | null;
   reserve_in_usd: string | null;
   base_token_price_usd: string | null;
+  quote_token_price_usd?: string | null;
 }
 
 export type Signal = { level: "danger" | "caution" | "good"; text: string };
@@ -60,7 +66,10 @@ function money(n: number, currency: string): string {
 function age(hours: number): string {
   if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} minutes`;
   if (hours < 48) return `${Math.round(hours)} hours`;
-  return `${Math.round(hours / 24)} days`;
+  const days = hours / 24;
+  if (days < 365) return `${Math.round(days)} days`;
+  const years = Math.floor(days / 365);
+  return years === 1 ? "a year" : `${years} years`;
 }
 
 export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", now = Date.now()): Promise<TokenCheck> {
@@ -77,7 +86,7 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
       if (e instanceof CoinGeckoError && e.status === 404) return null;
       throw e;
     }),
-    cg.get<{ data: { attributes: PoolAttributes }[] }>(`${base}/pools`, { page: 1 }, 120).catch((e) => {
+    cg.get<{ data: Pool[] }>(`${base}/pools`, { page: 1 }, 120).catch((e) => {
       if (e instanceof CoinGeckoError && e.status === 404) return { data: [] };
       throw e;
     }),
@@ -90,10 +99,14 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
           .catch(() => null),
   ]);
 
-  if (!info) {
+  const ps = pools.data;
+  if (!info && ps.length === 0) {
     return { ...empty, headline: "CoinGecko has no token at this address. It may be a wallet address." };
   }
-  const a = info.data.attributes;
+  // With no info record, the pools still say what trades and how much sits in it.
+  const a: InfoAttributes = info?.data.attributes ?? {
+    name: null, symbol: ps[0] ? poolSymbol(ps[0], mint) : null, coingecko_coin_id: null, gt_score: null,
+  };
   const out: TokenCheck = {
     ...empty,
     name: a.name,
@@ -106,7 +119,6 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
   };
   const label = a.symbol ? `$${a.symbol.replace(/^\$/, "")}` : "This token";
 
-  const ps = pools.data.map((p) => p.attributes);
   if (ps.length === 0) {
     return {
       ...out,
@@ -115,57 +127,89 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
       signals: [{ level: "danger", text: "No trading pools: there may be no way to sell it once you buy." }],
     };
   }
-  const liquidityUsd = ps.reduce((s, p) => s + (num(p.reserve_in_usd) ?? 0), 0);
-  const created = ps.map((p) => (p.pool_created_at ? Date.parse(p.pool_created_at) : NaN)).filter((t) => !Number.isNaN(t));
+  const liquidityUsd = ps.reduce((s, p) => s + (num(p.attributes.reserve_in_usd) ?? 0), 0);
+  const created = ps.map((p) => (p.attributes.pool_created_at ? Date.parse(p.attributes.pool_created_at) : NaN)).filter((t) => !Number.isNaN(t));
   const oldest = created.length ? Math.min(...created) : null;
   out.poolAgeHours = oldest == null ? null : Math.max(0, (now - oldest) / 3_600_000);
-  out.priceUsd = num(ps[0]!.base_token_price_usd);
+  out.priceUsd = priceOf(ps, mint);
   out.liquidity = rate == null ? { amount: liquidityUsd, currency: "usd" } : { amount: liquidityUsd * rate, currency: vs };
+  const liq = out.liquidity;
+  const days = out.poolAgeHours == null ? null : out.poolAgeHours / 24;
+
+  // A coin CoinGecko lists, with deep pools that have traded for a month or more (USDC, SOL, JUP,
+  // SKR): its issuer keeping mint or freeze rights is how stablecoins and project tokens work,
+  // not a sign of a rug. What matters with these is who is pushing you to buy.
+  const established = a.coingecko_coin_id != null && liquidityUsd >= 250_000 && days != null && days >= 30 && !yes(a.is_honeypot);
 
   const s: Signal[] = [];
-  const liq = out.liquidity;
-  if (yes(a.is_honeypot)) s.push({ level: "danger", text: "CoinGecko flags it as a honeypot: you can buy it but not sell it." });
-  if (out.mintAuthority) s.push({ level: "danger", text: "Its creator can still make more of it, which can push your share toward nothing." });
-  if (out.freezeAuthority) s.push({ level: "danger", text: "Its creator can freeze your tokens, so you might not be able to sell." });
-  if (out.poolAgeHours != null) {
-    if (out.poolAgeHours < 24) s.push({ level: "danger", text: `It started trading ${age(out.poolAgeHours)} ago.` });
-    else if (out.poolAgeHours < 24 * 7) s.push({ level: "caution", text: `It started trading ${age(out.poolAgeHours)} ago.` });
-    else s.push({ level: "good", text: `Its oldest pool here opened ${age(out.poolAgeHours)} ago.` });
+  const dangers: string[] = [];
+  const cautions: string[] = [];
+  const danger = (text: string, why: string) => { s.push({ level: "danger", text }); dangers.push(why); };
+  const caution = (text: string, why: string) => { s.push({ level: "caution", text }); cautions.push(why); };
+
+  if (yes(a.is_honeypot)) danger("CoinGecko flags it as a honeypot: you can buy it but not sell it.", "is flagged as a honeypot");
+  if (out.mintAuthority) {
+    if (established) s.push({ level: "caution", text: "Its issuer can still mint more, as with most stablecoins and project tokens." });
+    else danger("Its creator can still make more of it, which can push your share toward nothing.", "can still be minted by its creator");
   }
-  if (liquidityUsd < 10_000) s.push({ level: "danger", text: `Only ${money(liq.amount, liq.currency)} sits in its pools. A few sellers would crash the price.` });
-  else if (liquidityUsd < 100_000) s.push({ level: "caution", text: `${money(liq.amount, liq.currency)} sits in its pools, which is thin.` });
+  if (out.freezeAuthority) {
+    if (established) s.push({ level: "caution", text: "Its issuer can freeze tokens, as USDC and USDT can." });
+    else danger("Its creator can freeze your tokens, so you might not be able to sell.", "can be frozen by its creator");
+  }
+  if (out.poolAgeHours != null) {
+    if (out.poolAgeHours < 24) danger(`It started trading ${age(out.poolAgeHours)} ago.`, `is ${age(out.poolAgeHours)} old`);
+    else if (out.poolAgeHours < 24 * 7) caution(`It started trading ${age(out.poolAgeHours)} ago.`, `started trading only ${age(out.poolAgeHours)} ago`);
+    else s.push({ level: "good", text: `It has traded for at least ${age(out.poolAgeHours)}.` });
+  }
+  if (liquidityUsd < 10_000) danger(`Only ${money(liq.amount, liq.currency)} sits in its pools. A few sellers would crash the price.`, `has ${money(liq.amount, liq.currency)} in its pools`);
+  else if (liquidityUsd < 100_000) caution(`${money(liq.amount, liq.currency)} sits in its pools, which is thin.`, `has only ${money(liq.amount, liq.currency)} in its pools`);
   else s.push({ level: "good", text: `${money(liq.amount, liq.currency)} sits in its pools.` });
-  // For coins CoinGecko lists, the largest wallets are mostly exchanges and pools, so a high
-  // share is a caution there, not a danger.
-  if (out.top10Pct != null && a.coingecko_coin_id) {
-    if (out.top10Pct >= 50) s.push({ level: "caution", text: `The 10 largest wallets hold ${out.top10Pct.toFixed(0)}% of it, many of them exchanges.` });
-  } else if (out.top10Pct != null) {
-    if (out.top10Pct >= 50) s.push({ level: "danger", text: `The 10 largest wallets hold ${out.top10Pct.toFixed(0)}% of it, and can sell on you.` });
-    else if (out.top10Pct >= 30) s.push({ level: "caution", text: `The 10 largest wallets hold ${out.top10Pct.toFixed(0)}% of it.` });
+  // For coins CoinGecko lists, the largest wallets are mostly exchanges and pools.
+  if (out.top10Pct != null && !a.coingecko_coin_id) {
+    const pct = out.top10Pct.toFixed(0);
+    if (out.top10Pct >= 50) danger(`The 10 largest wallets hold ${pct}% of it, and can sell on you.`, `has ${pct}% in 10 wallets`);
+    else if (out.top10Pct >= 30) caution(`The 10 largest wallets hold ${pct}% of it.`, `has ${pct}% in 10 wallets`);
   }
   const dev = num(a.developer_holding_percentage);
-  if (dev != null && dev >= 10) s.push({ level: dev >= 25 ? "danger" : "caution", text: `Its creator still holds ${dev.toFixed(0)}%.` });
-  if (out.holders != null && out.holders < 500) s.push({ level: "caution", text: `Only ${out.holders.toLocaleString("en-US")} wallets hold it.` });
+  if (dev != null && dev >= 10) {
+    if (dev >= 25) danger(`Its creator still holds ${dev.toFixed(0)}%.`, `is ${dev.toFixed(0)}% held by its creator`);
+    else caution(`Its creator still holds ${dev.toFixed(0)}%.`, `is ${dev.toFixed(0)}% held by its creator`);
+  }
+  if (out.holders != null && out.holders < 500) caution(`Only ${out.holders.toLocaleString("en-US")} wallets hold it.`, `has only ${out.holders.toLocaleString("en-US")} holders`);
   if (a.coingecko_coin_id) s.push({ level: "good", text: "CoinGecko lists it as a coin, beyond its trading pools." });
   out.signals = s.sort((x, y) => ["danger", "caution", "good"].indexOf(x.level) - ["danger", "caution", "good"].indexOf(y.level));
 
-  const dangers = s.filter((x) => x.level === "danger");
-  const cautions = s.filter((x) => x.level === "caution");
   if (dangers.length) {
     out.verdict = "risky";
-    const bits: string[] = [];
-    if (out.poolAgeHours != null && out.poolAgeHours < 24) bits.push(`${age(out.poolAgeHours)} old`);
-    if (liquidityUsd < 10_000) bits.push(`${money(liq.amount, liq.currency)} in its pools`);
-    if (out.top10Pct != null && out.top10Pct >= 50 && !a.coingecko_coin_id) bits.push(`top 10 wallets hold ${out.top10Pct.toFixed(0)}%`);
-    if (out.mintAuthority) bits.push("more can be minted");
-    if (out.freezeAuthority) bits.push("it can be frozen");
-    out.headline = `Risky: ${label} is ${bits.slice(0, 3).join(", ") || dangers.length + " warning signs"}.`.replace(" is more", " has more").replace("is it can", "can");
+    out.headline = `Risky: ${label} ${list(dangers.slice(0, 3))}.`;
   } else if (cautions.length) {
     out.verdict = "caution";
-    out.headline = `${label} is young or thinly traded. Don't buy it because someone is rushing you.`;
+    out.headline = `Careful: ${label} ${list(cautions.slice(0, 2))}. Don't buy it because someone is rushing you.`;
   } else {
     out.verdict = "established";
-    out.headline = `${label} has traded for a while with real liquidity. That still doesn't make a tip honest.`;
+    const traded = out.poolAgeHours == null ? "" : `, has traded for at least ${age(out.poolAgeHours)}`;
+    out.headline = `${label} is ${a.coingecko_coin_id ? "a coin CoinGecko lists" : "an established token"}${traded} and has ${money(liq.amount, liq.currency)} in its pools. Real coins get pushed in scams too: nobody honest rushes you to buy.`;
   }
   return out;
+}
+
+/** "a, b and c" */
+function list(xs: string[]): string {
+  return xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+}
+
+/** The token's own price: in a SOL/USDC pool, USDC is the quote side. */
+function priceOf(ps: Pool[], mint: string): number | null {
+  for (const p of ps) {
+    if (p.relationships?.base_token?.data?.id === `solana_${mint}`) return num(p.attributes.base_token_price_usd);
+    if (p.relationships?.quote_token?.data?.id === `solana_${mint}`) return num(p.attributes.quote_token_price_usd);
+  }
+  return ps[0] ? num(ps[0].attributes.base_token_price_usd) : null;
+}
+
+/** "BONK / SOL" names the base token first. */
+function poolSymbol(p: Pool, mint: string): string | null {
+  const [base, quote] = p.attributes.name.split(" / ");
+  if (p.relationships?.quote_token?.data?.id === `solana_${mint}`) return quote?.trim() || null;
+  return base?.trim() || null;
 }
