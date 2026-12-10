@@ -1,0 +1,174 @@
+# Reved
+
+**Scammers rush you. Reved gives you the time back.**
+
+Reved is crypto scam protection for Solana Seeker. It notices when someone is pressuring you on a call, in your chats or in your email. It steps in before your wallet opens, and checks what the scammer showed you against CoinGecko. Your savings sit behind an on-chain wait that nobody can skip.
+
+Built for the Long Tail hackathon, Seeker Mobile Apps with CoinGecko Data track.
+
+- **Website:** https://reved-api.eddyudotong.workers.dev
+- **Download the APK:** https://reved-api.eddyudotong.workers.dev/reved.apk (signed release, 17 MB, arm64, Android 8 or later)
+- **Privacy note:** [PRIVACY.md](PRIVACY.md)
+- **Demo script:** [docs/DEMO.md](docs/DEMO.md)
+
+<p>
+<img src="docs/screens/07_warning.png" width="200" alt="Warning over a wallet during a call">
+<img src="docs/screens/04_check_screenshot.png" width="200" alt="Profit screenshot check">
+<img src="docs/screens/11_vault_waiting.png" width="200" alt="Vault withdrawal waiting">
+<img src="docs/screens/14_breach_alerts.png" width="200" alt="Breach alerts">
+</p>
+
+## The problem
+
+Almost every crypto scam has the same shape. Someone gets you on a call or in a chat, shows you a convincing site or a screenshot of huge profits, and rushes you: "send now", "pay the fee to withdraw", "support needs your phrase". A calm person would check, so the script never lets you get calm.
+
+Wallets can't see any of that. They only see a valid transaction signed by the right key. Warnings inside a wallet get talked past by the person on the phone.
+
+Reved works at the moments that matter: when the pressure arrives, when your wallet opens, and when money leaves your savings.
+
+## What Reved does
+
+### 1. Pressure guard
+- **Calls.** Open your wallet while a call is active and a full-screen pause appears over it (F1).
+- **Chats and email.** Reved reads notifications from WhatsApp, Telegram, Signal, Messenger, Instagram, X, Discord, SMS, Gmail, Outlook, Samsung Email, Yahoo Mail and Proton Mail. On-device rules spot guaranteed returns, fees to withdraw, fake support asking for your phrase, urgent requests to send, and requests to install AnyDesk. Opening a wallet in the next hour shows the warning and quotes the message (F2).
+- **Remote access.** Reved warns if AnyDesk, TeamViewer, RustDesk or a similar app is installed or was recently open (F3).
+- **The warning screen** shows what's in the wallet right now, priced by CoinGecko, and why Reved stepped in. It offers three choices: call your trusted person, check what they sent you, or lock your wallets for 10 minutes (F4).
+
+### 2. Reality Check, automatic
+- **Fake sites (F5).** Links that arrive in chats and email are checked automatically: you never paste anything. The domain is compared with every exchange CoinGecko tracks (official URL, trust score, year founded), and look-alike domains such as `binance-support.net` are flagged.
+- **Fake profits (F6).** Share a screenshot, take a photo, or let one arrive in a chat. Text recognition runs on the phone and pulls out coins, entry prices, dates, gains and leverage. Reved compares them with CoinGecko's price history for that day. For example, the live API says of the demo screenshot: "SOL never traded at 182.4 USD in that period. The real range was 58.76 USD to 60.69 USD (201% off)."
+
+### 3. Cool-off Vault (F8)
+The same pause as the guard, for your savings, enforced on-chain. Savings sit in a **Squads v4** vault on Solana. You hold the only key that can start a withdrawal. Every withdrawal waits 24 hours (2 minutes in demo mode), and the trusted person you named for the warning screen can cancel it from their own phone. The vault has no config authority, so not even you can shorten the wait. The vault's value is shown in your currency using CoinGecko.
+
+### 4. Breach alerts and a weekly summary
+- After a hack or leak, scammers send fake refunds and "move your funds" messages. Reved keeps a sourced feed of recent incidents (SafePal, Binance, Ledger, Coldcard, Trust Wallet). Each one has what happened, what to do, which scam messages to expect, and links to the reporting. Alerts that touch an app on your phone are marked and sent as a notification.
+- **Your week** shows what Reved checked and caught in the last 7 days, with a weekly notification when something happened.
+
+## How Reved uses CoinGecko
+
+Every CoinGecko call goes through the Reved API, so the key never ships in the app. Answers are cached and attributed in the app ("Data provided by CoinGecko").
+
+| Endpoint | Used for |
+|---|---|
+| `/exchanges` (all pages) | Fake-site check: every exchange's official URL, trust score and year founded |
+| `/search` | Profit check: turning "SOL", "Bitcoin" or "BONK" into a CoinGecko coin |
+| `/coins/{id}/market_chart` | Profit check: the real price range on the day in the screenshot, and the real gain since then |
+| `/simple/price` | What a wallet or vault is worth in your currency |
+| `/onchain/wallets/{address}/balances` | What a scammer is after: every token in the wallet, priced |
+| `/onchain/simple/networks/solana/token_price/{addresses}` | Fallback pricing for Solana tokens by mint |
+
+## How Reved uses Solana and Seeker
+
+- **Seeker Connect (Mobile Wallet Adapter)** to connect, with a Phantom deeplink fallback.
+- **Sign-In With Solana.** The server checks the signed message and issues a session. There are no accounts and no passwords.
+- **Squads v4** (`SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf`) for the Cool-off Vault:
+  - The vault is created with `multisigCreateV2`: threshold 1, a time lock, and no config authority. The owner gets every permission. The trusted person can only vote, which is enough to cancel.
+  - A withdrawal is `vaultTransactionCreate`, `proposalCreate` and `proposalApprove` in one transaction. It can only execute once the time lock has passed. `proposalCancel` stops it.
+  - The server builds each transaction and pays the fee. The phone signs as a vault member with a key held in Android Keystore. The server only relays transactions it built itself, and it is never a vault member.
+
+### Proof: a live run on devnet
+
+`npm run vault:live` in `server/` runs the whole flow against the deployed API. This is the run from 10 December 2026:
+
+```
+13:49:58 signed in vCZ7Fh
+13:49:59 vault created 27MjyCEntEPDqR3gJevowEQEXpj9SEBojPaWt5qaegdT
+13:50:00 balance 0.05 SOL = 3.01 USD; members owner,trusted
+13:50:01 withdrawal 1 status waiting ready in 119 s
+13:50:01 early send refused: The wait isn't over yet. Try again when the countdown ends.
+13:50:03 after Ada cancel: cancelled
+13:50:05 second withdrawal waiting 122 s
+13:52:08 sent 5rxgW2yN…DCgofTXdy status sent vault left 0.04 SOL
+```
+
+[See the vault on Solana Explorer](https://explorer.solana.com/address/27MjyCEntEPDqR3gJevowEQEXpj9SEBojPaWt5qaegdT?cluster=devnet)
+
+## Architecture
+
+```
+Android app (Kotlin, Jetpack Compose)
+ ├─ guard/    foreground service: call state, wallet in the foreground, remote-access apps,
+ │            the warning screen, the protection log behind "Your week"
+ ├─ chat/     notification listener for chat and email apps, on-device pressure rules,
+ │            automatic link and profit checks
+ ├─ check/    Reality Check screens; ML Kit text recognition, bundled, on the phone
+ ├─ vault/    Cool-off Vault screens; the vault key, kept with Android Keystore
+ ├─ safety/   breach alerts, matched to the apps on the phone
+ └─ net/      talks to the Reved API only
+
+Reved API (TypeScript, Hono, on Cloudflare Workers; also runs on Node)
+ ├─ /v1/platform        fake-site check against CoinGecko's exchanges
+ ├─ /v1/claims          profit check against CoinGecko price history
+ ├─ /v1/wallet/value    wallet value, priced by CoinGecko
+ ├─ /v1/auth/*          Sign-In With Solana
+ ├─ /v1/vault/*         Squads v4 vault: create, withdraw, cancel, send (devnet)
+ ├─ /v1/alerts          breach alerts feed
+ └─ /                   landing page, privacy note, APK download (static)
+```
+
+## Keys and security
+
+- The CoinGecko key, the Helius RPC key and the session secret are Cloudflare secrets. None of them is in the app or in this repository.
+- The vault's member key is created on the phone and encrypted with an AES-GCM key held in Android Keystore.
+- The server's devnet fee payer is derived from the session secret. It can pay fees, but it isn't a member of any vault.
+- Sign-in nonces are signed by the server and expire after 10 minutes. Sessions last 7 days.
+
+## Privacy
+
+Message text, email text and screenshots never leave the phone. Only a link's address, the numbers read from a screenshot, your wallet address and vault transactions reach the Reved API. There is no database, no analytics and no tracking. See [PRIVACY.md](PRIVACY.md) for the full list, including every permission and why it's needed.
+
+## Build and run
+
+**App** (JDK 17, Android SDK 37):
+
+```
+./gradlew :app:assembleDebug                 # debug APK
+./gradlew :app:testDebugUnitTest             # unit tests (Robolectric)
+./gradlew :app:recordRoborazziDebug          # unit tests, and refreshes docs/screens/
+```
+
+The app talks to the deployed API by default. To use another one, pass `-PrevedApiBase=https://…`.
+
+A signed release needs `revedStoreFile`, `revedStorePassword`, `revedKeyAlias` and `revedKeyPassword` in `~/.gradle/gradle.properties`. Then run `./gradlew :app:assembleRelease`.
+
+**API** (Node 22):
+
+```
+cd server
+npm install
+npm test                  # 54 tests, including the real Squads v4 program running in LiteSVM
+npm run dev               # local server on Node
+npm run vault:live        # live vault run on devnet (about 2.5 minutes)
+```
+
+Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_API_KEY` (`npx wrangler secret put …`).
+
+## Tests
+
+- **API: 54 tests.**
+  - Fake-site scoring.
+  - Profit-claim checks, including dateless entries and leverage.
+  - Sign-In With Solana.
+  - Wallet pricing.
+  - The breach feed.
+  - The vault, run against the real Squads v4 program in LiteSVM: create, wait, early send refused, cancel by the trusted person, send after the wait, and refusals for non-members and foreign signers.
+- **App: 58 tests.**
+  - Pressure rules.
+  - Screenshot parsing.
+  - Chat scanning.
+  - Guard rules.
+  - The weekly summary.
+  - The NaCl crypto used by the Phantom fallback.
+  - Screenshot tests of the main screens (in [docs/screens](docs/screens)), including dark mode, a small screen and large text.
+
+## Honest limits
+
+- The vault runs on **devnet**, with a 2-minute wait so it can be demoed. Mainnet needs only a config change, but it hasn't been audited.
+- In the demo, the trusted person's key is a stand-in on the same phone, so one person can show the cancel. In real use, the trusted person opens the shared link on their own phone.
+- Chat and email scanning sees what apps put in their notifications. A message that only shows "New message" can't be checked.
+- Android only, by design: iOS doesn't let an app read notifications or see which app is open.
+
+## Credits
+
+Data provided by [CoinGecko](https://www.coingecko.com/en/api). Vaults by [Squads](https://squads.so). Fonts: Figtree and Instrument Serif (SIL Open Font License). Breach alerts link to the original reporting for each incident.

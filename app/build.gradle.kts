@@ -36,8 +36,26 @@ android {
         buildConfigField("String", "SIWS_DOMAIN", "\"${URI(apiBase).host}\"")
     }
 
+    // Release signing. The key and its passwords live outside the repo: set revedStoreFile,
+    // revedStorePassword, revedKeyAlias and revedKeyPassword in ~/.gradle/gradle.properties.
+    val storeFilePath = project.findProperty("revedStoreFile") as String?
+    signingConfigs {
+        if (storeFilePath != null) {
+            create("release") {
+                storeFile = file(storeFilePath)
+                storePassword = project.findProperty("revedStorePassword") as String?
+                keyAlias = project.findProperty("revedKeyAlias") as String?
+                keyPassword = project.findProperty("revedKeyPassword") as String?
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
+            // Seeker and current Android phones are arm64. Keeps one copy of the OCR library
+            // instead of four, so the APK stays small enough to host next to the API.
+            ndk { abiFilters += listOf("arm64-v8a") }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

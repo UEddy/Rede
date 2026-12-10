@@ -16,3 +16,7 @@ SIWS_DOMAINS = "reved-api.eddyudotong.workers.dev,reved.pages.dev"
 #   npx wrangler secret put COINGECKO_API_KEY
 #   npx wrangler secret put SESSION_SECRET
 #   npx wrangler secret put HELIUS_API_KEY   (Solana RPC: the public one blocks Cloudflare)
+
+# The landing page, privacy note and APK download. Files here are served before the API routes.
+[assets]
+directory = "./public"
