@@ -63,7 +63,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val seekerConnect = SeekerConnect(
         SeekerConnectConfig(
             identity = DappIdentity("Reved", "https://${BuildConfig.SIWS_DOMAIN}", "favicon.png"),
-            chain = "solana:devnet",
+            // Sign-in moves no funds, so it uses mainnet: some wallets (Phantom among them) stall on a
+            // devnet request unless their testnet mode is on. The vault will ask for devnet separately.
+            chain = "solana:mainnet",
+            // Long enough to unlock the wallet with a PIN or fingerprint before it answers.
+            associationTimeoutMs = 90_000,
         ),
         MwaSeekerLink(application),
         SharedPreferencesAuthorizationCache(application),
@@ -116,7 +120,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 statement = STATEMENT,
                 uri = "https://${BuildConfig.SIWS_DOMAIN}",
                 version = "1",
-                chainId = "devnet",
+                chainId = "mainnet",
                 nonce = nonce,
                 issuedAt = now.toString(),
                 expirationTime = now.plus(10, ChronoUnit.MINUTES).toString(),
@@ -225,7 +229,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             else -> "Your wallet didn't respond. Try again."
         }
         // Debug builds show the exact failure, so wallet problems can be diagnosed on a real phone.
-        return if (BuildConfig.DEBUG) "$text\n[${e.code}] ${e.message ?: ""} ${e.cause?.javaClass?.simpleName ?: ""}: ${e.cause?.message ?: ""}" else text
+        return if (BuildConfig.DEBUG) "$text\n[${e.code}] ${e.message ?: ""} ${e.cause?.javaClass?.simpleName ?: ""}: ${e.cause?.message ?: ""}\nWallets: ${mwaWallets()}" else text
+    }
+
+    /** Debug aid: which installed apps answer the Mobile Wallet Adapter link, and which one Android picks. */
+    private fun mwaWallets(): String {
+        val pm = getApplication<Application>().packageManager
+        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("solana-wallet:/v1/associate/local"))
+            .addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+        val all = pm.queryIntentActivities(intent, 0).map { it.activityInfo.packageName }.distinct()
+        val pick = pm.resolveActivity(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        return "${all.joinToString().ifEmpty { "none" }} (opens: $pick)"
     }
 
     companion object {
