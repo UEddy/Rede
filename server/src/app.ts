@@ -74,8 +74,9 @@ const VAULTS_PER_DAY = 120;
  * Per network address, so one person making wallets in a loop can't use up the day's allowance
  * for everyone else.
  */
-const VAULTS_PER_IP_DAY = 3;
-const GRANTS_PER_IP_DAY = 1;
+/** Several judges or friends can share one office network. */
+const VAULTS_PER_IP_DAY = 6;
+const GRANTS_PER_IP_DAY = 3;
 /** Token and profit checks call CoinGecko: a shared limit per address, kept across server instances. */
 const CHECKS_PER_IP_10_MIN = 60;
 /** Waits a vault can be made with, in seconds: the 2-minute demo, an hour, or a day. */

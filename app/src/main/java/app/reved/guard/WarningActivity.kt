@@ -223,12 +223,13 @@ fun WarningScreen(
                     when (stake) {
                         is Load.Ready -> {
                             Text(formatMoney(stake.value.total, stake.value.currency), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
+                            // Right under the figure it sources, so it stays on screen above the buttons.
+                            Attribution(onchain = true)
+                            Spacer(Modifier.height(6.dp))
                             Text(
                                 if (elsewhere) "That's your Solana wallet; what's in $wallet isn't counted. Once crypto is sent, nobody can reverse it."
                                 else "That's what they're after. Once it's sent, nobody can reverse it.",
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.height(6.dp))
-                            Attribution(onchain = true)
                         }
                         Load.Loading -> WavyProgress(Modifier.padding(vertical = 14.dp))
                         is Load.Failed -> Text(stake.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

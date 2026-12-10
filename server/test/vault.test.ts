@@ -1,4 +1,4 @@
-import { Keypair, PublicKey, VersionedTransaction } from "@solana/web3.js";
+import { Keypair, PublicKey, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import * as multisig from "@sqds/multisig";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -140,6 +140,34 @@ describe("cool-off vault on Squads v4 (F8)", () => {
     expect(s.lamports).toBe(DEMO_SAVINGS_LAMPORTS);
   });
 
+  it("reports a settings change made outside reved, and lets the trusted person cancel it", async () => {
+    const v = await createVault(chain, payer, owner.publicKey.toBase58(), trusted.publicKey.toBase58());
+    const multisigPda = new PublicKey(v.multisig);
+    // The owner's wallet, used directly with Squads, tries to drop the trusted person and the wait.
+    const ix = (n: bigint) => [
+      multisig.instructions.configTransactionCreate({
+        multisigPda, transactionIndex: n, creator: owner.publicKey, rentPayer: payer.publicKey,
+        actions: [{ __kind: "RemoveMember", oldMember: trusted.publicKey }, { __kind: "SetTimeLock", newTimeLock: 0 }],
+      }),
+      multisig.instructions.proposalCreate({ multisigPda, transactionIndex: n, creator: owner.publicKey, rentPayer: payer.publicKey }),
+      multisig.instructions.proposalApprove({ multisigPda, transactionIndex: n, member: owner.publicKey }),
+    ];
+    const msg = new TransactionMessage({ payerKey: payer.publicKey, recentBlockhash: await chain.blockhash(), instructions: ix(1n) }).compileToV0Message();
+    const tx = new VersionedTransaction(msg);
+    tx.sign([payer, owner]);
+    await chain.send(tx);
+
+    let s = await vaultState(chain, v.multisig, now());
+    expect(s.withdrawals[0]).toMatchObject({
+      index: 1, kind: "settings", status: "waiting", lamports: null,
+      change: `remove the member ${trusted.publicKey.toBase58().slice(0, 4)}…, shorten the wait to no wait`,
+    });
+    const c = await prepareCancel(chain, payer, v.multisig, trusted.publicKey.toBase58(), 1);
+    await submit(chain, payer, c.tx, c.signer, phoneSigns(c, trusted));
+    s = await vaultState(chain, v.multisig, now());
+    expect(s.withdrawals[0]).toMatchObject({ kind: "settings", status: "cancelled" });
+  });
+
   it("refuses people who aren't members, and transactions it didn't build", async () => {
     const v = await createVault(chain, payer, owner.publicKey.toBase58(), trusted.publicKey.toBase58());
     await expect(prepareWithdrawal(chain, payer, v.multisig, trusted.publicKey.toBase58(), scammer.toBase58(), 1000)).rejects.toThrow("Only the vault's owner");
@@ -240,13 +268,12 @@ describe("vault API", () => {
       return { grant: v.grant, lamports: (await vaultState(liteChain(svm), v.multisig)).lamports };
     };
 
-    // One network gets one test SOL grant a day and three vaults, so a loop of new wallets can't drain it.
+    // One network gets three test SOL grants a day and six vaults, so a loop of new wallets can't drain it.
     const random = () => Keypair.generate().publicKey.toBase58();
-    expect(await make(random(), "192.0.2.1")).toEqual({ grant: "allowance", lamports: DEMO_SAVINGS_LAMPORTS });
-    expect(await make(random(), "192.0.2.1")).toEqual({ grant: "none_left", lamports: 0 });
-    expect(await make(random(), "192.0.2.1")).toEqual({ grant: "none_left", lamports: 0 });
+    for (let i = 0; i < 3; i++) expect(await make(random(), "192.0.2.1")).toEqual({ grant: "allowance", lamports: DEMO_SAVINGS_LAMPORTS });
+    for (let i = 0; i < 3; i++) expect(await make(random(), "192.0.2.1")).toEqual({ grant: "none_left", lamports: 0 });
     expect((await post(random(), "192.0.2.1")).status).toBe(429);
-    for (let i = 0; i < 24; i++) expect(await make(random())).toEqual({ grant: "allowance", lamports: DEMO_SAVINGS_LAMPORTS });
+    for (let i = 0; i < 22; i++) expect(await make(random())).toEqual({ grant: "allowance", lamports: DEMO_SAVINGS_LAMPORTS });
     // Today's allowance is gone: the vault is made empty, for the user to fill from their wallet.
     expect(await make(Keypair.generate().publicKey.toBase58())).toEqual({ grant: "none_left", lamports: 0 });
     // A Genesis Token holder still gets it, once per token.

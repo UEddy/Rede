@@ -125,6 +125,10 @@ export async function createVault(
 
 export interface Withdrawal {
   index: number;
+  /** A SOL transfer reved made, a change to the vault's settings, or anything else. */
+  kind: "transfer" | "settings" | "other";
+  /** For settings and other: what it would do, in plain words. */
+  change: string | null;
   status: "pending" | "waiting" | "ready" | "sent" | "cancelled" | "rejected";
   lamports: number | null;
   to: string | null;
@@ -144,11 +148,11 @@ export async function vaultState(chain: Chain, multisigS: unknown, nowSec = Math
     const [propPda] = multisig.getProposalPda({ multisigPda, transactionIndex: BigInt(i) });
     const [txInfo, propInfo] = await Promise.all([chain.account(txPda), chain.account(propPda)]);
     if (!txInfo) continue;
-    const vt = multisig.accounts.VaultTransaction.fromAccountInfo(txInfo)[0];
-    const transfer = readTransfer(vt.message);
+    const item = readItem(txInfo, ms.timeLock);
+    const transfer = item.transfer;
     const status = propInfo ? multisig.accounts.Proposal.fromAccountInfo(propInfo)[0].status : null;
     const at = (s: { timestamp?: unknown } | null) => (s && "timestamp" in s ? Number(s.timestamp) : null);
-    let w: Withdrawal = { index: i, status: "pending", lamports: transfer?.lamports ?? null, to: transfer?.to ?? null, approvedAt: null, readyAt: null, closedAt: null };
+    let w: Withdrawal = { index: i, kind: item.kind, change: item.change, status: "pending", lamports: transfer?.lamports ?? null, to: transfer?.to ?? null, approvedAt: null, readyAt: null, closedAt: null };
     switch (status?.__kind) {
       case "Approved": {
         const approvedAt = at(status)!;
@@ -181,6 +185,46 @@ export async function vaultState(chain: Chain, multisigS: unknown, nowSec = Math
     withdrawals,
     now: nowSec,
   };
+}
+
+/**
+ * What sits at a transaction index. reved only makes SOL transfers, but the owner's wallet can
+ * propose anything Squads allows, and a settings change (dropping the trusted person, shortening
+ * the wait, a spending limit that skips it) is just what someone pressuring them would ask for.
+ * Squads holds those behind the same wait, so they're reported the same way.
+ */
+function readItem(info: AccountInfo<Buffer>, timeLock: number): { kind: Withdrawal["kind"]; change: string | null; transfer: { lamports: number; to: string } | null } {
+  try {
+    const vt = multisig.accounts.VaultTransaction.fromAccountInfo(info)[0];
+    const transfer = readTransfer(vt.message);
+    return transfer ? { kind: "transfer", change: null, transfer } : { kind: "other", change: "run a transaction reved didn't make", transfer: null };
+  } catch {
+    // Not a vault transaction.
+  }
+  try {
+    const ct = multisig.accounts.ConfigTransaction.fromAccountInfo(info)[0];
+    return { kind: "settings", change: describeChanges(ct.actions, timeLock), transfer: null };
+  } catch {
+    return { kind: "other", change: "run a transaction reved didn't make", transfer: null };
+  }
+}
+
+const waitWords = (sec: number) => sec <= 0 ? "no wait" : sec % 86_400 === 0 ? `${sec / 86_400} day${sec === 86_400 ? "" : "s"}` : sec % 3_600 === 0 ? `${sec / 3_600} hour${sec === 3_600 ? "" : "s"}` : sec % 60 === 0 ? `${sec / 60} minute${sec === 60 ? "" : "s"}` : `${sec} seconds`;
+
+export function describeChanges(actions: multisig.generated.ConfigAction[], timeLock: number): string {
+  const parts = actions.map((a) => {
+    switch (a.__kind) {
+      case "AddMember": return "add a member";
+      case "RemoveMember": return `remove the member ${a.oldMember.toBase58().slice(0, 4)}…`;
+      case "ChangeThreshold": return `need ${a.newThreshold} approval${a.newThreshold === 1 ? "" : "s"}`;
+      case "SetTimeLock": return a.newTimeLock < timeLock ? `shorten the wait to ${waitWords(a.newTimeLock)}` : `change the wait to ${waitWords(a.newTimeLock)}`;
+      case "AddSpendingLimit": return "add a spending limit that skips the wait";
+      case "RemoveSpendingLimit": return "remove a spending limit";
+      case "SetRentCollector": return "change who collects rent";
+      default: return "change the vault's settings";
+    }
+  });
+  return parts.length ? parts.join(", ") : "change the vault's settings";
 }
 
 /** A plain SOL transfer out of the vault, the only kind of withdrawal reved creates. */

@@ -367,7 +367,13 @@ data class Withdrawal(
     val lamports: Long?,
     val to: String?,
     val readyAt: Long?,
-)
+    /** transfer (one reved made), settings (a change to the vault itself) or other. */
+    val kind: String = "transfer",
+    /** For a settings change or other: what it would do, such as "shorten the wait to no wait". */
+    val change: String? = null,
+) {
+    val isTransfer get() = kind == "transfer"
+}
 
 data class Guarded(val multisig: String, val waiting: List<Withdrawal>)
 
@@ -412,6 +418,8 @@ data class VaultState(
             if (w.isNull("lamports")) null else w.getLong("lamports"),
             w.str("to"),
             if (w.isNull("readyAt")) null else w.getLong("readyAt"),
+            w.optString("kind", "transfer"),
+            w.str("change"),
         )
     }
 }

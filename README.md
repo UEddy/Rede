@@ -42,7 +42,7 @@ reved works at the moments that matter: when the pressure arrives, when your wal
 - **Fake profits (F6).** Once you allow photo access, new screenshots and pictures saved from WhatsApp, Telegram, Signal, Messenger and Discord are read on the phone as they land, so you don't share anything. Camera photos are left alone. You can still share a screenshot to reved, or take a photo of one. Text recognition runs on the phone and pulls out coins, entry prices, dates, gains and leverage. reved compares them with CoinGecko's hourly prices for the date on the screen. With no date, an entry price is checked against the whole period since the trade opened. A gain is checked over the 30 days up to the screenshot's date, or from the entry date when the screen shows one. Dates older than 85 days use the range endpoint, so a screenshot from 2024 still gets an answer. For example, the live API says of the demo screenshot: "SOL never traded at 182.4 USD in that period. The real range was 58.76 USD to 60.69 USD (201% off)."
 
 ### 3. Cool-off Vault (F8)
-The same pause as the guard, for your savings, enforced on-chain. Savings sit in a **Squads v4** vault on Solana, and your own wallet owns it: reved connects to it through Seeker Connect and asks it to sign each step. You add SOL from your wallet in the app. You choose the wait when you make the vault, 24 hours for savings or 2 minutes to try it, and Squads holds every withdrawal for that long. Your trusted person can cancel it from their own phone: they install reved and share their reved key with you once. From then on their phone checks the vault in the background and alerts them within about a minute when a withdrawal starts, without you sending anything. The "Tell them" link is there too, for a faster heads-up. The vault has no config authority, so not even you can shorten the wait. The vault's value is shown in your currency using CoinGecko.
+The same pause as the guard, for your savings, enforced on-chain. Savings sit in a **Squads v4** vault on Solana, and your own wallet owns it: reved connects to it through Seeker Connect and asks it to sign each step. You add SOL from your wallet in the app. You choose the wait when you make the vault, 24 hours for savings or 2 minutes to try it, and Squads holds every withdrawal for that long. Your trusted person can cancel it from their own phone: they install reved and share their reved key with you once. From then on their phone checks the vault in the background and alerts them within about a minute when a withdrawal starts, without you sending anything. The "Tell them" link is there too, for a faster heads-up. The vault has no config authority, so even you can only change its settings (the wait, the members) through a Squads proposal that waits just as long. If your wallet starts one in another app, reved shows it, and alerts your trusted person to it, the same way as a withdrawal, so they can cancel it. The vault's value is shown in your currency using CoinGecko.
 
 If your wallet can't connect on devnet, reved can own the vault with a key kept on the phone instead. The screen says which one owns it.
 
@@ -73,7 +73,7 @@ Every CoinGecko call goes through the reved API, so the key never ships in the a
 - **Seeker Connect (Mobile Wallet Adapter)** to connect, with a Phantom deeplink fallback.
 - **Sign-In With Solana.** The server checks the signed message and issues a session. There are no accounts and no passwords.
 - **Seeker Genesis Token.** Home shows your Seeker Genesis Token and its member number when your wallet holds a real one. reved checks all three things that make one real: the Token-2022 mint authority, the metadata pointer and the token group (`GT22s89n…`). A copy with the right name but the wrong group fails.
-- **Free test SOL, once per Genesis Token.** A new vault gets 0.05 devnet SOL once per wallet, while a daily allowance of 15 lasts. A wallet holding a Seeker Genesis Token always gets it, once per token. A Genesis Token is one per phone, so it stops one person from draining the fee payer with fresh wallets.
+- **Free test SOL, once per Genesis Token.** A new vault gets 0.05 devnet SOL once per wallet, while a daily allowance of 25 lasts, up to 3 per network address a day (6 vaults), so a room of judges on one Wi-Fi can each try it. A wallet holding a Seeker Genesis Token always gets it, once per token. A Genesis Token is one per phone, so it stops one person from draining the fee payer with fresh wallets.
 - **Seeker scam messages.** Messages offering an SKR or Seeker airdrop, or asking you to "verify" your Genesis Token, count as pressure. Real rewards arrive in the Seeker's own wallet, not through a chat link.
 - **SKR.** Home shows your SKR and its value from CoinGecko. Any other token in your wallet that calls itself SKR or "Seeker" is flagged as fake. There is one indexed on GeckoTerminal right now (`ExQRYF7h…pump`).
 - **Squads v4** (`SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf`) for the Cool-off Vault:
@@ -167,7 +167,7 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 
 ## Tests
 
-- **API: 91 tests.**
+- **API: 98 tests.**
   - Fake-site scoring, including wallets, Solana apps, short brands and plain words that must not be flagged.
   - Profit-claim checks, including dateless entries, dated gains, old dates and leverage.
   - Seeker Genesis Token checks and fake SKR, from recorded mainnet data.
@@ -177,7 +177,7 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
   - Wallet pricing.
   - The breach feed.
   - The vault, run against the real Squads v4 program in LiteSVM: create, wait, early send refused, cancel by the trusted person, send after the wait, refusals for non-members and foreign signers, a wallet-signed vault that refuses changed or unsigned transactions, and deposits.
-- **App: 83 tests.**
+- **App: 85 tests.**
   - Pressure rules, against tuned, holdout and blind scam sets, real ordinary SMS, and whole conversations.
   - Conversation memory and the slow-scam demo.
   - Screenshot parsing.

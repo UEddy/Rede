@@ -130,14 +130,14 @@ object ChatScanner {
     }
 
     private fun alert(context: Context, store: GuardStore, app: String, noun: String, text: String, check: String, why: String, now: Long) =
-        warn(context, store, app, noun, text, check, why, why, now)
+        warn(context, store, app, noun, text, check, why, why, now, source = "Data from CoinGecko")
 
     /**
      * Raises the alert at once, as a heads-up notification, and counts the message as pressure for
      * the next hour so opening a wallet shows the pause. [reason] completes "A message in WhatsApp …"
      * on the pause screen; [say] is the notification's sentence.
      */
-    internal fun warn(context: Context, store: GuardStore, app: String, noun: String, text: String, check: String, reason: String, say: String, now: Long) {
+    internal fun warn(context: Context, store: GuardStore, app: String, noun: String, text: String, check: String, reason: String, say: String, now: Long, source: String? = null) {
         val why = say
         store.recordChat(app, PressureRules.quote(text), now, check, reason)
         GuardService.createChannels(context)
@@ -150,7 +150,8 @@ object ChatScanner {
             .setSmallIcon(R.drawable.ic_guard)
             .setContentTitle("Careful with that $noun")
             .setContentText(why)
-            .setStyle(NotificationCompat.BigTextStyle().bigText("$why Don't send or buy anything because of it. Tap to see what reved found."))
+            .setStyle(NotificationCompat.BigTextStyle().bigText("$why Don't send or buy anything because of it. Tap to see what reved found." + (source?.let { "\n$it" } ?: "")))
+            .apply { source?.let { setSubText(it) } }
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setContentIntent(pending)

@@ -306,7 +306,16 @@ private fun WithdrawalCard(
             },
         )
         Spacer(Modifier.height(10.dp))
-        Text("Withdraw $amount$to", style = MaterialTheme.typography.titleLarge)
+        if (w.isTransfer) {
+            Text("Withdraw $amount$to", style = MaterialTheme.typography.titleLarge)
+        } else {
+            Text("A change to this vault", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "It would ${w.change ?: "change the vault's settings"}. reved didn't start it: it came from the owner's wallet in another app.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         when (status) {
             "waiting" -> {
                 Spacer(Modifier.height(8.dp))
@@ -339,9 +348,13 @@ private fun WithdrawalCard(
             }
             "ready" -> {
                 Spacer(Modifier.height(8.dp))
-                Text("The wait is over and nobody cancelled. Still sure?", style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(10.dp))
-                PrimaryButton("Send $amount", onClick = { onSend(w.index) })
+                if (w.isTransfer) {
+                    Text("The wait is over and nobody cancelled. Still sure?", style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(10.dp))
+                    PrimaryButton("Send $amount", onClick = { onSend(w.index) })
+                } else {
+                    Text("The wait is over. Run it from the app that started it, or cancel it here.", style = MaterialTheme.typography.bodyMedium)
+                }
                 TextButton(onClick = { onCancel(w.index, false) }, modifier = Modifier.fillMaxWidth()) { Text("Cancel instead") }
             }
             "cancelled" -> Text("The SOL stayed in the vault.", style = MaterialTheme.typography.bodyMedium)
@@ -389,14 +402,14 @@ private fun GuardedCard(v: VaultUi, now: Long, onCancelGuarded: (Int) -> Unit) {
                 pending.forEach { w ->
                     val left = ((w.readyAt ?: now) - now).coerceAtLeast(0)
                     Text(
-                        "${String.format(Locale.US, "%.4f SOL", (w.lamports ?: 0) / 1e9)} is waiting to leave their vault" +
+                        (if (w.isTransfer) "${String.format(Locale.US, "%.4f SOL", (w.lamports ?: 0) / 1e9)} is waiting to leave their vault" else "A change is waiting: it would ${w.change ?: "change the vault's settings"}") +
                             if (left > 0) " (${countdown(left)} left)." else ".",
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text("Call them first. If someone is pushing them, cancel it and the SOL stays put.", style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(10.dp))
-                    PrimaryButton("Cancel this withdrawal", onClick = { onCancelGuarded(w.index) }, enabled = !v.busy)
+                    PrimaryButton(if (w.isTransfer) "Cancel this withdrawal" else "Cancel this change", onClick = { onCancelGuarded(w.index) }, enabled = !v.busy)
                 }
             }
             is Load.Failed -> Text(g.message, color = MaterialTheme.colorScheme.error)

@@ -17,6 +17,7 @@ import app.reved.R
 import app.reved.guard.GuardService
 import app.reved.guard.GuardStore
 import app.reved.net.RevedApi
+import app.reved.net.Withdrawal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,7 +47,7 @@ object GuardianWatch {
                     val id = "${vault.multisig}:${w.index}"
                     if (seen.contains(id)) continue
                     seen.edit().putLong(id, System.currentTimeMillis()).apply()
-                    notify(context, vault.multisig, w.lamports, standIn, NOTIFY_BASE + (id.hashCode() and 0xFF))
+                    notify(context, vault.multisig, w, standIn, NOTIFY_BASE + (id.hashCode() and 0xFF))
                 }
             }
         }
@@ -55,23 +56,27 @@ object GuardianWatch {
     /** Whether there's a key on this phone that could be someone's trusted person. */
     fun anyKey(context: Context) = DeviceKey.mine(context).exists || DeviceKey.demoTrusted(context).exists
 
-    private fun notify(context: Context, multisig: String, lamports: Long?, standIn: Boolean, id: Int) {
+    private fun notify(context: Context, multisig: String, w: Withdrawal, standIn: Boolean, id: Int) {
         GuardService.createChannels(context)
-        val amount = lamports?.let { String.format(Locale.US, "%.3f SOL", it / 1e9).replace(Regex("""\.?0+ SOL$"""), " SOL") } ?: "SOL"
+        val amount = w.lamports?.let { String.format(Locale.US, "%.3f SOL", it / 1e9).replace(Regex("""\.?0+ SOL$"""), " SOL") } ?: "SOL"
         val open = PendingIntent.getActivity(
             context, id,
             Intent(Intent.ACTION_VIEW, Uri.parse("reved://vault?m=$multisig"), context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        // A settings change (dropping the trusted person, shortening the wait) is what a scammer
+        // would ask for next, so it gets the same alert as a withdrawal.
+        val what = if (w.isTransfer) "$amount is set to leave" else "A change is waiting on"
+        val change = if (w.isTransfer) "" else " It would ${w.change ?: "change the vault's settings"}."
         val text = if (standIn) {
-            "$amount is set to leave your vault. This is the alert your trusted person's phone gets, without you sending anything. They can cancel it before the wait ends."
+            "$what your vault.$change This is the alert your trusted person's phone gets, without you sending anything. They can cancel it before the wait ends."
         } else {
-            "$amount is set to leave a vault you guard. If they might be under pressure, open reved and cancel it before the wait ends."
+            "$what a vault you guard.$change If they might be under pressure, open reved and cancel it before the wait ends."
         }
         val n = NotificationCompat.Builder(context, GuardService.CHANNEL_WARNING)
             .setSmallIcon(R.drawable.ic_guard)
-            .setContentTitle("A withdrawal is waiting")
+            .setContentTitle(if (w.isTransfer) "A withdrawal is waiting" else "A change to a vault is waiting")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
