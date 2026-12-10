@@ -106,7 +106,7 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
 
   <section id="how">
     <h2 class="serif">What Reved does</h2>
-    <p class="sub">Once it's set up, Reved runs in the background. You don't paste links or upload screenshots.</p>
+    <p class="sub">Once it's set up, Reved runs in the background and checks the links in your messages for you.</p>
     <div class="features">
       <div class="card coral">
         <div><span class="tag">Pressure guard</span><h3>A pause before your wallet opens</h3>
@@ -115,19 +115,26 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
         <div class="phone"><img src="/img/warning.webp" alt="Warning screen" loading="lazy"></div>
       </div>
       <div class="card">
-        <div><span class="tag">Reality Check</span><h3>Fake sites and fake profits, caught in your messages</h3>
-          <p>Links in your chats and email are checked against the exchanges CoinGecko tracks, so binance-support.net doesn't pass for Binance. Profit screenshots are read on your phone, and their prices are compared with what the coin really traded at that day.</p></div>
+        <div><span class="tag">Reality Check</span><h3>Fake sites and fake profits, checked against CoinGecko</h3>
+          <p>Links in your chats and email are checked against the 898 exchanges CoinGecko tracks and the main Solana wallets and apps, so binance-support.net doesn't pass for Binance and phantom-app.org doesn't pass for Phantom.</p>
+          <p>Share a profit screenshot to Reved and it's read on your phone. Each price is compared with what the coin traded at on the date shown.</p></div>
         <div class="phone"><img src="/img/check-profits.webp" alt="Profit screenshot check" loading="lazy"></div>
       </div>
       <div class="card mint">
         <div><span class="tag">Cool-off Vault</span><h3>Savings that can't be rushed</h3>
-          <p>Your savings sit in a Squads v4 vault on Solana. A withdrawal waits 24 hours before it can go out (2 minutes in the demo), and your trusted person can cancel it from their own phone. The wait is written into the vault, so the app can't shorten it and neither can you.</p></div>
+          <p>No app can freeze a wallet, so the vault is a separate account: you move your savings into a Squads v4 vault on Solana, and your own wallet owns it. Spending money stays in your wallet, under the pressure guard.</p>
+          <p>A withdrawal waits 24 hours before it can go out (2 minutes in the demo), and your trusted person can cancel it from their own phone. The wait is written into the vault, so the app can't shorten it and neither can you.</p></div>
         <div class="phone"><img src="/img/vault.webp" alt="Vault withdrawal waiting" loading="lazy"></div>
       </div>
       <div class="card amber">
         <div><span class="tag">Breach alerts</span><h3>Breach alerts, before the follow-up scam</h3>
           <p>When SafePal leaked buyers' names and home addresses, the risk moved to letters and calls that use your real name. Reved's alerts say what to do after a breach and which fake messages to expect, and flag the ones involving an app on your phone. Once a week, it sums up what it checked and caught.</p></div>
         <div class="phone"><img src="/img/alerts.webp" alt="Breach alerts" loading="lazy"></div>
+      </div>
+      <div class="card">
+        <div><span class="tag">Made for Seeker</span><h3>A real Genesis Token, and no fake SKR</h3>
+          <p>Reved checks your Seeker Genesis Token on-chain: its mint authority, its metadata and the token group it belongs to. A copy with the right name fails. Your SKR is priced by CoinGecko, and any other token in your wallet calling itself SKR is marked fake. One is listed on GeckoTerminal right now.</p></div>
+        <div class="phone"><img src="/img/seeker.webp" alt="Seeker Genesis Token and SKR on the Home screen" loading="lazy"></div>
       </div>
     </div>
   </section>
@@ -139,7 +146,7 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
       <div><strong>Connect your wallet.</strong> Reved uses it to show what a scammer would be after.</div>
       <div><strong>Name a trusted person.</strong> The one you'd call before sending a large amount.</div>
       <div><strong>Turn on the guard.</strong> Reved asks for call state, app usage and notification access, and says why for each.</div>
-      <div><strong>Make a vault.</strong> Move your savings in. Your trusted person can cancel any withdrawal.</div>
+      <div><strong>Make a vault.</strong> Your wallet owns it. Move savings in from your wallet, and your trusted person can cancel a withdrawal while it waits.</div>
     </div>
   </section>
 
@@ -165,7 +172,7 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
       <div><h3>Message text never leaves the phone</h3><p>Reved spots pressure with rules that run on your phone. Only a link's address goes to the server, to be compared with CoinGecko's exchange list.</p></div>
       <div><h3>Screenshots are read on the phone</h3><p>Text recognition runs on your phone. The server gets the coin, price and date it found, not the picture.</p></div>
       <div><h3>No account and no tracking</h3><p>You sign in with your wallet. There are no analytics or ads, and the server has no database.</p></div>
-      <div><h3>The server can't move your savings</h3><p>You sign vault transactions on your phone. The server builds them and pays the network fee, and that's all it can do.</p></div>
+      <div><h3>The server can't move your savings</h3><p>Your wallet signs vault transactions. The server builds them and pays the network fee, and that's all it can do.</p></div>
     </div>
   </section>
 </div>
