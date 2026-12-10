@@ -49,7 +49,7 @@ object PressureRules {
         JobFee("asks for a fee to get a job or interview"),
         ArrestScam("claims you're under investigation or arrest and tells you to stay on a call"),
         TechSupport("says your device is infected and gives a number to call"),
-        AccountLink("says there's a problem with your account and sends a link to fix it"),
+        AccountLink("says there's a problem with your account and sends a link or number to fix it"),
         Callback("reports a charge you didn't make and asks you to call or reply to cancel it"),
         Marketplace("a buyer who overpays, sends their own courier, or asks you to verify your card to get paid"),
         FakeCheck("sends a check and asks you to pass some of the money on"),
@@ -162,6 +162,7 @@ object PressureRules {
             """\b(window|offer|chance|opportunity)\b.{0,20}\b(closes|ends|expires)\b.{0,20}\b(in \d+|today|tonight|soon)\b""",
         ),
         Kind.WalletConnect to r(
+            """\b(you (have )?received|you'?ve received)\b.{0,20}\d.{0,12}\b(eth|btc|sol|usdt|bitcoin)\b.{0,60}\b(confirm|withdraw|claim|specify|connect)\b""",
             """\b(re)?connect\w*\b.{0,15}\b(wallet|phantom|solflare|metamask|backpack|trust wallet|ledger)\b""",
             """\breconnect\b.{0,20}\b(at|here|link|now)\b""",
             """\bcheck (your )?eligibility\b""",
@@ -208,6 +209,9 @@ object PressureRules {
             """\b(trace|reverse|recover)\b.{0,30}\b(scam )?losses\b""",
         ),
         Kind.TaskJob to r(
+            """\b(part[- ]?time|full[- ]?time|recruit\w*|hiring|vacanc\w+|resume|cv|job)\b.{0,120}\b(per day|a day|every day|daily|/ ?day)\b""",
+            """\burgently recruit\w*\b""",
+            """\b(passed our audit|(cv|resume) (has )?passed)\b""",
             """\b(app|data|product|merchant|store|hotel|movie|music)\s*(optimi[sz]ation|optimi[sz]ing|boosting|rating|reviews?)\b""",
             """\b(complete|finish|do)\b.{0,15}\b\d+\s*tasks?\b""",
             """\btasks?\b.{0,40}\bcommission\b""",
@@ -249,6 +253,14 @@ object PressureRules {
             """\b(pay|fine|settle|penalty|fees?)\b.{0,80}\b(avoid arrest|legal action|warrant|arrest|tax evasion|file a complaint|lawsuit|sue you)\b""",
         ),
         Kind.Giveaway to r(
+            """\b(chosen|selected) as (the |a )?winner\b|\bcollect your (prize|reward|winnings)\b""",
+            """\bsend\W{1,3}(your )?name\W{1,3}(age|address|add|mobile)\b""",
+            """\bowe you a refund\b""",
+            """\b(reward|loyalty)? ?points?\b.{0,60}\b(expire\w*|expiring)\b.{0,80}\b(redeem|claim|click|link)\b""",
+            """\b(selected|chosen) to receive\b""",
+            """\b(won(?!\')|winner)\b.{0,120}\bsend (your )?(name|details|address|full name)\b""",
+            """\bclaim (code|pr[i1]ze|number)\b""",
+            """\b(tax|vehicle tax|income tax|council tax)? ?(refund|rebate)\b.{0,100}\b(claim|request|submit|apply|calculate|to (receive|deposit))\b""",
             """\b(send|deposit|transfer)\b.{0,40}\b(and|to)\b.{0,10}\b(receive|get)\b.{0,30}\b(back|double|2x|twice)\b""",
             """\bsend\b.{0,40}\b(we'?ll|we will|i'?ll|i will)\b.{0,20}\bsend\b.{0,20}\b(double|back|2x|twice)\b""",
             """\b(deposit|send)\b.{0,20}\d+\s*(sol|btc|eth|usdt)\b.{0,20}\bget\b.{0,10}\d+\s*(sol|btc|eth|usdt)\b.{0,10}\bback\b""",
@@ -341,6 +353,20 @@ object PressureRules {
             """\bread (it |the otp |the code )?out\b""",
         ),
         Kind.Delivery to r(
+            """\baddress is (wrong|invalid|incomplete|incorrect)\b""",
+            """\bmissed (a |your )?delivery\b""",
+            """\b(parcel|package|shipment)\b.{0,60}\b(is )?(hold|held)\b""",
+            """\b(parcel|package|shipment|delivery|courier)\b.{0,60}\b(requires?|needs?|pay)\b.{0,20}\b(a )?(small )?fee\b""",
+            """\bmissing information\b|\b(correct|update|modify) (your )?address\b""",
+            """\b(item|order)\b.{0,40}\b(could not|couldn'?t|cannot|can'?t) be delivered\b""",
+            """\b(parcel|package|shipment|delivery|deliveries|consignment|item|order)\b.{0,100}\b(return(ed)? to (the )?sender|will be returned|be returned soon)\b""",
+            """\b(attempted|tried|unable) to deliver\w*\b|\btried delivering\b|\bdriver\b.{0,40}\bunsuccessful\b""",
+            """\b(parcel|package|shipment|delivery|deliveries|consignment)\b.{0,60}\b(paused|stopped|suspended|stuck|on hold|been held|pending at)\b""",
+            """\b(missing|incomplete|incorrect|invalid|wrong) (street|address|house|postal|zip)\w*\b""",
+            """\b(customs?|shipping|transit|redelivery|postage|import) (fee|charge|duty|duties|tax)\b""",
+            """\b(rearrange|reschedule|arrange)\b.{0,15}\b(your |the )?deliver\w*\b|\breschedul\w* is required\b|\bdelivery preferences\b""",
+            """\b(authori[sz]e|confirm) (the )?deliver\w*\b|\bconfirm\b.{0,30}\b(personal )?(details|info\w*|address)\b.{0,30}\bdeliver""",
+            """\bif you don'?t (pick|collect)\b|\bpick-?up box\b""",
             """\b(parcel|package|shipment)\b.{0,100}\b(to )?(release|deliver)\b.{0,60}\b(pay|fee|charges?)\b""",
             """\b(parcel|package|shipment|delivery)\b.{0,100}\b(confirm|update|verify) (your )?(info\w*|address|details)\b""",
             """\b(parcel|package|shipment|delivery|consignment)\b.{0,100}\b(unpaid|could not be delivered|couldn'?t be delivered|cannot be delivered|can'?t be delivered|undeliverable|incomplete address|on hold|held|failed|returned to sender|redeliver\w*|reschedul\w*)\b""",
@@ -382,6 +408,28 @@ object PressureRules {
             """\bdo not (restart|turn off|shut down|close)\b.{0,40}\b(computer|pc|device|phone|laptop|browser)?""",
         ),
         Kind.AccountLink to r(
+            """\b(been |is )?placed on hold\b""",
+            """\b(registration|app|account|membership|payment method|card)\b.{0,30}\bexpires?\b.{0,60}\b(renew|update|here)\b""",
+            """\b(iphone|ipad|phone|device)\b.{0,40}\b(has been |was )?(found|located)\b""",
+            """\bupdate (the |your )?firmware\b""",
+            """\b(account|a/c|card|access|profile|banking|sim)\b.{0,30}\bwill be (suspend|block|close|deactivate|terminate|restrict)\w*""",
+            """\b(restrict|suspend)\b.{0,20}\b(onto |on )?(your )?(online|banking|account|access|card)\b""",
+            """\bto avoid (the )?(closure|suspension|termination|deactivation|blocking|restrictions?|cancell?ation)\b""",
+            """\bhold (has been )?placed on your\b""",
+            """\b(upgraded? security|security (upgrade|update)|(covid[- ]?19|new) upgrade)\b""",
+            """\b(account|card|access|profile|service|banking|app|sim|log ?in|apple id|icloud|business manager|membership|mailbox|e-?mail|ebt[- ]card|number)\b.{0,40}\b(suspended|locked|limited|restricted|blocked|block|frozen|deactivated|disabled|on hold|paused|terminated|no longer (confirmed|verified)|not been verified)\b""",
+            """\b(suspended|locked|limited|restricted|blocked|frozen|deactivated|disabled)\b.{0,40}\b(account|card|access|profile|online|banking|app|log ?in|payment)\b""",
+            """\b(unusual|suspicious|irregular\w*|unauthori[sz]ed|unrecogni[sz]ed)\b.{0,80}\b(visit|click|tap|follow|log ?in|login|verify|confirm|review|secure|cancel|link|proceed|let us know)\b""",
+            """\b(new (device|location)|failed log ?in|log ?in attempt|sign-?in attempt|payment was attempted|attempts have been made|tried to transfer)\b""",
+            """\b(if (this|it) (was|is)(n'?t| not) (you|yours)|if you did(n'?t| not) (do|make|authori[sz]e|request|initiate) (this|it)|wasn'?t you\?|if you don'?t authori[sz]e)\b.{0,80}\b(visit|click|tap|follow|cancel|link|log ?in|go to|verify|let us know)\b""",
+            """\b(problem|issue|irregularit\w+) with your (account|profile|payment|card|billing|service|bill)\b|\bwe (were|are) unable to (process|charge|verify|validate)\b|\b(payment|bill|billpay|direct debit|e-?tag payment)\b.{0,20}\b(did not|didn'?t|could not|couldn'?t|was not|wasn'?t) (process|go through|be processed|charged|succeed)\w*""",
+            """\b(update|confirm|verify|validate|renew)\b.{0,30}\b(your )?(membership|profile|payment method|bill|subscription|details|information|credentials|e-?mail|kyc|pan ?card|license|licence|driver)\b.{0,60}\b(to (continue|avoid|keep|prevent|restore|regain)|or (we|your|it)|within|immediately|suspension|cancell?ation|restricted|block\w*|termination)\b""",
+            """\b(regain|restore|unlock|reactivat\w*|remove (any )?(current )?restrictions?)\b.{0,30}\b(access|account|service|card|profile)\b""",
+            """\b(pan ?card|kyc|aadhaar|sim document|document)\b.{0,80}\b(block\w*|suspend\w*|expire\w*|deactivat\w*)\b""",
+            """\b(irs|hmrc|dvla|c\.?r\.?a\b|canada revenue|revenue agency|mygov|gov\.?uk|dmv|social security|income ?tax|department of motor)\b.{0,150}\b(visit|click|tap|link|here|update|validate|verify|confirm|claim|review|submit|request|deposit)\b""",
+            """\btoll\b.{0,80}\b(not charged|unpaid|overdue|outstanding|balance|notice)\b|\b(e-?tag|e-?toll|tollway)\b.{0,60}\b(unpaid|not charged|overdue|pay)\b""",
+            """\brequires? (urgent |immediate )?(verification|validation|action)\b|\baction required\b""",
+            """\b(new (mobile|app|security) update|security upgrade|new online security system)\b""",
             """\bpayment (was |has been )?(declined|failed|unsuccessful)\b""",
             """\bbilling (details|info\w*)\b""",
             """\bpassword (expires|will expire|has expired|is expiring)\b""",
@@ -671,6 +719,12 @@ object PressureRules {
     /** Someone retelling a scam or warning a friend, not running one. */
     private val warning = Regex("""\b(it was a scam|it'?s a scam|that'?s a scam|is a scam|be careful|watch out|heads up|beware|i hung up|i reported|don'?t fall for|nearly fell for|almost fell for|got scammed|tried to scam|don'?t click|got hacked|was hacked)\b""", RegexOption.IGNORE_CASE)
 
+    /** "Click the link below" when the link itself sits in a preview, a button or was cut off. */
+    private val linkSaid = Regex("""\b(click|tap|visit|follow|proceed to|go to|open)\b.{0,30}\b(link|here|below|website|site|portal|url)\b|\b(the |this )?link (below|provided|above)\b|\bbelow (the )?link\b|\b(update|confirm|verify|claim|review|renew)\b.{0,30}\bhere\b|\bnot you\?.{0,20}\bvisit\b""", RegexOption.IGNORE_CASE)
+    private val avoidThreat = Regex("""\b(in order )?to avoid (the )?(suspension|closure|termination|deactivation|blocking|restrictions?|cancell?ation|being (blocked|suspended))\b|\bor (your )?(account|card|service|sim) will be (blocked|suspended|closed|deactivated|terminated)\b""", RegexOption.IGNORE_CASE)
+    private val callNow = Regex("""\bcall\b.{0,30}\b(immediately|now|office|customer ?care|helpline|for verification)\b|\b(contact|call)\b.{0,20}\b(customer ?care|our (office|officer))\b""", RegexOption.IGNORE_CASE)
+    private val simBlock = Regex("""\b(atm|card|account|a/c)\b.{0,60}\bblock\w*\b.{0,60}\b(not updated|update|kyc|verify)\b|\b(kyc|pan ?card|sim|document|electricity|power|connection)\b.{0,80}\b(block\w*|suspend\w*|expire\w*|deactivat\w*|disconnect\w*)\b""", RegexOption.IGNORE_CASE)
+
     private val url = Regex("""\b((https?://)?([a-z0-9-]+\.)+[a-z]{2,}(/\S*)?)""", RegexOption.IGNORE_CASE)
 
     /** Text-speak and common misspellings, so "pls verify ur acct b4" reads like the rules expect. */
@@ -685,6 +739,9 @@ object PressureRules {
 
     private fun normalize(text: String): String {
         var t = text.replace(Regex("""[’‘]"""), "'").replace(Regex("""\s+"""), " ").trim()
+        t = t.replace(Regex("""(?<=[a-z])I(?=[a-z]|\b)"""), "l").replace(Regex("""(?<=[a-zA-Z])0(?=[a-zA-Z])|(?<=[a-zA-Z]{2})0\b"""), "o").replace(Regex("""\blf\b"""), "if")
+            .replace(Regex("""(?<=[A-Za-z])_(?=[A-Za-z])"""), "").replace(Regex("""(?<=[A-Za-z])1(?=[A-Za-z])"""), "i")
+            .replace(Regex("""\b[kK][ .]{1,2}[yY][ .]{1,2}[cC]\b"""), "kyc")
         shorthand.forEach { (re, b) -> t = re.replace(t, b) }
         return t
     }
@@ -703,7 +760,7 @@ object PressureRules {
     private val cThreat = c("""\b(frozen|locked|blocked|suspended|restricted|disabled|breach\w*|hacked|hackers?|compromised|accessed|fraud case|court|arrest\w*|police|interpol|fbi|efcc|irs|unpaid|taxes|recorded|camera|spam|risk control|penalty|prosecution|lawsuit|detected|unusual|suspicious|violation|illegal|at risk|error|stranded|stuck|losses|seized|crime|overdue|permanent loss|deactivat\w+|pending|(didn'?t|did not) request|wasn'?t you|not you|final notice|mandatory|adult sites?|colleagues|or i (share|send|post|tell|expose)|proof)\b""")
     private val cAuthority = c("""\b(support|admin|administrator|team|customer care|customer service|foundation|official|interpol|fbi|security|compliance|agent|department|moderator|mods?|government|records|binance|coinbase|kraken|okx|bybit|phantom|solflare|ledger|trezor|metamask|telegram|solana mobile|solana foundation|validator|dev|developer|captain|general|agency|advisor|manager|courier|ethereum foundation)\b""")
     private val cUrgency = c("""\b(now|urgent\w*|immediately|within \d+|last (step|chance)|today|tonight|only \d+ (spots?|places?|seats?) left|expires?|hurry|quick(ly)?|asap|help me|emergency|stranded)\b""")
-    private val official = c("""\b(in the app|in (the )?settings|official app|open the (\w+ )?app|(via|through|in) the (\w+ )?app|go to (security|settings)|will never (ask|call)|never share|do not disclose|no action (is )?needed|in the [\w ]{1,25} section|credited to your)\b""")
+    private val official = c("""\b(in the app|in (the )?settings|official app|open the (\w+ )?app|(via|through|in) the (\w+ )?app|go to (security|settings)|will never (ask|call)|never share|do not disclose|no action (is )?needed|in the [\w ]{1,25} section|nearest (branch|shop|store|office)|visit (any|your|the) (\w+ )?branch|credited to your)\b""")
     private val cAmount = c("""[\$€£₦₹₱]\s?\d|\b(rs\.?|inr|php|ksh)\s?\d|\b\d[\d,.]*\s?(k|usd|usdt|usdc|btc|eth|sol|naira|ngn|dollars?)\b|\b(fee|money|cash|funds)\b""")
 
     /** Points for each building block; returns the tactic to report, or null below the bar. */
@@ -756,7 +813,7 @@ object PressureRules {
                 k in setOf(Kind.FakeSupport, Kind.UrgentSend, Kind.AccountLink) && sendsYouToTheApp -> false
                 warns && k in setOf(Kind.FakeSupport, Kind.UrgentSend, Kind.Giveaway, Kind.SafeAccount, Kind.Threat, Kind.Bait, Kind.AccountLink, Kind.LinkBait, Kind.Authority) -> false
                 k == Kind.TechSupport -> hasPhone || link
-                k == Kind.AccountLink -> link
+                k == Kind.AccountLink -> link || linkSaid.containsMatchIn(t) || avoidThreat.containsMatchIn(t) || (hasPhone || callBack.containsMatchIn(t) || callNow.containsMatchIn(t)) && simBlock.containsMatchIn(t)
                 // A bank's own debit alert names the masked account and a way to block the card.
                 k == Kind.Callback -> (hasPhone || callBack.containsMatchIn(t)) && !bankAlert.containsMatchIn(t)
                 k == Kind.Marketplace -> isMoney
@@ -766,7 +823,7 @@ object PressureRules {
                 k == Kind.FakeRecruiter -> job.containsMatchIn(t)
                 k == Kind.IdentityAsk -> asksToDo.containsMatchIn(t)
                 k == Kind.CodeTheft -> handOver.containsMatchIn(t)
-                k == Kind.Delivery -> link
+                k == Kind.Delivery -> link || linkSaid.containsMatchIn(t)
                 k == Kind.BankChange -> isMoney && asksToDo.containsMatchIn(t) || Regex("""\b(use|send|pay)\b""", RegexOption.IGNORE_CASE).containsMatchIn(t)
                 k == Kind.PaidListing -> isCrypto
                 k == Kind.Charity -> true
