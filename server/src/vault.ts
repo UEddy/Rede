@@ -277,8 +277,8 @@ export function explain(raw: string): string {
 export function rpcChain(url: string, fetcher: typeof fetch = fetch): Chain {
   let id = 0;
   async function call<T>(method: string, params: unknown[]): Promise<T> {
-    const res = await fetcher(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }) });
-    if (!res.ok) throw new VaultError(503, `Solana devnet answered ${res.status}.`);
+    const res = await fetcher(url, { method: "POST", headers: { "content-type": "application/json", "user-agent": "reved-api/1.0" }, body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }) });
+    if (!res.ok) throw new VaultError(503, `Solana devnet answered ${res.status}: ${(await res.text().catch(() => "")).slice(0, 120)}`);
     const json = (await res.json()) as { result?: T; error?: { message: string; data?: { logs?: string[] } } };
     if (json.error) throw new Error(`${json.error.message} ${(json.error.data?.logs ?? []).join(" ")}`);
     return json.result as T;
