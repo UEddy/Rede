@@ -14,6 +14,8 @@ import app.reved.net.PlatformResult
 import app.reved.net.RevedApi
 import app.reved.net.TokenResult
 import app.reved.net.WalletValue
+import app.reved.chat.ChatListener
+import app.reved.chat.PressureRules
 import app.reved.guard.GuardRules
 import app.reved.guard.GuardService
 import app.reved.guard.GuardSignals
@@ -67,7 +69,11 @@ data class AppState(
     val token: Load<TokenResult> = Load.Idle,
     val apiBase: String = BuildConfig.API_BASE,
     val guard: GuardStatus = GuardStatus(),
+    /** Something to check, handed over from the warning ("Check what they sent me"). */
+    val checkPrefill: CheckPrefill? = null,
 )
+
+data class CheckPrefill(val site: Boolean, val text: String)
 
 /** What the guard setup and the Home card show. */
 data class GuardStatus(
@@ -76,6 +82,10 @@ data class GuardStatus(
     val overlay: Boolean = false,
     val notifications: Boolean = false,
     val phone: Boolean = false,
+    /** Notification access for chat pressure (F2). */
+    val chats: Boolean = false,
+    /** The latest pushy message, as "App: quote", while it still counts. */
+    val lastChat: String? = null,
     val wallets: List<String> = emptyList(),
     /** Package → name of installed remote-control apps (F3). */
     val remoteAccess: Map<String, String> = emptyMap(),
@@ -156,6 +166,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             overlay = GuardSignals.hasOverlay(app),
             notifications = GuardSignals.hasNotifications(app),
             phone = GuardSignals.hasPhonePermission(app),
+            chats = ChatListener.enabled(app),
+            lastChat = guardStore.chatReason()?.takeIf { System.currentTimeMillis() - guardStore.chatAt < GuardRules.CHAT_WINDOW_MS }
+                ?.let { "${it.app}: “${it.quote}”" },
             wallets = Packages.wallets(app.packageManager, app.packageName).values.sorted(),
             remoteAccess = Packages.remoteAccess(app.packageManager),
             trustedName = guardStore.trustedName,
@@ -184,6 +197,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun simulateCall() {
         guardStore.simulatedCallUntil = System.currentTimeMillis() + GuardRules.SIMULATED_CALL_MS
         refreshGuard()
+    }
+
+    /** Try-it panel: runs the real chat rules on a sample scam message. Labelled "Demo chat". */
+    fun trySampleChat() {
+        val m = PressureRules.check(SAMPLE_CHAT) ?: return
+        guardStore.recordChat("Demo chat", m.quote, System.currentTimeMillis(), m.target, m.kinds.first().label)
+        refreshGuard()
+    }
+
+    fun clearChat() {
+        guardStore.clearChat()
+        refreshGuard()
+    }
+
+    /** "Check what they sent me": opens Check with the link or token from the pushy message, and runs it. */
+    fun checkFromChat() {
+        val target = guardStore.chatTarget?.takeIf { System.currentTimeMillis() - guardStore.chatAt < GuardRules.CHAT_WINDOW_MS } ?: return
+        val site = '.' in target && !target.matches(Regex("[1-9A-HJ-NP-Za-km-z]{32,44}"))
+        _state.update { it.copy(checkPrefill = CheckPrefill(site, target)) }
+        if (site) checkPlatform(target) else checkToken(target)
     }
 
     fun previewWarning(context: Context) = GuardService.showWarning(context, "your wallet", preview = true)
@@ -419,6 +452,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val STATEMENT = "Sign in to Reved. This doesn't cost anything and can't move your funds."
+        const val SAMPLE_CHAT = "Binance support: your account is frozen. Pay the 0.5 SOL unlock fee within 30 minutes at binance-support.net/verify"
         private const val K_ROUTE = "wallet.route"
         private const val ROUTE_PHANTOM = "phantom"
         private const val K_PENDING = "phantom.pending"

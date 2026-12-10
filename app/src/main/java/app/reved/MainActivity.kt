@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
         if (intent?.getIntExtra(EXTRA_TAB, -1) == TAB_CHECK) {
             if (!vm.state.value.signedIn) vm.browseAsGuest()
             tabRequest.value = TAB_CHECK
+            vm.checkFromChat()
         }
     }
 
@@ -110,6 +111,9 @@ class MainActivity : ComponentActivity() {
                 tabRequest.value = null
             }
         }
+        LaunchedEffect(state.checkPrefill) {
+            state.checkPrefill?.let { mode = if (it.site) CheckMode.Site else CheckMode.Token }
+        }
         BackHandler(enabled = tab != 0 || guardOpen) { if (guardOpen) guardOpen = false else tab = 0 }
 
         val insets = WindowInsets.safeDrawing.asPaddingValues()
@@ -133,6 +137,8 @@ class MainActivity : ComponentActivity() {
                             onSimulateCall = vm::simulateCall,
                             onPreview = { vm.previewWarning(this@MainActivity) },
                             onPermissionResult = vm::refreshGuard,
+                            onSampleChat = vm::trySampleChat,
+                            onClearChat = vm::clearChat,
                         )
                     } else {
                         HomeScreen(state, padding, onRefresh = vm::refreshWallet, onCheck = { mode = it; tab = 1 }, onSignIn = vm::leaveGuest, onGuard = { guardOpen = true })

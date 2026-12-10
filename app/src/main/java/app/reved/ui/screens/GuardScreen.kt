@@ -65,6 +65,8 @@ fun GuardScreen(
     onSimulateCall: () -> Unit,
     onPreview: () -> Unit,
     onPermissionResult: () -> Unit,
+    onSampleChat: () -> Unit = {},
+    onClearChat: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onPermissionResult() }
@@ -105,7 +107,10 @@ fun GuardScreen(
                 Step(3, "Keep the guard running", "A quiet notification shows while it's on.", guard.notifications) {
                     if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                Step(4, "Spot every phone call (optional)", "Reved already notices calls from the phone's sound mode. This also catches held calls.", guard.phone) {
+                Step(4, "Notice pushy messages (optional)", "Notification access. Reved reads chat apps only and checks them on this phone. No message leaves it.", guard.chats) {
+                    open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                }
+                Step(5, "Spot every phone call (optional)", "Reved already notices calls from the phone's sound mode. This also catches held calls.", guard.phone) {
                     ask.launch(Manifest.permission.READ_PHONE_STATE)
                 }
             }
@@ -130,7 +135,7 @@ fun GuardScreen(
                 }
             }
         }
-        item { TryIt(guard, onSimulateCall, onPreview, Modifier.padding(horizontal = 16.dp)) }
+        item { TryIt(guard, onSimulateCall, onPreview, onSampleChat, onClearChat, Modifier.padding(horizontal = 16.dp)) }
     }
 }
 
@@ -219,7 +224,7 @@ fun RemoteAccessCard(apps: Map<String, String>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TryIt(guard: GuardStatus, onSimulateCall: () -> Unit, onPreview: () -> Unit, modifier: Modifier) {
+private fun TryIt(guard: GuardStatus, onSimulateCall: () -> Unit, onPreview: () -> Unit, onSampleChat: () -> Unit, onClearChat: () -> Unit, modifier: Modifier) {
     val simulating = guard.simulatedCallUntil > System.currentTimeMillis()
     RevedCard(modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -236,6 +241,16 @@ private fun TryIt(guard: GuardStatus, onSimulateCall: () -> Unit, onPreview: () 
         Spacer(Modifier.height(10.dp))
         FilledTonalButton(onClick = onSimulateCall, enabled = !simulating, modifier = Modifier.fillMaxWidth()) {
             Text(if (simulating) "Simulated call on. Now open a wallet." else "Simulate a call for 2 minutes")
+        }
+        Spacer(Modifier.height(8.dp))
+        FilledTonalButton(onClick = onSampleChat, modifier = Modifier.fillMaxWidth()) { Text("Try a sample scam message") }
+        guard.lastChat?.let { chat ->
+            Text(
+                "Caught: $chat",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            TextButton(onClick = onClearChat) { Text("Forget this message") }
         }
         if (guard.wallets.isNotEmpty()) {
             Text(

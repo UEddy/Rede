@@ -32,11 +32,13 @@ class GuardSignals(private val context: Context, private val store: GuardStore =
 
     /** When each installed remote-control app was last in front, within the warning window. */
     fun remoteAccessLastUsed(now: Long): Map<String, Long> {
-        if (!hasUsageAccess(context)) return emptyMap()
+        val seen = store.remoteSeen()
+        if (!hasUsageAccess(context)) return seen
         val stats = usage.queryAndAggregateUsageStats(now - GuardRules.REMOTE_WINDOW_MS, now)
-        return Packages.REMOTE_ACCESS.mapNotNull { (pkg, name) ->
+        val used = Packages.REMOTE_ACCESS.mapNotNull { (pkg, name) ->
             stats[pkg]?.lastTimeUsed?.takeIf { it > 0 }?.let { name to it }
         }.toMap()
+        return (used.keys + seen.keys).associateWith { maxOf(used[it] ?: 0, seen[it] ?: 0) }
     }
 
     fun current(now: Long = System.currentTimeMillis()) = Signals(

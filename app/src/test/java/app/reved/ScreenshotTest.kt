@@ -114,7 +114,10 @@ class ScreenshotTest {
 
     @Test fun guardSetup() = shot("06_guard_setup") {
         GuardScreen(
-            GuardStatus(usageAccess = true, notifications = true, wallets = listOf("Phantom"), trustedName = "Ada", trustedPhone = "+234 803 000 0000"),
+            GuardStatus(
+                usageAccess = true, notifications = true, chats = true, wallets = listOf("Phantom"), trustedName = "Ada", trustedPhone = "+234 803 000 0000",
+                lastChat = "Demo chat: “Binance support: your account is frozen. Pay the 0.5 SOL unlock fee…”",
+            ),
             pad, {}, {}, { _, _ -> }, {}, {}, {},
         )
     }
@@ -128,7 +131,7 @@ class ScreenshotTest {
 
     @Test fun warningChat() = shot("08_warning_chat", dark = true) {
         WarningScreen(
-            "Solflare", listOf(Reason.Chat("WhatsApp", "Pay the 0.5 SOL unlock fee within 30 minutes or your profits are frozen")), stake, "", clock - 12_000,
+            "Solflare", listOf(Reason.Chat("WhatsApp", "Pay the 0.5 SOL unlock fee within 30 minutes or your profits are frozen", "asks for a fee or tax before you can withdraw")), stake, "", clock - 12_000,
             {}, {}, {}, {}, clock = { clock },
         )
     }

@@ -69,6 +69,9 @@ fun CheckScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     var site by rememberSaveable { mutableStateOf("") }
     var token by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(state.checkPrefill) {
+        state.checkPrefill?.let { if (it.site) site = it.text else token = it.text }
+    }
 
     Column(
         Modifier

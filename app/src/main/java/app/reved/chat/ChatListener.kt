@@ -1,0 +1,68 @@
+package app.reved.chat
+
+import android.app.Notification
+import android.content.ComponentName
+import android.content.Context
+import android.os.Build
+import android.os.Bundle
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationManagerCompat
+import app.reved.guard.GuardStore
+import app.reved.guard.Packages
+
+/**
+ * F2: reads notifications from chat apps only, runs [PressureRules] on the phone, and keeps the
+ * latest match for an hour so opening a wallet shows the warning. Message text never leaves the
+ * phone and nothing else is stored.
+ *
+ * It also notices a remote-control app posting its "session active" notification (F3).
+ */
+class ChatListener : NotificationListenerService() {
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        val store = GuardStore(this)
+        Packages.REMOTE_ACCESS[sbn.packageName]?.let { app ->
+            if (sbn.isOngoing) store.recordRemote(app, System.currentTimeMillis())
+            return
+        }
+        val app = CHAT_APPS[sbn.packageName] ?: return
+        val n = sbn.notification
+        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        val text = latestText(n.extras) ?: return
+        val match = PressureRules.check(text) ?: return
+        store.recordChat(app, match.quote, System.currentTimeMillis(), match.target, match.kinds.first().label)
+    }
+
+    private fun latestText(extras: Bundle): String? {
+        // Chat apps use MessagingStyle; the newest message is last.
+        val messages = if (Build.VERSION.SDK_INT >= 33) {
+            extras.getParcelableArray(Notification.EXTRA_MESSAGES, android.os.Parcelable::class.java)
+        } else {
+            @Suppress("DEPRECATION") extras.getParcelableArray(Notification.EXTRA_MESSAGES)
+        }
+        val last = messages?.lastOrNull() as? Bundle
+        return last?.getCharSequence("text")?.toString()
+            ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
+            ?: extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+    }
+
+    companion object {
+        /** The only apps whose notifications Reved reads. */
+        val CHAT_APPS = mapOf(
+            "com.whatsapp" to "WhatsApp",
+            "com.whatsapp.w4b" to "WhatsApp Business",
+            "org.telegram.messenger" to "Telegram",
+            "org.thoughtcrime.securesms" to "Signal",
+            "com.facebook.orca" to "Messenger",
+            "com.instagram.android" to "Instagram",
+            "com.twitter.android" to "X",
+            "com.discord" to "Discord",
+            "com.google.android.apps.messaging" to "Messages",
+            "com.samsung.android.messaging" to "Messages",
+        )
+
+        fun enabled(context: Context) = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
+        fun component(context: Context) = ComponentName(context, ChatListener::class.java)
+    }
+}

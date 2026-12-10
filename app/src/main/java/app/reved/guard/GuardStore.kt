@@ -50,17 +50,29 @@ class GuardStore(context: Context) {
         get() = prefs.getLong("chatAt", 0)
         set(v) = prefs.edit { putLong("chatAt", v) }
 
-    fun recordChat(app: String, quote: String, at: Long) = prefs.edit {
+    fun recordChat(app: String, quote: String, at: Long, target: String? = null, why: String? = null) = prefs.edit {
         putString("chatApp", app); putString("chatQuote", quote); putLong("chatAt", at)
+        if (target == null) remove("chatTarget") else putString("chatTarget", target)
+        if (why == null) remove("chatWhy") else putString("chatWhy", why)
     }
+
+    /** The link or token address in that message, for "Check what they sent me". */
+    val chatTarget: String? get() = prefs.getString("chatTarget", null)
+
+    /** A remote-control app showed a live-session notification. */
+    fun recordRemote(app: String, at: Long) = prefs.edit { putLong("remote.$app", at) }
+
+    fun remoteSeen(): Map<String, Long> = Packages.REMOTE_ACCESS.values.mapNotNull { app ->
+        prefs.getLong("remote.$app", 0).takeIf { it > 0 }?.let { app to it }
+    }.toMap()
 
     fun chatReason(): Reason.Chat? {
         val app = prefs.getString("chatApp", null) ?: return null
         val quote = prefs.getString("chatQuote", null) ?: return null
-        return Reason.Chat(app, quote)
+        return Reason.Chat(app, quote, prefs.getString("chatWhy", null) ?: "")
     }
 
-    fun clearChat() = prefs.edit { remove("chatApp"); remove("chatQuote"); remove("chatAt") }
+    fun clearChat() = prefs.edit { remove("chatApp"); remove("chatQuote"); remove("chatAt"); remove("chatTarget"); remove("chatWhy") }
 
     fun listen(onChange: () -> Unit): SharedPreferences.OnSharedPreferenceChangeListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> onChange() }.also { prefs.registerOnSharedPreferenceChangeListener(it) }

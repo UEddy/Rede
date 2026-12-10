@@ -266,7 +266,8 @@ private fun WhyRow(r: Reason, now: Long, danger: Color) {
         Reason.Call -> Icons.Rounded.Call to "You're on a call. Scammers keep you talking so you send before you think."
         Reason.SimulatedCall -> Icons.Rounded.Science to "Demo: a simulated call is on. This is what a real call would show."
         is Reason.RemoteAccess -> Icons.Rounded.ScreenShare to "${r.app} was open in the last 30 minutes. It lets someone see and control your phone."
-        is Reason.Chat -> Icons.Rounded.Chat to "A message in ${r.app} looked like pressure: “${r.quote}”"
+        is Reason.Chat -> Icons.Rounded.Chat to
+            if (r.why.isNotBlank()) "A message in ${r.app} ${r.why}: “${r.quote}”" else "A message in ${r.app} looked like pressure: “${r.quote}”"
         is Reason.CoolingOff -> {
             val left = ((r.untilMs - now) / 1000).coerceAtLeast(0)
             Icons.Rounded.Timer to "Cool-off: %d:%02d left. You chose this so nobody could rush you.".format(left / 60, left % 60)
