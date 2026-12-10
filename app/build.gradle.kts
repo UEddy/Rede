@@ -28,7 +28,7 @@ android {
         // Where the Reved API runs. Override with -PrevedApiBase=https://... or in local.properties.
         val apiBase = (project.findProperty("revedApiBase") as String?)
             ?: localProp("reved.apiBase")
-            ?: "http://10.0.2.2:8787"
+            ?: "https://reved-api.eddyudotong.workers.dev"
         buildConfigField("String", "API_BASE", "\"$apiBase\"")
         buildConfigField("String", "SIWS_DOMAIN", "\"reved.pages.dev\"")
     }

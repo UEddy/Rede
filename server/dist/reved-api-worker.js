@@ -3291,6 +3291,61 @@ __name(rpc, "rpc");
 async function walletValue(cg, fetchImpl, rpcUrl, owner, currency = "usd") {
   if (!isSolanaAddress(owner)) throw new RangeError("Not a Solana address");
   const vs = currency.toLowerCase();
+  if (cg.mode === "pro") {
+    const fromCg = await walletFromCoinGecko(cg, owner).catch(() => null);
+    if (fromCg) return finish(cg, owner, vs, fromCg.holdings, fromCg.sol);
+  }
+  return walletFromRpc(cg, fetchImpl, rpcUrl, owner, vs);
+}
+__name(walletValue, "walletValue");
+async function walletFromCoinGecko(cg, owner) {
+  const res = await cg.get(
+    `/onchain/wallets/${owner}/balances`,
+    { networks: "solana", per_page: 100 },
+    60
+  );
+  let sol = 0;
+  const holdings = [];
+  for (const b of res.data.attributes.balances ?? []) {
+    const amount = b.balance != null ? Number(b.balance) : Number(b.balance_raw) / 10 ** b.decimals;
+    if (!Number.isFinite(amount) || amount === 0) continue;
+    const mint = b.token_type === "native" ? SOL_MINT : b.address;
+    if (b.token_type === "native") sol += amount;
+    const priceUsd = b.price_usd == null ? null : Number(b.price_usd);
+    const valueUsd = b.value_usd == null ? null : Number(b.value_usd);
+    holdings.push({ mint, amount, priceUsd, valueUsd });
+  }
+  return { holdings, sol };
+}
+__name(walletFromCoinGecko, "walletFromCoinGecko");
+async function finish(cg, owner, vs, holdings, sol) {
+  let fx = 1;
+  if (vs !== "usd") {
+    const sp = await cg.get(
+      "/simple/price",
+      { ids: "solana", vs_currencies: `usd,${vs}` },
+      60
+    );
+    const usd = sp.solana?.usd;
+    const local = sp.solana?.[vs];
+    if (!usd || !local) throw new RangeError(`CoinGecko has no ${vs.toUpperCase()} rate`);
+    fx = local / usd;
+  }
+  holdings.sort((a, b) => (b.valueUsd ?? -1) - (a.valueUsd ?? -1));
+  const totalUsd = holdings.reduce((s, h) => s + (h.valueUsd ?? 0), 0);
+  return {
+    owner,
+    currency: vs,
+    total: totalUsd * fx,
+    totalUsd,
+    sol,
+    holdings: holdings.slice(0, 20),
+    unpriced: holdings.filter((h) => h.valueUsd == null).length,
+    pricedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+}
+__name(finish, "finish");
+async function walletFromRpc(cg, fetchImpl, rpcUrl, owner, vs) {
   const [lamports, ...accountLists] = await Promise.all([
     rpc(fetchImpl, rpcUrl, "getBalance", [owner, { commitment: "confirmed" }]),
     ...TOKEN_PROGRAMS.map(
@@ -3325,19 +3380,7 @@ async function walletValue(cg, fetchImpl, rpcUrl, owner, currency = "usd") {
       if (Number.isFinite(n)) prices.set(mint, n);
     }
   }
-  let fx = 1;
-  if (vs !== "usd") {
-    const sp = await cg.get(
-      "/simple/price",
-      { ids: "solana", vs_currencies: `usd,${vs}` },
-      60
-    );
-    const usd = sp.solana?.usd;
-    const local = sp.solana?.[vs];
-    if (!usd || !local) throw new RangeError(`CoinGecko has no ${vs.toUpperCase()} rate`);
-    fx = local / usd;
-    if (!prices.has(SOL_MINT)) prices.set(SOL_MINT, usd);
-  } else if (!prices.has(SOL_MINT)) {
+  if (!prices.has(SOL_MINT)) {
     const sp = await cg.get("/simple/price", { ids: "solana", vs_currencies: "usd" }, 60);
     if (sp.solana?.usd) prices.set(SOL_MINT, sp.solana.usd);
   }
@@ -3346,20 +3389,9 @@ async function walletValue(cg, fetchImpl, rpcUrl, owner, currency = "usd") {
     const priceUsd = prices.get(mint) ?? null;
     return { mint, amount, priceUsd, valueUsd: priceUsd == null ? null : amount * priceUsd };
   });
-  holdings.sort((a, b) => (b.valueUsd ?? -1) - (a.valueUsd ?? -1));
-  const totalUsd = holdings.reduce((s, h) => s + (h.valueUsd ?? 0), 0);
-  return {
-    owner,
-    currency: vs,
-    total: totalUsd * fx,
-    totalUsd,
-    sol: amounts.get(SOL_MINT) ?? 0,
-    holdings: holdings.slice(0, 20),
-    unpriced: holdings.filter((h) => h.valueUsd == null).length,
-    pricedAt: (/* @__PURE__ */ new Date()).toISOString()
-  };
+  return finish(cg, owner, vs, holdings, amounts.get(SOL_MINT) ?? 0);
 }
-__name(walletValue, "walletValue");
+__name(walletFromRpc, "walletFromRpc");
 
 // src/app.ts
 var ATTRIBUTION = { text: "Data by CoinGecko", url: "https://www.coingecko.com" };

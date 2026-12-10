@@ -178,6 +178,16 @@ describe("walletValue (F4)", () => {
     expect(v.total / v.totalUsd).toBeCloseTo(81403 / 59.62, 0);
   });
 
+  it("uses CoinGecko's wallet balances with a Pro key, without any RPC call", async () => {
+    const f = mockFetch([[/pro-api\.coingecko\.com\/api\/v3\/onchain\/wallets\/.+\/balances\?networks=solana/, () => fixture("cg_wallet_balances.json")]]);
+    const c = new CoinGecko({ apiKey: "k", fetch: f });
+    const v = await walletValue(c, f, "https://rpc.invalid", owner, "usd");
+    expect(v.sol).toBeCloseTo(72.043, 3);
+    expect(v.totalUsd).toBeCloseTo(4299.55 + 19, 2);
+    expect(v.unpriced).toBe(1);
+    expect(f.calls.some((u) => u.includes("rpc.invalid"))).toBe(false);
+  });
+
   it("rejects a bad address", async () => {
     const { cg: c, f } = cg();
     await expect(walletValue(c, f, "x", "not-an-address")).rejects.toThrow(RangeError);
