@@ -22,6 +22,7 @@ import app.reved.safety.SafetyAlerts
 import app.reved.net.Prepared
 import app.reved.net.VaultState
 import app.reved.vault.DeviceKey
+import app.reved.vault.GuardianWatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import app.reved.ui.screens.CheckMode
@@ -694,6 +695,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .putString(K_VAULT_OWNER, owner).putBoolean(K_VAULT_WALLET, !useRevedKey)
             .apply()
         updateVault { it.copy(multisig = multisig, demoTrusted = trustedKey.isBlank(), owner = owner, ownerIsWallet = !useRevedKey, walletNeedsDevnet = false) }
+        GuardianWatch.schedule(getApplication())
         val who = if (useRevedKey) "Your vault is ready." else "Your vault is ready, and your wallet owns it."
         when (made.grant) {
             "genesis" -> "$who Your Seeker Genesis Token got it 0.05 test SOL."
@@ -710,6 +712,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val dest = to.trim().ifEmpty { _state.value.address ?: throw IllegalArgumentException("Enter where to send it.") }
         val owner = v.owner ?: myKey.address
         ownerSigns(host, api.prepareWithdrawal(multisig, owner, dest, Math.round(sol * 1e9), prefs.getString("session", null)))
+        alertTrustedSoon()
         "Withdrawal started. It waits before it can be sent."
     }
 
@@ -773,6 +776,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun signAndSend(p: Prepared, key: DeviceKey): String {
         val signature = withContext(Dispatchers.Default) { key.sign(p.message) }
         return api.submit(p, signature)
+    }
+
+    /**
+     * The trusted person's phone checks on its own; with the stand-in on this phone, look a few
+     * times now so its alert shows while the withdrawal is fresh on devnet.
+     */
+    private fun alertTrustedSoon() {
+        val app = getApplication<Application>()
+        GuardianWatch.schedule(app)
+        viewModelScope.launch(Dispatchers.IO) {
+            repeat(5) {
+                delay(4_000)
+                runCatching { GuardianWatch.check(app) }
+            }
+        }
     }
 
     private fun vaultAction(action: suspend () -> String?) = viewModelScope.launch {

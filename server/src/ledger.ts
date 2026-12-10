@@ -8,11 +8,16 @@ export interface Ledger {
   once(key: string, ttlMs: number): Promise<boolean>;
   /** Counts one use of `key` and says whether it is still within `limit` uses per window. */
   take(key: string, limit: number, windowMs: number): Promise<boolean>;
+  /** Adds `value` to a short list kept under `key` (at most 20, newest kept), for `ttlMs`. */
+  add(key: string, value: string, ttlMs: number): Promise<boolean>;
+  /** The list kept under `key`, or an empty one. */
+  members(key: string): Promise<string[]>;
 }
 
 interface Entry {
   count: number;
   expiresAt: number;
+  values?: string[];
 }
 
 /** The shared rules, over any key-value store with expiry. */
@@ -37,6 +42,19 @@ export class LedgerRules implements Ledger {
     if (live.count >= limit) return false;
     await this.store.put(key, { count: live.count + 1, expiresAt: live.expiresAt });
     return true;
+  }
+
+  async add(key: string, value: string, ttlMs: number): Promise<boolean> {
+    const t = this.now();
+    const e = await this.store.get(key);
+    const values = (e && e.expiresAt > t ? (e.values ?? []) : []).filter((v) => v !== value).concat(value).slice(-20);
+    await this.store.put(key, { count: values.length, expiresAt: t + ttlMs, values });
+    return true;
+  }
+
+  async members(key: string): Promise<string[]> {
+    const e = await this.store.get(key);
+    return e && e.expiresAt > this.now() ? (e.values ?? []) : [];
   }
 }
 
@@ -76,12 +94,15 @@ export class LedgerObject {
   }
 
   async fetch(req: Request): Promise<Response> {
-    const b = (await req.json()) as { op: "once" | "take"; key: string; ttlMs?: number; limit?: number; windowMs?: number };
+    const b = (await req.json()) as { op: "once" | "take" | "add" | "members"; key: string; value?: string; ttlMs?: number; limit?: number; windowMs?: number };
     if ((await this.state.storage.getAlarm()) == null) await this.state.storage.setAlarm(Date.now() + 86_400_000);
+    if (b.op === "members") return Response.json({ ok: true, values: await this.rules.members(b.key) });
     const ok =
       b.op === "once"
         ? await this.rules.once(b.key, b.ttlMs ?? 86_400_000)
-        : await this.rules.take(b.key, b.limit ?? 1, b.windowMs ?? 60_000);
+        : b.op === "add"
+          ? await this.rules.add(b.key, String(b.value ?? ""), b.ttlMs ?? 86_400_000)
+          : await this.rules.take(b.key, b.limit ?? 1, b.windowMs ?? 60_000);
     return Response.json({ ok });
   }
 
@@ -96,13 +117,16 @@ export class LedgerObject {
 /** The Worker's side: sends each call to the one ledger object. */
 export function durableLedger(ns: DoNamespace): Ledger {
   const stub = () => ns.get(ns.idFromName("ledger"));
-  const call = async (body: object) => {
+  const send = async (body: object) => {
     const r = await stub().fetch("https://ledger/", { method: "POST", body: JSON.stringify(body) });
     if (!r.ok) throw new Error(`ledger ${r.status}`);
-    return ((await r.json()) as { ok: boolean }).ok;
+    return (await r.json()) as { ok: boolean; values?: string[] };
   };
+  const call = async (body: object) => (await send(body)).ok;
   return {
     once: (key, ttlMs) => call({ op: "once", key, ttlMs }),
     take: (key, limit, windowMs) => call({ op: "take", key, limit, windowMs }),
+    add: (key, value, ttlMs) => call({ op: "add", key, value, ttlMs }),
+    members: async (key) => (await send({ op: "members", key })).values ?? [],
   };
 }

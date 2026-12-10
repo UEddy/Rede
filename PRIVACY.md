@@ -21,13 +21,14 @@ The server is the reved API, which runs on Cloudflare Workers. It is the only se
 | A signed sign-in message | You sign in with your wallet | To prove the wallet is yours. reved never sees your keys |
 | Vault keys and signed transactions | You use the Cool-off Vault | To build and send the vault's Solana transactions |
 
-The server keeps no database of people. It caches CoinGecko answers for a few minutes. To stop abuse of the free test SOL, it keeps a few counters in a Cloudflare Durable Object: whether a wallet (and a Seeker Genesis Token) already got its test SOL, for a year; how many test vaults were made today, in total and from each network address; how many withdrawals a wallet started in the last hour; and how many token and profit checks came from each network address in the last 10 minutes. Wallet addresses, token addresses and network addresses in those counters are stored as keyed one-way hashes, never in the clear. Used sign-in codes are kept for 11 minutes so they can't be reused. There are no analytics, no ads, and no tracking.
+The server keeps no database of people. It caches CoinGecko answers for a few minutes. To stop abuse of the free test SOL, it keeps a few counters in a Cloudflare Durable Object: whether a wallet (and a Seeker Genesis Token) already got its test SOL, for a year; how many test vaults were made today, in total and from each network address; how many withdrawals a wallet started in the last hour; how many token and profit checks came from each network address in the last 10 minutes; and, for a year, which vaults name each trusted person's reved key, so their phone can be told when a withdrawal is waiting. Wallet addresses, reved keys, token addresses and network addresses in those counters are stored as keyed one-way hashes, never in the clear. Vault addresses are public on Solana already. Used sign-in codes are kept for 11 minutes so they can't be reused. There are no analytics, no ads, and no tracking.
 
 ## What reved keeps on your phone
 
 - Your settings, your trusted person's name and number, and your sign-in session.
 - The last pushy message reved spotted. It's kept so the warning can quote it, and each new one replaces it.
 - The last 12 things checked for you (the app, the site, token or coin, and the result), listed on the Check tab.
+- Which withdrawals from vaults you guard reved already told you about, so it tells you once.
 - A count of what reved checked and caught in the last 35 days, used for the weekly summary. Only the kind of event and its time are kept, not the content.
 - The key that signs for your vault. It's encrypted with a key held in Android Keystore.
 

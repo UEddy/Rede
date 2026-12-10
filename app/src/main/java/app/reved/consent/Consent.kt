@@ -8,7 +8,7 @@ import android.content.Context
  */
 object Consent {
     /** Matches "Version 1" at the top of TERMS.md. */
-    const val VERSION = 1
+    const val VERSION = 2
 
     private fun prefs(context: Context) = context.getSharedPreferences("consent", Context.MODE_PRIVATE)
 

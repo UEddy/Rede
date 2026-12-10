@@ -408,7 +408,7 @@ private fun HowItWorks(myKey: String?) {
         Eyebrow("Be someone's trusted person")
         Spacer(Modifier.height(6.dp))
         Text(
-            "Send them your reved key. When they start a withdrawal, they can send you a link, and you can cancel it from this phone.",
+            "Send them your reved key. When they start a withdrawal, this phone tells you, and you can cancel it here before the wait ends.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

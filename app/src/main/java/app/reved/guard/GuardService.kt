@@ -26,6 +26,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import app.reved.vault.GuardianWatch
 
 /**
  * F1: watches for a wallet coming to the front while someone may be pushing you (a call, a
@@ -62,6 +63,13 @@ class GuardService : Service() {
                 val watching = power.isInteractive && GuardSignals.hasUsageAccess(this@GuardService) &&
                     runCatching { tick(foreground) }.getOrDefault(false)
                 delay(if (watching) 700 else 2_000)
+            }
+        }
+        // For a trusted person: a withdrawal waiting on a vault this phone guards, within about a minute.
+        scope.launch {
+            while (isActive) {
+                if (GuardianWatch.anyKey(this@GuardService)) runCatching { GuardianWatch.check(this@GuardService) }
+                delay(60_000)
             }
         }
         // Breach alerts every six hours, and the weekly summary when it's due.

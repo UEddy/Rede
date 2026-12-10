@@ -40,7 +40,7 @@ reved works at the moments that matter: when the pressure arrives, when your wal
 - **Fake profits (F6).** Once you allow photo access, new screenshots and pictures saved from WhatsApp, Telegram, Signal, Messenger and Discord are read on the phone as they land, so you don't share anything. Camera photos are left alone. You can still share a screenshot to reved, or take a photo of one. Text recognition runs on the phone and pulls out coins, entry prices, dates, gains and leverage. reved compares them with CoinGecko's hourly prices for the date on the screen. With no date, an entry price is checked against the whole period since the trade opened. A gain is checked over the 30 days up to the screenshot's date, or from the entry date when the screen shows one. Dates older than 85 days use the range endpoint, so a screenshot from 2024 still gets an answer. For example, the live API says of the demo screenshot: "SOL never traded at 182.4 USD in that period. The real range was 58.76 USD to 60.69 USD (201% off)."
 
 ### 3. Cool-off Vault (F8)
-The same pause as the guard, for your savings, enforced on-chain. Savings sit in a **Squads v4** vault on Solana, and your own wallet owns it: reved connects to it through Seeker Connect and asks it to sign each step. You add SOL from your wallet in the app. You choose the wait when you make the vault, 24 hours for savings or 2 minutes to try it, and Squads holds every withdrawal for that long. Your trusted person can cancel it from their own phone: they install reved, share their reved key with you once, and open the link you send when a withdrawal starts. The vault has no config authority, so not even you can shorten the wait. The vault's value is shown in your currency using CoinGecko.
+The same pause as the guard, for your savings, enforced on-chain. Savings sit in a **Squads v4** vault on Solana, and your own wallet owns it: reved connects to it through Seeker Connect and asks it to sign each step. You add SOL from your wallet in the app. You choose the wait when you make the vault, 24 hours for savings or 2 minutes to try it, and Squads holds every withdrawal for that long. Your trusted person can cancel it from their own phone: they install reved and share their reved key with you once. From then on their phone checks the vault in the background and alerts them within about a minute when a withdrawal starts, without you sending anything. The "Tell them" link is there too, for a faster heads-up. The vault has no config authority, so not even you can shorten the wait. The vault's value is shown in your currency using CoinGecko.
 
 If your wallet can't connect on devnet, reved can own the vault with a key kept on the phone instead. The screen says which one owns it.
 
@@ -116,6 +116,7 @@ reved API (TypeScript, Hono, on Cloudflare Workers; also runs on Node)
  ├─ /v1/wallet/value    wallet value, priced by CoinGecko
  ├─ /v1/auth/*          Sign-In With Solana
  ├─ /v1/vault/*         Squads v4 vault: create, withdraw, cancel, send (devnet)
+ ├─ /v1/guarding        withdrawals waiting on vaults a reved key guards
  ├─ /v1/alerts          breach alerts feed
  └─ /                   landing page, privacy note, APK download (static)
 ```
@@ -185,7 +186,7 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 ## Honest limits
 
 - The vault runs on **devnet**, with a 2-minute wait so it can be demoed. Mainnet needs only a config change, but it hasn't been audited.
-- In the demo, the trusted person's key is a stand-in on the same phone, so one person can show the cancel. In real use, the trusted person opens the shared link on their own phone.
+- In the demo, the trusted person's key is a stand-in on the same phone, so one person can show the alert and the cancel. In real use, the alert and the cancel happen on the trusted person's own phone. Their phone checks every minute while reved's guard is on, and about every 15 minutes otherwise (Android decides the exact time).
 - Chat and email scanning sees what apps put in their notifications. A message that only shows "New message" can't be checked. A picture in a chat is read once it's saved to the phone (WhatsApp saves them by default) or once you screenshot it, not straight from the notification.
 - On Android 13 and later, an app installed outside a store has to be allowed "restricted settings" before it can read notifications. The Guard tab shows how. Installs from an app store usually skip this step.
 - The server derives its devnet fee payer from the session secret, so rotating that secret means funding a new fee payer.

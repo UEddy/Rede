@@ -61,6 +61,10 @@ import app.reved.ui.screens.VaultScreen
 import app.reved.ui.screens.WelcomeScreen
 import app.reved.ui.screens.YouScreen
 import app.reved.ui.theme.RevedTheme
+import app.reved.vault.GuardianWatch
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogs
 
 class MainActivity : ComponentActivity() {
@@ -72,6 +76,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vm.refreshGuard()
+        GuardianWatch.schedule(this)
+        lifecycleScope.launch(Dispatchers.IO) { runCatching { GuardianWatch.check(applicationContext) } }
     }
 
     private fun handle(intent: Intent?) {

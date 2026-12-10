@@ -30,6 +30,9 @@ class DeviceKey(context: Context, private val name: String) {
     val publicKey: ByteArray by lazy { Ed25519PrivateKeyParameters(seed, 0).generatePublicKey().encoded }
     val address: String get() = Base58.encode(publicKey)
 
+    /** Whether this phone has made the key yet. Reading [address] makes it. */
+    val exists: Boolean get() = prefs.contains(name)
+
     fun sign(message: ByteArray): ByteArray = Ed25519Signer().run {
         init(true, Ed25519PrivateKeyParameters(seed, 0))
         update(message, 0, message.size)

@@ -316,6 +316,12 @@ describe("vault API", () => {
     expect((await post(`/v1/vault/${v.multisig}/withdraw`, wBody)).status).toBe(401);
     const w = await (await post(`/v1/vault/${v.multisig}/withdraw`, wBody, auth)).json();
     expect((await post("/v1/vault/submit", { tx: w.tx, signer: w.signer, signature: phoneSigns(w, owner) })).status).toBe(200);
+    // The trusted person's phone finds the waiting withdrawal on its own, from its reved key.
+    const guarding = await (await app.request(`/v1/guarding?member=${trusted.publicKey.toBase58()}`)).json();
+    expect(guarding.vaults.map((x: { multisig: string }) => x.multisig)).toEqual([v.multisig]);
+    expect(guarding.vaults[0].waiting.map((x: { index: number }) => x.index)).toEqual([w.index]);
+    expect((await (await app.request(`/v1/guarding?member=${owner.publicKey.toBase58()}`)).json()).vaults).toEqual([]);
+    expect((await app.request("/v1/guarding?member=nope")).status).toBe(400);
     const c = await (await post(`/v1/vault/${v.multisig}/cancel`, { member: trusted.publicKey.toBase58(), index: w.index })).json();
     expect((await post("/v1/vault/submit", { tx: c.tx, signer: c.signer, signature: phoneSigns(c, trusted) })).status).toBe(200);
 

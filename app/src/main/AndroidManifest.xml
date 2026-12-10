@@ -111,6 +111,12 @@
                 android:value="Watches for a crypto wallet opening during a call or after a scam message, to show a safety warning over it." />
         </service>
 
+        <!-- For the trusted person: checks now and then for a withdrawal waiting on a vault this phone guards. -->
+        <service
+            android:name=".vault.GuardianWatch$Job"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- F2: reads chat notifications on the phone only. Asked for in the guard setup. -->
         <service
             android:name=".chat.ChatListener"

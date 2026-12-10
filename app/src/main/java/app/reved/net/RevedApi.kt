@@ -57,6 +57,16 @@ class RevedApi(private val baseUrl: () -> String) {
             NewVault(it.getString("multisig"), it.optString("grant", "allowance"))
         }
 
+    /** Vaults this reved key guards, each with the withdrawals waiting on it. */
+    suspend fun guarding(member: String): List<Guarded> {
+        val vaults = get("/v1/guarding?member=${enc(member)}").optJSONArray("vaults") ?: JSONArray()
+        return List(vaults.length()) { i ->
+            val v = vaults.getJSONObject(i)
+            val ws = v.optJSONArray("waiting") ?: JSONArray()
+            Guarded(v.getString("multisig"), List(ws.length()) { k -> VaultState.withdrawal(ws.getJSONObject(k)) })
+        }
+    }
+
     suspend fun vault(multisig: String, currency: String): VaultState = VaultState.from(get("/v1/vault/${enc(multisig)}?currency=${enc(currency)}"))
 
     suspend fun prepareWithdrawal(multisig: String, member: String, to: String, lamports: Long, session: String?): Prepared =
@@ -353,6 +363,8 @@ data class Withdrawal(
     val readyAt: Long?,
 )
 
+data class Guarded(val multisig: String, val waiting: List<Withdrawal>)
+
 data class VaultState(
     val multisig: String,
     val vault: String,
@@ -382,20 +394,19 @@ data class VaultState(
                 timeLock = j.getInt("timeLock"),
                 owner = member("owner"),
                 trusted = member("trusted"),
-                withdrawals = List(ws.length()) { i ->
-                    val w = ws.getJSONObject(i)
-                    Withdrawal(
-                        w.getInt("index"), w.getString("status"),
-                        if (w.isNull("lamports")) null else w.getLong("lamports"),
-                        w.str("to"),
-                        if (w.isNull("readyAt")) null else w.getLong("readyAt"),
-                    )
-                },
+                withdrawals = List(ws.length()) { i -> withdrawal(ws.getJSONObject(i)) },
                 value = value?.dbl("amount"),
                 currency = value?.str("currency"),
                 serverNow = j.optLong("now"),
             )
         }
+
+        fun withdrawal(w: JSONObject) = Withdrawal(
+            w.getInt("index"), w.getString("status"),
+            if (w.isNull("lamports")) null else w.getLong("lamports"),
+            w.str("to"),
+            if (w.isNull("readyAt")) null else w.getLong("readyAt"),
+        )
     }
 }
 

@@ -276,6 +276,8 @@ export function createApp(deps: Deps) {
     // The wait is the person's choice: 2 minutes to try it, or 24 hours for savings they mean to keep.
     const timeLock = WAITS.includes(Number(b.timeLock)) ? Number(b.timeLock) : DEMO_TIME_LOCK;
     const v = await createVault(chain, await payer, b.owner, b.trusted, timeLock, grant);
+    // So the trusted person's phone can find this vault and warn them when a withdrawal starts.
+    if (typeof b.trusted === "string") await ledger.add(`guarding:${await tag(b.trusted)}`, v.multisig, YEAR_MS);
     return c.json({ ...v, grant: grantNote, genesis: genesis != null });
   }));
 
@@ -284,6 +286,26 @@ export function createApp(deps: Deps) {
     // Either the whole transaction, signed by the wallet, or a member key's signature to add.
     if (b.signedTx != null) return c.json(await submitSigned(chain, await payer, b.signedTx));
     return c.json(await submit(chain, await payer, b.tx, b.signer, b.signature));
+  }));
+
+  /**
+   * For the trusted person's phone: the vaults this reved key can cancel withdrawals from, with
+   * any withdrawal that is waiting. Vault membership is public on Solana; this only saves a search.
+   */
+  app.get("/v1/guarding", vaultRoute(async (c) => {
+    const member = (c.req.query("member") ?? "").trim();
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(member)) return c.json({ error: "Add ?member= with a reved key." }, 400);
+    const vaults = [];
+    for (const multisig of (await ledger.members(`guarding:${await tag(member)}`)).slice(-5)) {
+      const state = await vaultState(chain, multisig, Math.floor(now() / 1000)).catch(() => null);
+      if (!state) continue;
+      vaults.push({
+        multisig,
+        timeLock: state.timeLock,
+        waiting: state.withdrawals.filter((w: { status: string }) => w.status === "waiting"),
+      });
+    }
+    return c.json({ vaults });
   }));
 
   app.get("/v1/vault/:multisig", vaultRoute(async (c) => {
