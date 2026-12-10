@@ -16,6 +16,8 @@ export interface Claim {
   gainPct?: number;
   /** Leverage shown next to the gain ("20x"), so the answer can quote the screen as it was. */
   leverage?: number;
+  /** "long" or "short" when the screen says which. Unknown: both are allowed for. */
+  side?: "long" | "short";
   /** Start of the period the gain is for, YYYY-MM-DD. Default 30 days before the end. With a
    * price and no date: the price may be from any day since then. With a gain and a date, the
    * gain is read as ending on that date. */
@@ -69,8 +71,27 @@ function fmt(n: number, currency: string): string {
 function shown(claim: Claim): string {
   const lev = claim.leverage && claim.leverage > 1 ? claim.leverage : null;
   const sym = claim.asset.toUpperCase();
-  if (!lev) return `The screen shows +${claim.gainPct!.toFixed(0)}%`;
-  return `The screen shows +${(claim.gainPct! * lev).toFixed(0)}% at ${lev}x, which needs ${sym} to rise ${claim.gainPct!.toFixed(1)}%`;
+  const side = claim.side === "short" ? " short" : claim.side === "long" ? " long" : "";
+  if (!lev) return `The screen shows +${claim.gainPct!.toFixed(0)}%${side ? ` on a${side}` : ""}`;
+  const move = claim.side === "short" ? "fall" : "rise";
+  return `The screen shows +${(claim.gainPct! * lev).toFixed(0)}% at ${lev}x${side}, which needs ${sym} to ${move} ${claim.gainPct!.toFixed(1)}%`;
+}
+
+/**
+ * The most a trade could have made in the window, before leverage: buying at a low and selling
+ * at a later high (long), or selling at a high and buying back at a later low (short). Comparing
+ * with this rather than the window's start-to-end move means a lucky but real trade is never
+ * called made up.
+ */
+export function bestMoves(prices: number[]): { long: number; short: number } {
+  let low = Infinity, high = -Infinity, long = 0, short = 0;
+  for (const p of prices) {
+    low = Math.min(low, p);
+    high = Math.max(high, p);
+    long = Math.max(long, (p / low - 1) * 100);
+    short = Math.max(short, (1 - p / high) * 100);
+  }
+  return { long, short };
 }
 
 export async function checkClaim(cg: CoinGecko, claim: Claim, now = Date.now()): Promise<ClaimResult> {
@@ -141,20 +162,28 @@ export async function checkClaim(cg: CoinGecko, claim: Claim, now = Date.now()):
         coin: coinInfo,
         real,
         verdict: "fake_price",
-        headline: `${coin.symbol.toUpperCase()} never traded at ${fmt(claim.price, currency)} in that period. The real range was ${fmt(low, currency)} to ${fmt(high, currency)} (${off.toFixed(0)}% off).`,
+        headline: !claim.date && claim.since
+          ? `${coin.symbol.toUpperCase()} hasn't traded at ${fmt(claim.price, currency)} since ${real.from}: the range was ${fmt(low, currency)} to ${fmt(high, currency)} (${off.toFixed(0)}% off). If the screen shows an older date, check it with that date.`
+          : `${coin.symbol.toUpperCase()} never traded at ${fmt(claim.price, currency)} in that period. The real range was ${fmt(low, currency)} to ${fmt(high, currency)} (${off.toFixed(0)}% off).`,
       };
     }
   }
 
   if (claim.gainPct != null) {
-    const gap = claim.gainPct - changePct;
-    if (gap > 15 && claim.gainPct > Math.max(changePct, 0) * 1.5) {
+    const moves = bestMoves(points.map(([, p]) => p));
+    const best = claim.side === "long" ? moves.long : claim.side === "short" ? moves.short : Math.max(moves.long, moves.short);
+    if (claim.gainPct - best > 15 && claim.gainPct > best * 1.5) {
+      const sym = coin.symbol.toUpperCase();
+      const when = to < now - DAY ? `from ${real.from} to ${real.to}` : `since ${real.from}`;
+      const how = claim.side === "short" ? "even shorting at the top and closing at the bottom"
+        : claim.side === "long" ? "even buying at the bottom and selling at the top"
+        : "even trading at the best moments, up or down";
       return {
         claim,
         coin: coinInfo,
         real,
         verdict: "inflated_gain",
-        headline: `${shown(claim)}, but ${coin.symbol.toUpperCase()} actually moved ${changePct >= 0 ? "+" : ""}${changePct.toFixed(1)}% ${to < now - DAY ? `from ${real.from} to ${real.to}` : `since ${real.from}`}.`,
+        headline: `${shown(claim)}, but ${how}, ${sym} moved at most ${best.toFixed(1)}% ${when}.`,
       };
     }
   }

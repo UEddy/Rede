@@ -136,9 +136,22 @@ describe("checkClaim (F6)", () => {
 
   it("catches an inflated gain", async () => {
     const { cg: c } = cg();
-    const r = await checkClaim(c, { asset: "SOL", gainPct: 38, since: "2026-11-15" }, RECORDED_AT);
+    const r = await checkClaim(c, { asset: "SOL", gainPct: 38, side: "long", since: "2026-11-15" }, RECORDED_AT);
     expect(r.verdict).toBe("inflated_gain");
     expect(r.real!.changePct!).toBeLessThan(0);
+    expect(r.headline).toMatch(/even buying at the bottom and selling at the top, SOL moved at most 16\.9% since 2026-11-15\.$/);
+  });
+
+  it("doesn't call a real short a fake: SOL fell, so a short could gain", async () => {
+    const { cg: c } = cg();
+    // SOL fell about 29% from its high in this window: a 20x short showing +500% is possible.
+    const real = await checkClaim(c, { asset: "SOL", gainPct: 25, leverage: 20, side: "short", since: "2026-11-15" }, RECORDED_AT);
+    expect(real.verdict).toBe("consistent");
+    const fake = await checkClaim(c, { asset: "SOL", gainPct: 60, leverage: 20, side: "short", since: "2026-11-15" }, RECORDED_AT);
+    expect(fake.verdict).toBe("inflated_gain");
+    expect(fake.headline).toMatch(/^The screen shows \+1200% at 20x short, which needs SOL to fall 60\.0%, but even shorting at the top and closing at the bottom, SOL moved at most 29\.4%/);
+    // With no side on the screen, either direction counts.
+    expect((await checkClaim(c, { asset: "SOL", gainPct: 25, since: "2026-11-15" }, RECORDED_AT)).verdict).toBe("consistent");
   });
 
   it("checks a dateless entry price against the whole period since", async () => {
@@ -148,22 +161,24 @@ describe("checkClaim (F6)", () => {
     expect(ok.real!.from).toBe("2026-11-15");
     const fake = await checkClaim(c, { asset: "SOL", price: 182.4, since: "2026-11-15" }, RECORDED_AT);
     expect(fake.verdict).toBe("fake_price");
+    // No date on the screen: it says "hasn't traded since", not "never".
+    expect(fake.headline).toMatch(/^SOL hasn't traded at 182\.4 USD since 2026-11-15/);
   });
 
   it("quotes a leveraged gain as the screen showed it", async () => {
     const { cg: c } = cg();
-    const r = await checkClaim(c, { asset: "SOL", gainPct: 34.8, leverage: 20, since: "2026-11-15" }, RECORDED_AT);
+    const r = await checkClaim(c, { asset: "SOL", gainPct: 34.8, leverage: 20, side: "long", since: "2026-11-15" }, RECORDED_AT);
     expect(r.verdict).toBe("inflated_gain");
-    expect(r.headline).toMatch(/^The screen shows \+696% at 20x, which needs SOL to rise 34\.8%/);
+    expect(r.headline).toMatch(/^The screen shows \+696% at 20x long, which needs SOL to rise 34\.8%/);
     expect(r.real!.from).toBe("2026-11-15");
   });
 
   it("ends a dated gain on its date, not today", async () => {
     const { cg: c } = cg();
-    const r = await checkClaim(c, { asset: "SOL", gainPct: 38, date: "2026-11-25" }, RECORDED_AT);
+    const r = await checkClaim(c, { asset: "SOL", gainPct: 60, side: "long", date: "2026-11-25" }, RECORDED_AT);
     expect(r.verdict).toBe("inflated_gain");
     expect(r.real!.to).toBe("2026-11-25");
-    expect(r.headline).toMatch(/moved -\d+\.\d% from 2026-1\d-\d\d to 2026-11-25\.$/);
+    expect(r.headline).toMatch(/moved at most \d+\.\d% from 2026-1\d-\d\d to 2026-11-25\.$/);
   });
 
   it("reads prices older than a year from the range endpoint", async () => {

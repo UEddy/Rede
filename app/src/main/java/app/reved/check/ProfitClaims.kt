@@ -22,6 +22,8 @@ data class ProfitClaim(
     val since: LocalDate? = null,
     /** Leverage shown next to the gain, already taken out of [gainPct]. */
     val leverage: Int? = null,
+    /** "long" or "short" when the screen says which; a short gains when the price falls. */
+    val side: String? = null,
     /** "Entry price", "ROI 20x", ...: what reved read, shown to the person. */
     val label: String,
 )
@@ -72,6 +74,8 @@ object ProfitClaims {
     private val ANY_PCT = Regex("""(-?\s?$NUMBER)\s?%""")
     private val LEVERAGE = Regex("""(?i)(?:\b(?:cross|isolated|leverage)\b\D{0,6}(\d{1,3})\s?[x×]|\b(\d{1,3})\s?[x×]\b)""")
     /** A bare "3x" is leverage only on a trading line, not in "SOL will 3x" or "did a 10x". */
+    private val SIDE_LONG = Regex("""(?i)(?<!\bas |\bhow |\bso )\b(long|buy ?/ ?long|open long)\b(?! (as|time|ago|term))""")
+    private val SIDE_SHORT = Regex("""(?i)\b(short|sell ?/ ?short|open short)\b""")
     private val POSITION = Regex("""(?i)\b(long|short|perp\w*|futures|position|cross|isolated|leverage|margin|liq\w*)\b""")
     private val PROSPECT = Regex("""(?i)\b(will|could|can|gonna|going to|to|might|did|a|an|easy|another)\s+(\d{1,3})\s?[x×]\b""")
     private val ISO_DATE = Regex("""\b(20\d\d)[-/.](\d{1,2})[-/.](\d{1,2})\b""")
@@ -99,6 +103,15 @@ object ProfitClaims {
                 ?.let { m -> (m.groupValues[1].ifEmpty { m.groupValues[2] }).toIntOrNull() }
         }
             ?.takeIf { it in 2..200 }
+
+        // A short gains when the price falls, so the check needs to know which way the bet went.
+        val longs = lines.any { SIDE_LONG.containsMatchIn(it) }
+        val shorts = lines.any { SIDE_SHORT.containsMatchIn(it) }
+        val side = when {
+            shorts && !longs -> "short"
+            longs && !shorts -> "long"
+            else -> null
+        }
 
         val claims = mutableListOf<ProfitClaim>()
 
@@ -157,6 +170,7 @@ object ProfitClaims {
                 asset = assetFor(i),
                 gainPct = if (leverage != null) pct / leverage else pct,
                 leverage = leverage,
+                side = side,
                 since = dates.firstOrNull()?.takeIf { dates.size > 1 || it.isBefore(today) },
                 label = if (leverage != null) "Gain ${fmtPct(pct)} at ${leverage}x" else "Gain ${fmtPct(pct)}",
             )

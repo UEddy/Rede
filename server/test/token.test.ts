@@ -67,7 +67,7 @@ describe("checkToken (F7)", () => {
     expect(r.verdict).toBe("established");
     expect(r.signals.every((s) => s.level !== "danger")).toBe(true);
     expect(r.headline.startsWith(`$${symbol} is a coin CoinGecko lists, has traded for at least `)).toBe(true);
-    expect(r.headline).toMatch(/ (days|years|a year) and has [\d,]+ USD in its pools\./);
+    expect(r.headline).toMatch(/ (days|years|a year) and has [\d,]+ USD in its (20 busiest )?pools\./);
     if (symbol === "USDC" || symbol === "USDT") expect(Math.abs(r.priceUsd! - 1)).toBeLessThan(0.02);
   });
 

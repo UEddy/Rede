@@ -52,6 +52,16 @@ class ProfitClaimsTest {
     fun `bare leverage on a position line still counts`() {
         val claims = ProfitClaims.parse("SOL Long 10x\nROI +200%\nEntry Price 150.00", today)
         assertEquals(10, claims.single { it.gainPct != null }.leverage)
+        assertEquals("long", claims.single { it.gainPct != null }.side)
+    }
+
+    @Test
+    fun `a short is sent as a short, so a falling price can back it`() {
+        val gain = ProfitClaims.parse("BTCUSDT Perpetual\nShort 20x\nROI +340%", today).single { it.gainPct != null }
+        assertEquals("short", gain.side)
+        assertEquals(20, gain.leverage)
+        // "As long as" isn't a position.
+        assertNull(ProfitClaims.parse("BTC up +40% as long as you hold", today).single { it.gainPct != null }.side)
     }
 
     @Test

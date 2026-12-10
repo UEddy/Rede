@@ -134,6 +134,8 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
   out.priceUsd = priceOf(ps, mint);
   out.liquidity = rate == null ? { amount: liquidityUsd, currency: "usd" } : { amount: liquidityUsd * rate, currency: vs };
   const liq = out.liquidity;
+  // One page holds 20 pools. A big coin has more, so its total is then a floor, not the total.
+  const inPools = ps.length >= 20 ? "in its 20 busiest pools" : "in its pools";
   const days = out.poolAgeHours == null ? null : out.poolAgeHours / 24;
 
   // A coin CoinGecko lists, with deep pools that have traded for a month or more (USDC, SOL, JUP,
@@ -161,9 +163,9 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
     else if (out.poolAgeHours < 24 * 7) caution(`It started trading ${age(out.poolAgeHours)} ago.`, `started trading only ${age(out.poolAgeHours)} ago`);
     else s.push({ level: "good", text: `It has traded for at least ${age(out.poolAgeHours)}.` });
   }
-  if (liquidityUsd < 10_000) danger(`Only ${money(liq.amount, liq.currency)} sits in its pools. A few sellers would crash the price.`, `has ${money(liq.amount, liq.currency)} in its pools`);
-  else if (liquidityUsd < 100_000) caution(`${money(liq.amount, liq.currency)} sits in its pools, which is thin.`, `has only ${money(liq.amount, liq.currency)} in its pools`);
-  else s.push({ level: "good", text: `${money(liq.amount, liq.currency)} sits in its pools.` });
+  if (liquidityUsd < 10_000) danger(`Only ${money(liq.amount, liq.currency)} sits ${inPools}. A few sellers would crash the price.`, `has ${money(liq.amount, liq.currency)} ${inPools}`);
+  else if (liquidityUsd < 100_000) caution(`${money(liq.amount, liq.currency)} sits ${inPools}, which is thin.`, `has only ${money(liq.amount, liq.currency)} ${inPools}`);
+  else s.push({ level: "good", text: `${money(liq.amount, liq.currency)} sits ${inPools}.` });
   // For coins CoinGecko lists, the largest wallets are mostly exchanges and pools.
   if (out.top10Pct != null && !a.coingecko_coin_id) {
     const pct = out.top10Pct.toFixed(0);
@@ -188,7 +190,7 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
   } else {
     out.verdict = "established";
     const traded = out.poolAgeHours == null ? "" : `, has traded for at least ${age(out.poolAgeHours)}`;
-    out.headline = `${label} is ${a.coingecko_coin_id ? "a coin CoinGecko lists" : "an established token"}${traded} and has ${money(liq.amount, liq.currency)} in its pools. Real coins get pushed in scams too: nobody honest rushes you to buy.`;
+    out.headline = `${label} is ${a.coingecko_coin_id ? "a coin CoinGecko lists" : "an established token"}${traded} and has ${money(liq.amount, liq.currency)} ${inPools}. Real coins get pushed in scams too: nobody honest rushes you to buy.`;
   }
   return out;
 }

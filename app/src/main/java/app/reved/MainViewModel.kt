@@ -299,6 +299,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setGuard(on: Boolean) {
         val app = getApplication<Application>()
+        // "Turn the guard off" is the first thing a caller would ask for, so a lock you chose
+        // holds until it runs out.
+        val lockedFor = guardStore.coolOffUntil - System.currentTimeMillis()
+        if (!on && lockedFor > 0) {
+            _state.update { it.copy(message = "You locked your wallets for ${lockedFor / 60_000 + 1} more minutes. The guard stays on until then.") }
+            refreshGuard()
+            return
+        }
         if (on) GuardService.start(app) else GuardService.stop(app)
         refreshGuard()
     }

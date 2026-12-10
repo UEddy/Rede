@@ -39,6 +39,7 @@ class RevedApi(private val baseUrl: () -> String) {
                 c.gainPct?.let { put("gainPct", it) }
                 c.since?.let { put("since", it.toString()) }
                 c.leverage?.let { put("leverage", it) }
+                c.side?.let { put("side", it) }
             })
         }
         return ClaimsResult.from(post("/v1/claims", JSONObject().put("claims", arr)), claims)
