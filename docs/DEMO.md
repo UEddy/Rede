@@ -40,6 +40,10 @@ Each shot gives what to do, then what to say over it.
 
 **Say:** "Scammers send screenshots of huge profits. Reved reads them on the phone, so the picture never leaves it, and checks every number against CoinGecko's price history. SOL never traded at 182.40 on the date in the screenshot: the real range was under 61 dollars. And at 20x leverage, the gain on the screen needs a move SOL never made."
 
+**Optional, 15 seconds:** On geckoterminal.com, open "New pools" for Solana and copy a pump.fun token that's a few minutes old. Paste it in the Check tab ("Website or token").
+
+**Say:** "Or they push a token: 'CA: … buy before it pumps'. Reved reads CoinGecko's onchain data for it. This one started trading minutes ago, with a few hundred dollars in its pools. Rushing someone into a token like that is the scam."
+
 ## 5. The Cool-off Vault (1:40 to 2:30)
 
 **Do:** Vault tab, "Make my vault". Approve in your wallet. Show "Owner: Your wallet", the balance and its value from CoinGecko. Optionally add 0.1 SOL with "Add SOL from your wallet".

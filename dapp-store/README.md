@@ -49,7 +49,7 @@ All in [media](media):
 | `icon-512.png` | App icon, 512 × 512 |
 | `banner-1200x600.png` | Banner, 1200 × 600 |
 | `feature-1200x1200.png` | Feature graphic, 1200 × 1200 |
-| `screenshot-1-warning.png` … `screenshot-6-seeker.png` | Screenshots, 1080 × 2402, in this order |
+| `screenshot-1-warning.png` … `screenshot-7-token.png` | Screenshots, 1080 × 2402, in this order |
 
 The screenshots come from `docs/screens`, which the app's screenshot tests regenerate. The portal checks sizes when you upload: if it asks for different ones, resize from those originals.
 
