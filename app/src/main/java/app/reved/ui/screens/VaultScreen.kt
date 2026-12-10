@@ -68,7 +68,8 @@ import java.util.Locale
 fun VaultScreen(
     state: AppState,
     contentPadding: PaddingValues,
-    onCreate: (trustedKey: String) -> Unit = {},
+    onCreate: (trustedKey: String, useRevedKey: Boolean) -> Unit = { _, _ -> },
+    onDeposit: (amount: String) -> Unit = {},
     onWithdraw: (amount: String, to: String) -> Unit = { _, _ -> },
     onSend: (Int) -> Unit = {},
     onCancel: (index: Int, asTrusted: Boolean) -> Unit = { _, _ -> },
@@ -112,13 +113,15 @@ fun VaultScreen(
             v.multisig == null -> CreateCard(state, trusted, onCreate)
             v.state is Load.Ready -> {
                 val s = (v.state as Load.Ready).value
-                BalanceCard(s, state.guard.trustedName.ifBlank { "Trusted person" }, v.demoTrusted)
+                BalanceCard(s, state.guard.trustedName.ifBlank { "Trusted person" }, v)
                 Spacer(Modifier.height(14.dp))
                 s.withdrawals.forEach { w ->
                     WithdrawalCard(w, s, now, trusted, v.demoTrusted, state.apiBase, onSend, onCancel)
                     Spacer(Modifier.height(14.dp))
                 }
                 WithdrawCard(state, v.busy, onWithdraw)
+                Spacer(Modifier.height(14.dp))
+                DepositCard(v.busy, onDeposit)
             }
             v.state is Load.Failed -> RevedCard {
                 Text((v.state as Load.Failed).message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
@@ -138,7 +141,7 @@ fun VaultScreen(
 }
 
 @Composable
-private fun CreateCard(state: AppState, trusted: String, onCreate: (String) -> Unit) {
+private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Boolean) -> Unit) {
     var friendKey by rememberSaveable { mutableStateOf("") }
     RevedCard {
         Icon(Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.primary)
@@ -146,7 +149,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String) -> U
         Text("Put savings where pressure can't reach", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Reved makes a Squads vault on Solana devnet with 0.05 test SOL in it. Withdrawals wait 2 minutes here (24 hours on mainnet), and Squads enforces the wait on-chain.",
+            "Reved makes a Squads vault on Solana devnet, owned by your wallet, with 0.05 test SOL in it. Withdrawals wait 2 minutes here (24 hours for real savings), and Squads enforces the wait on-chain.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -164,24 +167,58 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String) -> U
         Spacer(Modifier.height(10.dp))
         PrimaryButton(
             if (state.signedIn) "Make my vault" else "Sign in to make a vault",
-            onClick = { onCreate(friendKey) },
+            onClick = { onCreate(friendKey, false) },
             enabled = state.signedIn && !state.vault.busy,
             icon = Icons.Rounded.Lock,
         )
+        if (state.vault.walletNeedsDevnet) {
+            Spacer(Modifier.height(6.dp))
+            TextButton(onClick = { onCreate(friendKey, true) }, enabled = !state.vault.busy, modifier = Modifier.fillMaxWidth()) {
+                Text("Use a Reved key on this phone instead")
+            }
+        }
     }
 }
 
 @Composable
-private fun BalanceCard(s: VaultState, trustedName: String, demoTrusted: Boolean) {
+private fun DepositCard(busy: Boolean, onDeposit: (String) -> Unit) {
+    var amount by rememberSaveable { mutableStateOf("0.1") }
+    RevedCard {
+        Text("Add SOL from your wallet", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Your wallet signs and sends it. Free devnet SOL is at faucet.solana.com.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            amount, { amount = it }, Modifier.fillMaxWidth(), label = { Text("Amount in SOL") }, singleLine = true,
+            shape = MaterialTheme.shapes.medium, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
+        Spacer(Modifier.height(12.dp))
+        PrimaryButton("Add to my vault", onClick = { onDeposit(amount) }, enabled = !busy)
+    }
+}
+
+@Composable
+private fun BalanceCard(s: VaultState, trustedName: String, v: VaultUi) {
+    val demoTrusted = v.demoTrusted
     val uri = LocalUriHandler.current
     RevedCard(color = MaterialTheme.colorScheme.primaryContainer) {
         Eyebrow("In your vault", color = MaterialTheme.colorScheme.onPrimaryContainer)
         Spacer(Modifier.height(6.dp))
         Text(String.format(Locale.US, "%.4f SOL", s.sol), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
         if (s.value != null && s.currency != null) {
-            Text("about ${formatMoney(s.value, s.currency)}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            // Devnet SOL has no value: show what the same amount of real SOL is worth.
+            Text(
+                "Test SOL. The same in real SOL: ${formatMoney(s.value, s.currency)}",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+            )
         }
         Spacer(Modifier.height(12.dp))
+        Fact("Owner", if (v.ownerIsWallet) "Your wallet · ${shortAddress(v.owner ?: "")}" else "A Reved key on this phone")
         Fact("Wait before it leaves", waitText(s.timeLock))
         Fact("Can cancel", if (demoTrusted) "$trustedName (stand-in on this phone)" else "$trustedName · ${shortAddress(s.trusted ?: "")}")
         Fact("Squads v4 vault", shortAddress(s.vault) + " · devnet")

@@ -201,10 +201,11 @@ class MainActivity : ComponentActivity() {
                         onScreenshot = vm::checkScreenshot, onSampleScreenshot = vm::checkSampleScreenshot)
                     2 -> VaultScreen(
                         state, padding,
-                        onCreate = vm::createVault,
-                        onWithdraw = vm::startWithdrawal,
-                        onSend = vm::sendWithdrawal,
-                        onCancel = vm::cancelWithdrawal,
+                        onCreate = { key, revedKey -> vm.createVault(this@MainActivity, key, revedKey) },
+                        onDeposit = { vm.deposit(this@MainActivity, it) },
+                        onWithdraw = { amount, to -> vm.startWithdrawal(this@MainActivity, amount, to) },
+                        onSend = { vm.sendWithdrawal(this@MainActivity, it) },
+                        onCancel = { index, asTrusted -> vm.cancelWithdrawal(this@MainActivity, index, asTrusted) },
                         onCancelGuarded = vm::cancelGuarded,
                         onRefresh = vm::refreshVault,
                     )

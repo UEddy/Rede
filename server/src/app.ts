@@ -17,6 +17,8 @@ import {
   prepareWithdrawal,
   rpcChain,
   submit,
+  submitSigned,
+  prepareDeposit,
   VaultError,
   vaultState,
 } from "./vault.js";
@@ -204,6 +206,8 @@ export function createApp(deps: Deps) {
 
   app.post("/v1/vault/submit", vaultRoute(async (c) => {
     const b = await body(c);
+    // Either the whole transaction, signed by the wallet, or a member key's signature to add.
+    if (b.signedTx != null) return c.json(await submitSigned(chain, await payer, b.signedTx));
     return c.json(await submit(chain, await payer, b.tx, b.signer, b.signature));
   }));
 
@@ -219,9 +223,22 @@ export function createApp(deps: Deps) {
     return c.json({ ...state, value, attribution: ATTRIBUTION });
   }));
 
+  // A withdrawal makes the server pay rent for two accounts, so it needs a signed-in wallet,
+  // and each wallet gets a few an hour.
+  const withdrawals = new Map<string, number[]>();
   app.post("/v1/vault/:multisig/withdraw", vaultRoute(async (c) => {
+    const signedIn = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
+    if (!signedIn) return c.json({ error: "Sign in with your wallet first." }, 401);
+    const recent = (withdrawals.get(signedIn) ?? []).filter((t) => now() - t < 3_600_000);
+    if (recent.length >= 12) return c.json({ error: "That's a lot of withdrawals. Try again in an hour." }, 429);
+    withdrawals.set(signedIn, [...recent, now()]);
     const b = await body(c);
     return c.json(await prepareWithdrawal(chain, await payer, c.req.param("multisig"), b.member, b.to, b.lamports));
+  }));
+
+  app.post("/v1/vault/:multisig/deposit", vaultRoute(async (c) => {
+    const b = await body(c);
+    return c.json(await prepareDeposit(chain, c.req.param("multisig"), b.from, b.lamports));
   }));
 
   app.post("/v1/vault/:multisig/cancel", vaultRoute(async (c) => {

@@ -36,7 +36,7 @@ let s = await call("GET", `/v1/vault/${v.multisig}?currency=usd`);
 log("balance", s.lamports / 1e9, "SOL =", s.value?.amount?.toFixed(2), "USD; members", s.members.map((m) => m.role).join(","));
 
 // 3. Scammer-pressured withdrawal; Ada cancels it from her phone.
-let p = await call("POST", `/v1/vault/${v.multisig}/withdraw`, { member: me, to: dest.publicKey.toBase58(), lamports: 20_000_000 });
+let p = await call("POST", `/v1/vault/${v.multisig}/withdraw`, { member: me, to: dest.publicKey.toBase58(), lamports: 20_000_000 }, session.token);
 await sign(p, owner);
 s = await call("GET", `/v1/vault/${v.multisig}`);
 log("withdrawal", p.index, "status", s.withdrawals[0].status, "ready in", s.withdrawals[0].readyAt - s.now, "s");
@@ -47,7 +47,7 @@ s = await call("GET", `/v1/vault/${v.multisig}`);
 log("after Ada cancel:", s.withdrawals.find((w) => w.index === p.index).status);
 
 // 4. A real withdrawal waits out the time lock and is sent.
-p = await call("POST", `/v1/vault/${v.multisig}/withdraw`, { member: me, to: dest.publicKey.toBase58(), lamports: 10_000_000 });
+p = await call("POST", `/v1/vault/${v.multisig}/withdraw`, { member: me, to: dest.publicKey.toBase58(), lamports: 10_000_000 }, session.token);
 await sign(p, owner);
 s = await call("GET", `/v1/vault/${v.multisig}`);
 const wait = s.withdrawals.find((w) => w.index === p.index).readyAt - s.now + 3;

@@ -19,6 +19,8 @@ import {
   prepareExecute,
   prepareWithdrawal,
   submit,
+  submitSigned,
+  prepareDeposit,
   vaultState,
   VaultError,
 } from "../src/vault.js";
@@ -149,6 +151,54 @@ describe("cool-off vault on Squads v4 (F8)", () => {
   });
 });
 
+describe("vault signed by the user's wallet (Mobile Wallet Adapter)", () => {
+  let svm: LiteSVM;
+  let chain: Chain;
+  let payer: Keypair;
+  const wallet = Keypair.generate();
+  const trusted = Keypair.generate();
+
+  beforeEach(async () => {
+    svm = new LiteSVM();
+    svm.addProgramFromFile(addr(multisig.PROGRAM_ID), fixture("squads_v4.so"));
+    const cfg = JSON.parse(readFileSync(fixture("squads_program_config.json"), "utf8"));
+    const data = Buffer.from(cfg.data, "base64");
+    svm.setAccount({ address: cfg.address, data, executable: false, lamports: BigInt(cfg.lamports), programAddress: cfg.owner, space: BigInt(data.length) } as never);
+    chain = liteChain(svm);
+    payer = await feePayer("wallet-test");
+    svm.airdrop(addr(payer.publicKey), 10_000_000_000n as never);
+    svm.airdrop(addr(wallet.publicKey), 2_000_000_000n as never);
+  });
+
+  /** What signTransactions does: the wallet adds its signature and hands the whole transaction back. */
+  const walletSigns = (txB64: string) => {
+    const tx = VersionedTransaction.deserialize(Buffer.from(txB64, "base64"));
+    tx.sign([wallet]);
+    return Buffer.from(tx.serialize()).toString("base64");
+  };
+
+  it("takes a withdrawal the wallet signed, and refuses one it changed or didn't sign", async () => {
+    const v = await createVault(chain, payer, wallet.publicKey.toBase58(), trusted.publicKey.toBase58());
+    const w = await prepareWithdrawal(chain, payer, v.multisig, wallet.publicKey.toBase58(), Keypair.generate().publicKey.toBase58(), 10_000_000);
+    await expect(submitSigned(chain, payer, w.tx)).rejects.toThrow("didn't sign");
+    const changed = VersionedTransaction.deserialize(Buffer.from(w.tx, "base64"));
+    changed.message.recentBlockhash = Keypair.generate().publicKey.toBase58();
+    changed.sign([wallet]);
+    await expect(submitSigned(chain, payer, Buffer.from(changed.serialize()).toString("base64"))).rejects.toThrow("changed the transaction");
+    await submitSigned(chain, payer, walletSigns(w.tx));
+    const s = await vaultState(chain, v.multisig, Number(svm.getClock().unixTimestamp));
+    expect(s.withdrawals[0].status).toBe("waiting");
+  });
+
+  it("lets the wallet add SOL to its vault", async () => {
+    const v = await createVault(chain, payer, wallet.publicKey.toBase58(), trusted.publicKey.toBase58());
+    const d = await prepareDeposit(chain, v.multisig, wallet.publicKey.toBase58(), 250_000_000);
+    await chain.send(VersionedTransaction.deserialize(Buffer.from(walletSigns(d.tx), "base64")));
+    expect((await vaultState(chain, v.multisig)).lamports).toBe(DEMO_SAVINGS_LAMPORTS + 250_000_000);
+    await expect(prepareDeposit(chain, v.multisig, wallet.publicKey.toBase58(), 9_000_000_000)).rejects.toThrow("faucet.solana.com");
+  });
+});
+
 describe("vault API", () => {
   it("runs a withdrawal and a cancel over HTTP, with the value from CoinGecko", async () => {
     const svm = new LiteSVM();
@@ -185,7 +235,9 @@ describe("vault API", () => {
     const v = await created.json();
     expect((await post("/v1/vault", { owner: owner.publicKey.toBase58(), trusted: trusted.publicKey.toBase58() }, auth)).status).toBe(429);
 
-    const w = await (await post(`/v1/vault/${v.multisig}/withdraw`, { member: owner.publicKey.toBase58(), to: trusted.publicKey.toBase58(), lamports: 10_000_000 })).json();
+    const wBody = { member: owner.publicKey.toBase58(), to: trusted.publicKey.toBase58(), lamports: 10_000_000 };
+    expect((await post(`/v1/vault/${v.multisig}/withdraw`, wBody)).status).toBe(401);
+    const w = await (await post(`/v1/vault/${v.multisig}/withdraw`, wBody, auth)).json();
     expect((await post("/v1/vault/submit", { tx: w.tx, signer: w.signer, signature: phoneSigns(w, owner) })).status).toBe(200);
     const c = await (await post(`/v1/vault/${v.multisig}/cancel`, { member: trusted.publicKey.toBase58(), index: w.index })).json();
     expect((await post("/v1/vault/submit", { tx: c.tx, signer: c.signer, signature: phoneSigns(c, trusted) })).status).toBe(200);

@@ -264,6 +264,57 @@ export async function submit(chain: Chain, payer: Keypair, txS: unknown, signerS
   }
 }
 
+/**
+ * A transaction the phone's wallet signed whole, through Mobile Wallet Adapter. Reved's own
+ * fee-payer signature must still verify: that proves Reved built it and the wallet changed nothing.
+ */
+export async function submitSigned(chain: Chain, payer: Keypair, signedS: unknown) {
+  if (typeof signedS !== "string") throw new VaultError(400, "Send {signedTx}.");
+  let tx: VersionedTransaction;
+  try {
+    tx = VersionedTransaction.deserialize(Buffer.from(signedS, "base64"));
+  } catch {
+    throw new VaultError(400, "That isn't a Solana transaction.");
+  }
+  if (!tx.message.staticAccountKeys[0]?.equals(payer.publicKey)) throw new VaultError(400, "That transaction wasn't prepared by Reved.");
+  const bytes = (b: Uint8Array) => new Uint8Array(b) as Uint8Array<ArrayBuffer>;
+  const message = bytes(tx.message.serialize());
+  const verifier = await crypto.subtle.importKey("raw", bytes(payer.publicKey.toBytes()), { name: "Ed25519" }, false, ["verify"]);
+  if (!(await crypto.subtle.verify("Ed25519", verifier, bytes(tx.signatures[0]), message))) {
+    throw new VaultError(400, "Your wallet changed the transaction, so Reved won't send it.");
+  }
+  for (let i = 1; i < tx.message.header.numRequiredSignatures; i++) {
+    if (tx.signatures[i].every((b) => b === 0)) throw new VaultError(400, "Your wallet didn't sign the transaction.");
+  }
+  try {
+    return { signature: await chain.send(tx) };
+  } catch (e) {
+    throw new VaultError(409, explain(String((e as Error)?.message ?? e)));
+  }
+}
+
+/**
+ * Moving SOL from your wallet into your vault. Your wallet pays the fee and sends it itself
+ * (signAndSendTransactions), so Reved never holds the deposit.
+ */
+export async function prepareDeposit(chain: Chain, multisigS: unknown, fromS: unknown, lamports: unknown) {
+  const multisigPda = key(multisigS, "vault");
+  const from = key(fromS, "wallet");
+  if (typeof lamports !== "number" || !Number.isSafeInteger(lamports) || lamports <= 0) throw new VaultError(400, "Choose an amount to add.");
+  await loadMultisig(chain, multisigPda);
+  const [vaultPda] = multisig.getVaultPda({ multisigPda, index: 0 });
+  const balance = await chain.balance(from);
+  if (balance < lamports + 10_000) {
+    throw new VaultError(400, `Your wallet has ${(balance / LAMPORTS).toFixed(4)} devnet SOL. Get more free at faucet.solana.com.`);
+  }
+  const message = new TransactionMessage({
+    payerKey: from,
+    recentBlockhash: await chain.blockhash(),
+    instructions: [SystemProgram.transfer({ fromPubkey: from, toPubkey: vaultPda, lamports })],
+  }).compileToV0Message();
+  return { tx: b64(new VersionedTransaction(message).serialize()), vault: vaultPda.toBase58() };
+}
+
 /** Squads errors in words people understand. */
 export function explain(raw: string): string {
   if (/TimeLockNotReleased|0x1781|6017/.test(raw)) return "The wait isn't over yet. Try again when the countdown ends.";

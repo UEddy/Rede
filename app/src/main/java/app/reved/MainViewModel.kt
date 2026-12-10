@@ -51,6 +51,7 @@ import com.solanamobile.seekerconnect.android.SharedPreferencesAuthorizationCach
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -112,6 +113,11 @@ data class VaultUi(
     val demoTrusted: Boolean = false,
     /** API clock minus phone clock, in seconds, so the countdown matches the chain. */
     val clockOffset: Long = 0,
+    /** Who owns the vault: your wallet (signs through Seeker Connect), or a Reved key on this phone. */
+    val owner: String? = null,
+    val ownerIsWallet: Boolean = false,
+    /** Your wallet wouldn't connect on devnet, so Reved offers its own key instead. */
+    val walletNeedsDevnet: Boolean = false,
 )
 
 data class CheckPrefill(val text: String, val mode: CheckMode = CheckMode.Site)
@@ -169,6 +175,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         SharedPreferencesAuthorizationCache(application),
         // Keep the "connecting" sheet, but report failures in Reved's own words: the built-in
         // failure dialog says "We can't find your Seeker" even on phones that aren't Seekers.
+        object : SeekerConnectPresenter by dialogs {
+            override fun interactionFailed(e: SeekerConnectException) = Unit
+        },
+    )
+    /**
+     * The vault lives on devnet, so it talks to the wallet on its own connection: the sign-in one
+     * stays on mainnet. Your wallet owns the vault and signs every withdrawal here.
+     */
+    private val vaultWallet = SeekerConnect(
+        SeekerConnectConfig(
+            identity = DappIdentity("Reved", "https://${BuildConfig.SIWS_DOMAIN}", "favicon.png"),
+            chain = "solana:devnet",
+            associationTimeoutMs = 90_000,
+        ),
+        MwaSeekerLink(application),
+        SharedPreferencesAuthorizationCache(application, "reved.vault.wallet"),
         object : SeekerConnectPresenter by dialogs {
             override fun interactionFailed(e: SeekerConnectException) = Unit
         },
@@ -568,7 +590,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun loadVault() = viewModelScope.launch {
         val key = runCatching { withContext(Dispatchers.Default) { myKey.address } }.getOrNull()
-        updateVault { it.copy(myKey = key, multisig = prefs.getString(K_VAULT, null), demoTrusted = prefs.getBoolean(K_VAULT_DEMO, false)) }
+        updateVault {
+            it.copy(
+                myKey = key,
+                multisig = prefs.getString(K_VAULT, null),
+                demoTrusted = prefs.getBoolean(K_VAULT_DEMO, false),
+                owner = prefs.getString(K_VAULT_OWNER, null),
+                ownerIsWallet = prefs.getBoolean(K_VAULT_WALLET, false),
+            )
+        }
         refreshVault()
     }
 
@@ -583,36 +613,73 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Makes the vault on devnet. Without a friend's key, a stand-in on this phone plays your trusted person. */
-    fun createVault(trustedKey: String) = vaultAction {
+    /**
+     * Makes the vault on devnet, owned by your wallet. If the wallet won't connect on devnet, Reved
+     * says how to fix it and offers a key of its own instead ([useRevedKey]). Without a friend's key,
+     * a stand-in on this phone plays your trusted person.
+     */
+    fun createVault(host: ComponentActivity, trustedKey: String, useRevedKey: Boolean = false) = vaultAction {
         val trusted = trustedKey.trim().ifEmpty { standIn.address }
-        val multisig = api.createVault(myKey.address, trusted, prefs.getString("session", null))
-        prefs.edit().putString(K_VAULT, multisig).putBoolean(K_VAULT_DEMO, trustedKey.isBlank()).apply()
-        updateVault { it.copy(multisig = multisig, demoTrusted = trustedKey.isBlank()) }
-        "Your vault is ready, with 0.05 test SOL in it."
+        val owner = if (useRevedKey) {
+            myKey.address
+        } else {
+            val auth = try {
+                vaultWallet.connect(host)
+            } catch (e: SeekerConnectException) {
+                if (e.code == SeekerConnectException.Code.CANCELLED) return@vaultAction null
+                updateVault { it.copy(walletNeedsDevnet = true) }
+                throw IllegalStateException(DEVNET_HELP)
+            }
+            auth.accounts.firstOrNull()?.address ?: throw IllegalStateException(DEVNET_HELP)
+        }
+        val multisig = api.createVault(owner, trusted, prefs.getString("session", null))
+        prefs.edit()
+            .putString(K_VAULT, multisig).putBoolean(K_VAULT_DEMO, trustedKey.isBlank())
+            .putString(K_VAULT_OWNER, owner).putBoolean(K_VAULT_WALLET, !useRevedKey)
+            .apply()
+        updateVault { it.copy(multisig = multisig, demoTrusted = trustedKey.isBlank(), owner = owner, ownerIsWallet = !useRevedKey, walletNeedsDevnet = false) }
+        if (useRevedKey) "Your vault is ready, with 0.05 test SOL in it." else "Your vault is ready. Your wallet owns it, and there's 0.05 test SOL in it."
     }
 
-    fun startWithdrawal(amountSol: String, to: String) = vaultAction {
-        val multisig = _state.value.vault.multisig ?: return@vaultAction null
+    fun startWithdrawal(host: ComponentActivity, amountSol: String, to: String) = vaultAction {
+        val v = _state.value.vault
+        val multisig = v.multisig ?: return@vaultAction null
         val sol = amountSol.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 } ?: throw IllegalArgumentException("Enter an amount of SOL.")
         val dest = to.trim().ifEmpty { _state.value.address ?: throw IllegalArgumentException("Enter where to send it.") }
-        signAndSend(api.prepareWithdrawal(multisig, myKey.address, dest, Math.round(sol * 1e9)), myKey)
+        val owner = v.owner ?: myKey.address
+        ownerSigns(host, api.prepareWithdrawal(multisig, owner, dest, Math.round(sol * 1e9), prefs.getString("session", null)))
         "Withdrawal started. It waits before it can be sent."
     }
 
-    fun sendWithdrawal(index: Int) = vaultAction {
-        val multisig = _state.value.vault.multisig ?: return@vaultAction null
-        signAndSend(api.prepareExecute(multisig, myKey.address, index), myKey)
+    fun sendWithdrawal(host: ComponentActivity, index: Int) = vaultAction {
+        val v = _state.value.vault
+        val multisig = v.multisig ?: return@vaultAction null
+        ownerSigns(host, api.prepareExecute(multisig, v.owner ?: myKey.address, index))
         "Sent."
     }
 
     /** Cancel on your own vault: as yourself, or as the stand-in trusted person on this phone. */
-    fun cancelWithdrawal(index: Int, asTrusted: Boolean) = vaultAction {
-        val multisig = _state.value.vault.multisig ?: return@vaultAction null
-        val key = if (asTrusted) standIn else myKey
-        signAndSend(api.prepareCancel(multisig, key.address, index), key)
+    fun cancelWithdrawal(host: ComponentActivity, index: Int, asTrusted: Boolean) = vaultAction {
+        val v = _state.value.vault
+        val multisig = v.multisig ?: return@vaultAction null
+        if (asTrusted) {
+            signAndSend(api.prepareCancel(multisig, standIn.address, index), standIn)
+        } else {
+            ownerSigns(host, api.prepareCancel(multisig, v.owner ?: myKey.address, index))
+        }
         protection.add(ProtectionEvent.VaultCancel)
         "Cancelled. The SOL stays in the vault."
+    }
+
+    /** Adds devnet SOL from your wallet to the vault. Your wallet signs and sends it itself. */
+    fun deposit(host: ComponentActivity, amountSol: String) = vaultAction {
+        val multisig = _state.value.vault.multisig ?: return@vaultAction null
+        val sol = amountSol.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 } ?: throw IllegalArgumentException("Enter an amount of SOL.")
+        val from = vaultWallet.connect(host).accounts.firstOrNull()?.address ?: throw IllegalStateException(DEVNET_HELP)
+        val tx = api.prepareDeposit(multisig, from, Math.round(sol * 1e9))
+        vaultWallet.signAndSendTransactions(host, listOf(android.util.Base64.decode(tx, android.util.Base64.NO_WRAP)))
+        delay(1500)
+        "Added $sol SOL. It can only leave through a withdrawal that waits."
     }
 
     /** A friend's "please check this withdrawal" link: you're their trusted person. */
@@ -628,6 +695,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val r = runCatching { signAndSend(api.prepareCancel(g.multisig, myKey.address, index), myKey) }
         updateVault { it.copy(busy = false, message = r.fold({ "You cancelled it. Their SOL stays in their vault." }, { it.message })) }
         openGuarded(g.multisig)
+    }
+
+    /** The owner signs: the wallet through Seeker Connect on devnet, or the Reved key on this phone. */
+    private suspend fun ownerSigns(host: ComponentActivity, p: Prepared): String {
+        if (!_state.value.vault.ownerIsWallet) return signAndSend(p, myKey)
+        val signed = try {
+            vaultWallet.signTransactions(host, listOf(android.util.Base64.decode(p.tx, android.util.Base64.NO_WRAP))).single()
+        } catch (e: SeekerConnectException) {
+            throw IllegalStateException(describe(e) ?: "You cancelled in your wallet.")
+        }
+        return api.submitSigned(android.util.Base64.encodeToString(signed, android.util.Base64.NO_WRAP))
     }
 
     private suspend fun signAndSend(p: Prepared, key: DeviceKey): String {
@@ -672,6 +750,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private const val STATEMENT = "Sign in to Reved. This doesn't cost anything and can't move your funds."
         const val SAMPLE_CHAT = "Binance support: your account is frozen. Pay the 0.5 SOL unlock fee within 30 minutes at binance-support.net/verify"
         private const val K_ROUTE = "wallet.route"
+        private const val K_VAULT_OWNER = "vault.owner"
+        private const val K_VAULT_WALLET = "vault.ownerIsWallet"
+        const val DEVNET_HELP = "Your wallet didn't connect on devnet, where the vault runs. In Phantom, turn on Testnet mode " +
+            "(Settings, Developer settings), then try again. Or make the vault with a Reved key on this phone."
         private const val ROUTE_PHANTOM = "phantom"
         private const val K_PENDING = "phantom.pending"
         private val USER_STOPPED = setOf(

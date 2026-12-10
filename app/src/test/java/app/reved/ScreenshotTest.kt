@@ -267,7 +267,7 @@ class ScreenshotTest {
     }
 
     @Test fun vaultWaiting() = shot("11_vault_waiting") {
-        val v = VaultUi(multisig = vault.multisig, state = Load.Ready(vault), demoTrusted = true, myKey = vault.owner)
+        val v = VaultUi(multisig = vault.multisig, state = Load.Ready(vault), demoTrusted = true, myKey = vault.owner, owner = "FYJAsn9TGJmA3WDBYfchsV6pj39rJSsB4JCm95NcVhy3", ownerIsWallet = true)
         VaultScreen(signedIn.copy(vault = v, guard = signedIn.guard.copy(trustedName = "Ada")), pad, clock = { vaultNow })
         Nav(2)
     }

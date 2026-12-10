@@ -110,6 +110,7 @@ fun GuardScreen(
                 Step(4, "Check your chats and email automatically", "Notification access. Reved reads chat and email apps only, spots pushy messages on this phone, and checks every link and quoted profit against CoinGecko by itself. Only a site's name, or a coin with its price, leaves the phone. Never the message.", guard.chats) {
                     open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 }
+                if (!guard.chats && Build.VERSION.SDK_INT >= 33) RestrictedSettingsHelp()
                 Step(5, "Spot every phone call (optional)", "Reved already notices calls from the phone's sound mode. This also catches held calls.", guard.phone) {
                     ask.launch(Manifest.permission.READ_PHONE_STATE)
                 }
@@ -136,6 +137,40 @@ fun GuardScreen(
             }
         }
         item { TryIt(guard, onSimulateCall, onPreview, onSampleChat, onClearChat, Modifier.padding(horizontal = 16.dp)) }
+    }
+}
+
+/**
+ * Android 13 and later grey out notification access for apps installed outside a store, until
+ * "Allow restricted settings" is turned on in the app's info page. Sideloaded judges and testers hit this.
+ */
+@Composable
+private fun RestrictedSettingsHelp() {
+    val context = LocalContext.current
+    Column(
+        Modifier
+            .padding(start = 42.dp, bottom = 6.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(14.dp),
+    ) {
+        Text("Is the switch greyed out?", style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Android blocks this for apps installed from a file. Open Reved's app info, tap the \u22ee menu in the corner, " +
+                "choose \u201cAllow restricted settings\u201d, then come back and try step 4 again.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(
+            onClick = {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            },
+            contentPadding = PaddingValues(0.dp),
+        ) { Text("Open Reved's app info") }
     }
 }
 

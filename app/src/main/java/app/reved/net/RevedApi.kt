@@ -53,8 +53,16 @@ class RevedApi(private val baseUrl: () -> String) {
 
     suspend fun vault(multisig: String, currency: String): VaultState = VaultState.from(get("/v1/vault/${enc(multisig)}?currency=${enc(currency)}"))
 
-    suspend fun prepareWithdrawal(multisig: String, member: String, to: String, lamports: Long): Prepared =
-        Prepared.from(post("/v1/vault/${enc(multisig)}/withdraw", JSONObject().put("member", member).put("to", to).put("lamports", lamports)))
+    suspend fun prepareWithdrawal(multisig: String, member: String, to: String, lamports: Long, session: String?): Prepared =
+        Prepared.from(request("POST", "/v1/vault/${enc(multisig)}/withdraw", JSONObject().put("member", member).put("to", to).put("lamports", lamports), session))
+
+    /** An unsigned transfer from your wallet into the vault; the wallet signs and sends it. */
+    suspend fun prepareDeposit(multisig: String, from: String, lamports: Long): String =
+        post("/v1/vault/${enc(multisig)}/deposit", JSONObject().put("from", from).put("lamports", lamports)).getString("tx")
+
+    /** A transaction the wallet signed whole (Seeker Connect signTransactions). */
+    suspend fun submitSigned(signedTx: String): String =
+        post("/v1/vault/submit", JSONObject().put("signedTx", signedTx)).getString("signature")
 
     suspend fun prepareCancel(multisig: String, member: String, index: Int): Prepared =
         Prepared.from(post("/v1/vault/${enc(multisig)}/cancel", JSONObject().put("member", member).put("index", index)))
