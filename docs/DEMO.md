@@ -7,6 +7,7 @@ Before you start:
 - Install the release APK from https://reved-api.eddyudotong.workers.dev/reved.apk. Don't sign in yet: the sign-in is part of the video.
 - In Phantom, turn on Testnet mode (Settings, Developer settings) so your wallet can own the devnet vault.
 - If the notification access switch is greyed out, follow "Is the switch greyed out?" on the Guard tab.
+- Set up the guard before you record, so the video doesn't spend time on Android permission screens: sign in once, name a trusted person ("Ada") on the Guard tab, turn on the guard and allow each permission. Then clear reved's storage, or reinstall and allow the permissions again, so the video starts at sign-in. If that is too fiddly, keep the setup and start the video at Home, with a five-second shot of the Guard tab showing each permission ticked.
 
 Each shot gives what to do, then what to say over it.
 
@@ -18,8 +19,6 @@ Each shot gives what to do, then what to say over it.
 
 **Say:** "Crypto scams don't hack your wallet. They rush you into opening it yourself. reved is real-time scam protection for Solana Seeker. I sign in with my wallet through Sign-In With Solana, and reved sees my Seeker Genesis Token and my SKR, priced by CoinGecko. If someone airdrops me a fake SKR, it says so right here."
 
-**Do:** Guard tab: name a trusted person ("Ada"), turn on the guard and allow each permission.
-
 ## 1. A scam arrives (0:25 to 1:15)
 
 **Do:** Guard tab, "Try a slow scam, three messages". Let the three messages arrive. The notification comes with the third.
@@ -30,9 +29,9 @@ Each shot gives what to do, then what to say over it.
 
 **Say:** "And the loud kind: fake Binance support, a fee, a deadline. reved also checked the link against the exchanges CoinGecko tracks: binance-support.net isn't Binance."
 
-**Do:** Open Phantom. The reved pause appears over it. Point at the quoted message, the wallet's value and the three buttons.
+**Do:** Open Phantom. The reved pause appears over it. Point at the quoted message, then the card under it, "The link in that message", with CoinGecko's verdict and credit, then the wallet's value and the three buttons. (A message that pushes a token gets "The coin in that message" instead, with the coin's age and pool liquidity from CoinGecko's onchain data.)
 
-**Say:** "Now I open my wallet, which is what the scammer wants. reved steps in first: it quotes the message, shows what's at stake, and gives me three ways out. Call Ada, check what they sent me, or lock my wallets for 10 minutes."
+**Say:** "Now I open my wallet, which is what the scammer wants. reved steps in first: it quotes the message, and right here, CoinGecko says that link isn't any exchange it tracks. It shows what's at stake, and gives me three ways out. Call Ada, check what they sent me, or lock my wallets for 10 minutes."
 
 **Optional:** Guard tab, "Simulate a call for 2 minutes", then open the wallet. The same pause appears with "You're on a call".
 
