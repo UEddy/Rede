@@ -278,6 +278,8 @@ export function createApp(deps: Deps) {
     const v = await createVault(chain, await payer, b.owner, b.trusted, timeLock, grant);
     // So the trusted person's phone can find this vault and warn them when a withdrawal starts.
     if (typeof b.trusted === "string") await ledger.add(`guarding:${await tag(b.trusted)}`, v.multisig, YEAR_MS);
+    // So a new phone can find the vault again from the wallet that owns it.
+    if (typeof b.owner === "string") await ledger.add(`owning:${await tag(b.owner)}`, v.multisig, YEAR_MS);
     return c.json({ ...v, grant: grantNote, genesis: genesis != null });
   }));
 
@@ -304,6 +306,21 @@ export function createApp(deps: Deps) {
         timeLock: state.timeLock,
         waiting: state.withdrawals.filter((w: { status: string }) => w.status === "waiting"),
       });
+    }
+    return c.json({ vaults });
+  }));
+
+  /**
+   * For a new or reset phone: the vaults this wallet still owns, newest last, checked on-chain.
+   * The savings stay safe without this, since the wallet owns them; it only saves a search.
+   */
+  app.get("/v1/owned", vaultRoute(async (c) => {
+    const owner = (c.req.query("owner") ?? "").trim();
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(owner)) return c.json({ error: "Add ?owner= with a wallet address." }, 400);
+    const vaults = [];
+    for (const multisig of (await ledger.members(`owning:${await tag(owner)}`)).slice(-5)) {
+      const state = await vaultState(chain, multisig, Math.floor(now() / 1000)).catch(() => null);
+      if (state?.members.some((m: { key: string; role: string }) => m.key === owner && m.role === "owner")) vaults.push(multisig);
     }
     return c.json({ vaults });
   }));

@@ -67,6 +67,12 @@ class RevedApi(private val baseUrl: () -> String) {
         }
     }
 
+    /** Vaults this wallet owns, newest last: how a new phone finds its vault again. */
+    suspend fun owned(owner: String): List<String> {
+        val vaults = get("/v1/owned?owner=${enc(owner)}").optJSONArray("vaults") ?: JSONArray()
+        return List(vaults.length()) { vaults.getString(it) }
+    }
+
     suspend fun vault(multisig: String, currency: String): VaultState = VaultState.from(get("/v1/vault/${enc(multisig)}?currency=${enc(currency)}"))
 
     suspend fun prepareWithdrawal(multisig: String, member: String, to: String, lamports: Long, session: String?): Prepared =

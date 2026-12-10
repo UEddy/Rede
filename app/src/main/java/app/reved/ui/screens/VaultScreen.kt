@@ -193,6 +193,11 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
             TextButton(onClick = { onCreate(friendKey, true, wait) }, enabled = !state.vault.busy, modifier = Modifier.fillMaxWidth()) {
                 Text("Use a reved key on this phone instead")
             }
+            Text(
+                "Good for trying it. That key stays on this phone, so a lost phone means a lost vault. For real savings, let your wallet own it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

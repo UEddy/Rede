@@ -655,7 +655,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 ownerIsWallet = prefs.getBoolean(K_VAULT_WALLET, false),
             )
         }
+        if (_state.value.vault.multisig == null) findOwnedVault()
         refreshVault()
+    }
+
+    /** A new or reset phone: the wallet still owns its vault, so look it up by the signed-in wallet. */
+    private suspend fun findOwnedVault() {
+        val owner = _state.value.address?.takeIf { _state.value.signedIn } ?: return
+        val multisig = runCatching { api.owned(owner).lastOrNull() }.getOrNull() ?: return
+        prefs.edit().putString(K_VAULT, multisig).putString(K_VAULT_OWNER, owner)
+            .putBoolean(K_VAULT_WALLET, true).putBoolean(K_VAULT_DEMO, false).apply()
+        updateVault { it.copy(multisig = multisig, owner = owner, ownerIsWallet = true, demoTrusted = false, message = "Found your vault from your wallet.") }
     }
 
     fun refreshVault() = viewModelScope.launch {
