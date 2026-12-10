@@ -37,6 +37,11 @@ class GuardStore(context: Context) {
         get() = prefs.getString("address", null)
         set(v) = prefs.edit { if (v == null) remove("address") else putString("address", v) }
 
+    /** The API session, so the warning can price the signed-in wallet. */
+    var session: String?
+        get() = prefs.getString("session", null)
+        set(v) = prefs.edit { if (v == null) remove("session") else putString("session", v) }
+
     var currency: String
         get() = prefs.getString("currency", "usd") ?: "usd"
         set(v) = prefs.edit { putString("currency", v) }

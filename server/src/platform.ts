@@ -84,11 +84,53 @@ export interface PlatformResult {
 }
 
 /** Days since the domain was registered, from RDAP. Null when the registry does not answer. */
+/** RDAP server per top-level domain, from IANA's bootstrap registry (fetched once per worker). */
+let rdapServers: Promise<Map<string, string>> | null = null;
+
+async function rdapServer(tld: string, fetchImpl: FetchLike): Promise<string | null> {
+  rdapServers ??= fetchImpl("https://data.iana.org/rdap/dns.json")
+    .then(async (r) => {
+      if (!r.ok) throw new Error(`IANA ${r.status}`);
+      const body = (await r.json()) as { services: [string[], string[]][] };
+      const map = new Map<string, string>();
+      for (const [tlds, urls] of body.services) {
+        const url = urls.find((u) => u.startsWith("https://")) ?? urls[0];
+        if (url) for (const t of tlds) map.set(t.toLowerCase(), url.endsWith("/") ? url : `${url}/`);
+      }
+      return map;
+    })
+    .catch((e) => {
+      rdapServers = null; // try again on the next lookup
+      throw e;
+    });
+  try {
+    return (await rdapServers).get(tld) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** For tests: forget the cached IANA registry. */
+export function resetRdapCache() {
+  rdapServers = null;
+}
+
+/**
+ * Days since the domain was registered, from the registry's RDAP record. Asks the registry
+ * directly (rdap.org's redirect isn't followed from Workers), falling back to rdap.org.
+ */
 export async function domainAgeDays(domain: string, fetchImpl: FetchLike, now = Date.now()): Promise<number | null> {
   try {
-    const res = await fetchImpl(`https://rdap.org/domain/${encodeURIComponent(domain)}`, {
-      headers: { accept: "application/rdap+json" },
-    });
+    const tld = domain.split(".").pop()!.toLowerCase();
+    const base = await rdapServer(tld, fetchImpl);
+    let url = base ? `${base}domain/${encodeURIComponent(domain)}` : `https://rdap.org/domain/${encodeURIComponent(domain)}`;
+    let res = await fetchImpl(url, { headers: { accept: "application/rdap+json" }, redirect: "manual" });
+    for (let hops = 0; hops < 3 && res.status >= 300 && res.status < 400; hops++) {
+      const next = res.headers.get("location");
+      if (!next) break;
+      url = new URL(next, url).toString();
+      res = await fetchImpl(url, { headers: { accept: "application/rdap+json" }, redirect: "manual" });
+    }
     if (!res.ok) return null;
     const body = (await res.json()) as { events?: { eventAction: string; eventDate: string }[] };
     const reg = body.events?.find((e) => e.eventAction === "registration");

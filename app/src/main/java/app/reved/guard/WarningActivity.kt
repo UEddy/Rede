@@ -94,7 +94,7 @@ class WarningActivity : ComponentActivity() {
                 LaunchedEffect(Unit) {
                     val address = store.address ?: return@LaunchedEffect
                     stake = Load.Loading
-                    stake = runCatching { api.walletValue(address, store.currency) }
+                    stake = runCatching { api.walletValue(address, store.currency, store.session) }
                         .fold({ Load.Ready(it) }, { Load.Failed("Couldn't price this wallet just now.") })
                 }
                 BackHandler { goHome() }

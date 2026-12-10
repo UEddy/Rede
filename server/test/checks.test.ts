@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { checkClaim } from "../src/claims.js";
 import { CoinGecko } from "../src/coingecko.js";
 import { imitates, parseSite } from "../src/domain.js";
-import { buildRegistry, checkPlatform, type CgExchange } from "../src/platform.js";
+import { buildRegistry, checkPlatform, domainAgeDays, resetRdapCache, type CgExchange } from "../src/platform.js";
 import { walletValue } from "../src/wallet.js";
 import { BONK, coingeckoRoutes, fixture, mockFetch, RECORDED_AT, type Route } from "./mock.js";
 
@@ -151,3 +151,34 @@ describe("walletValue (F4)", () => {
     await expect(walletValue(c, f, "x", "not-an-address")).rejects.toThrow(RangeError);
   });
 });
+
+describe("domainAgeDays", () => {
+  const now = Date.parse("2026-12-10T00:00:00Z");
+  const iana: Route = [
+    /data\.iana\.org\/rdap\/dns\.json/,
+    () => ({ services: [[["com", "net"], ["http://rdap.verisign.test/net/v1/", "https://rdap.verisign.test/net/v1/"]]] }),
+  ];
+  const registered = (date: string) => () => ({ events: [{ eventAction: "registration", eventDate: date }] });
+  beforeEach(() => resetRdapCache());
+
+  it("asks the registry IANA lists for the domain's TLD", async () => {
+    const f = mockFetch([iana, [/rdap\.verisign\.test\/net\/v1\/domain\/binance-support\.net/, registered("2026-06-11T08:31:06Z")]]);
+    expect(await domainAgeDays("binance-support.net", f, now)).toBe(181);
+    expect(f.calls.some((u) => u.startsWith("https://rdap.verisign.test/"))).toBe(true);
+  });
+
+  it("follows rdap.org's redirect for TLDs IANA doesn't list", async () => {
+    const f = mockFetch([
+      [/data\.iana\.org/, () => ({ services: [] })],
+      [/rdap\.org\/domain\/scam\.xyz/, () => new Response(null, { status: 302, headers: { location: "https://rdap.centralnic.test/domain/scam.xyz" } })],
+      [/rdap\.centralnic\.test/, registered("2026-12-01T00:00:00Z")],
+    ]);
+    expect(await domainAgeDays("scam.xyz", f, now)).toBe(9);
+  });
+
+  it("says nothing rather than guessing when no registry answers", async () => {
+    const f = mockFetch([[/data\.iana\.org/, () => new Response("", { status: 503 })], [/rdap\.org/, () => new Response("", { status: 404 })]]);
+    expect(await domainAgeDays("unknown.example", f, now)).toBeNull();
+  });
+});
+

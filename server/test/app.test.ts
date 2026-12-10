@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createApp, depsFromConfig } from "../src/app.js";
+import { issueSession } from "../src/auth.js";
 import { CoinGecko } from "../src/coingecko.js";
 import { BONK, coingeckoRoutes, mockFetch, RECORDED_AT, status, type Route } from "./mock.js";
 
 function app(routes: Route[] = coingeckoRoutes, extra: { rateLimit?: number; apiKey?: string } = {}) {
   const rdap: Route = [/rdap\.org/, () => ({ events: [{ eventAction: "registration", eventDate: "2026-12-01T00:00:00Z" }] })];
-  const f = mockFetch([rdap, ...routes]);
+  const iana: Route = [/data\.iana\.org/, () => ({ services: [] })];
+  const f = mockFetch([iana, rdap, ...routes]);
   const cg = new CoinGecko({ apiKey: extra.apiKey, allowPublicFallback: true, fetch: f });
   return {
     f,
@@ -58,7 +60,7 @@ describe("API", () => {
   it.each([
     ["/v1/platform", 400],
     ["/v1/token?q=bonk", 404],
-    ["/v1/wallet/value?owner=nope", 400],
+    ["/v1/wallet/value?owner=nope", 401],
     ["/nothing", 404],
   ])("answers %s with %i", async (path, code) => {
     expect((await app().app.request(path)).status).toBe(code);
@@ -86,6 +88,35 @@ describe("API", () => {
     expect((await hit()).status).toBe(200);
     expect((await hit()).status).toBe(200);
     expect((await hit()).status).toBe(429);
+  });
+});
+
+describe("wallet value", () => {
+  const OWNER = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
+  const valueRoutes: Route[] = [
+    [/\/onchain\/wallets\//, () => ({ data: { attributes: { balances: [
+      { network: "solana", address: "So11111111111111111111111111111111111111112", token_type: "native", symbol: "SOL", decimals: 9, balance_raw: "2500000000", balance: "2.5", price_usd: "100", value_usd: "250" },
+    ] } } })],
+    ...coingeckoRoutes,
+  ];
+  const get = async (token?: string, owner = OWNER) =>
+    app(valueRoutes, { apiKey: "k" }).app.request(`/v1/wallet/value?owner=${owner}`, token ? { headers: { authorization: `Bearer ${token}` } } : {});
+
+  it("needs the sign-in session", async () => {
+    expect((await get()).status).toBe(401);
+    expect((await get("forged.123.abc")).status).toBe(401);
+  });
+
+  it("only values the wallet that signed in", async () => {
+    const { token } = await issueSession("Other1111111111111111111111111111111111111", "test-secret");
+    expect((await get(token)).status).toBe(403);
+  });
+
+  it("values the signed-in wallet", async () => {
+    const { token } = await issueSession(OWNER, "test-secret");
+    const res = await get(token);
+    expect(res.status).toBe(200);
+    expect((await res.json()).totalUsd).toBe(250);
   });
 });
 

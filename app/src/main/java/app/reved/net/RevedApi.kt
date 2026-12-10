@@ -17,8 +17,9 @@ class ApiException(val status: Int, message: String) : IOException(message)
  */
 class RevedApi(private val baseUrl: () -> String) {
 
-    suspend fun walletValue(owner: String, currency: String): WalletValue =
-        WalletValue.from(get("/v1/wallet/value?owner=${enc(owner)}&currency=${enc(currency)}"))
+    /** Needs the session from Sign-In With Solana: the API only values the wallet that signed in. */
+    suspend fun walletValue(owner: String, currency: String, session: String?): WalletValue =
+        WalletValue.from(request("GET", "/v1/wallet/value?owner=${enc(owner)}&currency=${enc(currency)}", null, session))
 
     suspend fun platform(url: String): PlatformResult = PlatformResult.from(get("/v1/platform?url=${enc(url)}"))
 
@@ -37,12 +38,13 @@ class RevedApi(private val baseUrl: () -> String) {
 
     private suspend fun post(path: String, body: JSONObject) = request("POST", path, body)
 
-    private suspend fun request(method: String, path: String, body: JSONObject?): JSONObject = withContext(Dispatchers.IO) {
+    private suspend fun request(method: String, path: String, body: JSONObject?, session: String? = null): JSONObject = withContext(Dispatchers.IO) {
         val conn = (URL(baseUrl().trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 10_000
             readTimeout = 20_000
             setRequestProperty("accept", "application/json")
+            if (session != null) setRequestProperty("authorization", "Bearer $session")
             if (body != null) {
                 doOutput = true
                 setRequestProperty("content-type", "application/json")

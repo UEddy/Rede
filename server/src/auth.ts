@@ -124,10 +124,14 @@ export async function verifySiws(
   const valid = await crypto.subtle.verify("Ed25519", key, signature, message);
   if (!valid) return { ok: false, reason: "The signature doesn't match." };
 
+  return { ok: true, address: input.address, ...(await issueSession(input.address, opts.secret, now)) };
+}
+
+/** A session token for a wallet that just proved itself, valid for 7 days. */
+export async function issueSession(address: string, secret: string, now = Date.now()): Promise<{ token: string; expiresAt: string }> {
   const expiresAt = new Date(now + 7 * 24 * 3600_000).toISOString();
-  const payload = `${input.address}.${Date.parse(expiresAt)}`;
-  const token = `${payload}.${b64url(await hmac(opts.secret, payload))}`;
-  return { ok: true, address: input.address, token, expiresAt };
+  const payload = `${address}.${Date.parse(expiresAt)}`;
+  return { token: `${payload}.${b64url(await hmac(secret, payload))}`, expiresAt };
 }
 
 /** Returns the wallet address a session token was issued to, or null. */

@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
+import app.reved.net.ApiException
 import app.reved.net.PlatformResult
 import app.reved.net.RevedApi
 import app.reved.net.WalletValue
@@ -133,6 +134,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var walletJob: Job? = null
 
     init {
+        guardStore.session = prefs.getString("session", null)
         seekerConnect.authorization
             .onEach { auth ->
                 val address = auth?.accounts?.firstOrNull()?.address ?: phantom.address
@@ -285,6 +287,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val session = runCatching { api.signIn(result.address, b64(result.signedMessage), b64(result.signature)) }
         session.onSuccess { s ->
             prefs.edit().putString("session", s.token).apply()
+            guardStore.session = s.token
             _state.update { it.copy(address = result.address, signedIn = true, guest = false) }
             refreshWallet()
         }
@@ -380,6 +383,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         runCatching { seekerConnect.disconnect() }
         phantom.forget()
         prefs.edit().remove("session").apply()
+        guardStore.session = null
         _state.update { it.copy(address = null, signedIn = false, wallet = Load.Idle) }
     }
 
@@ -388,7 +392,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         walletJob?.cancel()
         walletJob = viewModelScope.launch {
             _state.update { it.copy(wallet = Load.Loading) }
-            val r = runCatching { api.walletValue(address, _state.value.currency) }
+            val r = runCatching { api.walletValue(address, _state.value.currency, prefs.getString("session", null)) }
+            // An expired or missing session: ask for a fresh sign-in rather than showing a broken card.
+            if ((r.exceptionOrNull() as? ApiException)?.status == 401) {
+                prefs.edit().remove("session").apply()
+                guardStore.session = null
+                _state.update { it.copy(signedIn = false, wallet = Load.Idle, message = "Please sign in again.") }
+                return@launch
+            }
             _state.update { s -> s.copy(wallet = r.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "Couldn't price your wallet.") })) }
         }
     }

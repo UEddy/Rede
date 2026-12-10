@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { issueNonce, verifySiws, type SiwsInput } from "./auth.js";
+import { issueNonce, readSession, verifySiws, type SiwsInput } from "./auth.js";
 import { checkClaim, type Claim } from "./claims.js";
 import { ICON_PNG_BASE64 } from "./icon.js";
 import { CoinGecko, CoinGeckoError, type FetchLike } from "./coingecko.js";
@@ -146,9 +146,17 @@ export function createApp(deps: Deps) {
     return c.json({ verdict: worst, results, attribution: ATTRIBUTION });
   });
 
-  /** F4: what the scammer is asking you to risk, in your currency. */
+  /**
+   * F4: what the scammer is asking you to risk, in your currency. Only for the wallet you signed
+   * in with: the session from Sign-In With Solana must name the same address, so nobody can use
+   * this API to look up someone else's wallet.
+   */
   app.get("/v1/wallet/value", async (c) => {
     const owner = c.req.query("owner") ?? "";
+    const bearer = c.req.header("authorization")?.replace(/^Bearer\s+/i, "");
+    const signedIn = await readSession(bearer, deps.sessionSecret, now());
+    if (!signedIn) return c.json({ error: "Sign in with your wallet first." }, 401);
+    if (signedIn !== owner) return c.json({ error: "You can only value the wallet you signed in with." }, 403);
     const currency = (c.req.query("currency") ?? "usd").slice(0, 8);
     const cluster = c.req.query("cluster") === "devnet" ? deps.rpcDevnet : deps.rpcMainnet;
     const result = await walletValue(deps.cg, deps.fetch, cluster, owner, currency);
