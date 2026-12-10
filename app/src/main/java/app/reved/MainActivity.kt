@@ -35,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +46,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.reved.ui.components.NavItem
 import app.reved.ui.components.PillNav
+import app.reved.consent.Consent
+import app.reved.ui.screens.AgreeScreen
 import app.reved.ui.screens.AlertsScreen
 import app.reved.ui.screens.CheckMode
 import app.reved.ui.screens.CheckScreen
@@ -125,12 +128,18 @@ class MainActivity : ComponentActivity() {
             RevedTheme {
                 val vm: MainViewModel = viewModel()
                 val state by vm.state.collectAsStateWithLifecycle()
+                var agreed by remember { mutableStateOf(Consent.agreed(this@MainActivity)) }
                 Box(
                     Modifier
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background),
                 ) {
-                    if (!state.guest && (state.address == null || !state.signedIn)) {
+                    if (!agreed) {
+                        AgreeScreen {
+                            Consent.agree(this@MainActivity)
+                            agreed = true
+                        }
+                    } else if (!state.guest && (state.address == null || !state.signedIn)) {
                         WelcomeScreen(state.busy, state.message, onGuest = vm::browseAsGuest) { vm.signIn(this@MainActivity) }
                     } else {
                         RevedApp(state, vm)

@@ -33,6 +33,7 @@ import app.reved.net.FakeToken
 import app.reved.net.SeekerStatus
 import app.reved.ui.screens.SeekerCard
 import app.reved.net.SafetyAlert
+import app.reved.ui.screens.AgreeScreen
 import app.reved.ui.screens.AlertsScreen
 import app.reved.net.PlatformResult
 import app.reved.net.VaultState
@@ -229,6 +230,11 @@ class ScreenshotTest {
     fun warningSmallPhone() = shot("sizes/warning_360x640", dark = true) {
         WarningScreen("Phantom", listOf(Reason.Call), stake, "Ada", clock - 3_000, {}, {}, {}, {}, clock = { clock })
     }
+
+    @Test fun agree() = shot("00_agree") { AgreeScreen {} }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun agreeSmallPhone() = shot("sizes/agree_360x640") { AgreeScreen {} }
 
     @Test fun welcome() = shot("01_welcome") { WelcomeScreen(busy = false, message = null) {} }
 

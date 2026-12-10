@@ -37,13 +37,17 @@ object PressureRules {
         Secrecy("asks you to hide a payment or investment from your bank or family"),
         LoanTopUp("offers to lend you money to reach a deposit"),
         TestWithdraw("tells you to withdraw a little first to prove it's real"),
-        GiftCardAtm("asks for payment by gift card or bitcoin ATM"),
+        GiftCardAtm("asks to be paid by gift card, bitcoin or a crypto ATM"),
         NewNumber("claims to be family on a new number and asks for money"),
         SeekerBait("offers an SKR or Seeker airdrop, or asks you to verify your Genesis Token"),
         BorrowToInvest("pushes you to borrow or use credit to invest"),
         Bait("dangles free money, a bonus or a prize that needs you to act"),
         Threat("uses a threat (a frozen account, a hack, a legal case) to make you pay or act"),
         InvestPitch("pairs a success story or affection with a push to invest on their platform"),
+        CodeTheft("asks you to pass on a verification code sent to your phone"),
+        Delivery("says a parcel is held and sends a link to pay or update details"),
+        JobFee("asks for a fee to get a job or interview"),
+        ArrestScam("claims you're under investigation or arrest and tells you to stay on a call"),
 
         // Cues: weak alone, telling together. See ChatMemory.
         StrangerOpener("a wrong-number or out-of-the-blue opener", alone = false),
@@ -63,13 +67,13 @@ object PressureRules {
     data class Match(val kinds: List<Kind>, val quote: String, val target: String?)
 
     private val crypto = Regex(
-        """\b(crypto|bitcoin|btc|eth|ethereum|sol|solana|usdt|usdc|tether|wallets?|tokens?|coins?|airdrops?|exchanges?|binance|coinbase|kraken|okx|bybit|phantom|solflare|ledger|trezor|trust ?wallet|metamask|blockchain|nfts?|defi|dapps?|staking|trading (account|platform)|memecoins?|altcoins?|presale|ico|ape in|\d{2,4}x)\b""",
+        """\b(crypto|bitcoin|btc|eth|ethereum|sol|solana|usdt|usdc|tether|wallets?|tokens?|coins?|airdrops?|exchanges?|binance|coinbase|kraken|okx|bybit|phantom|solflare|ledger|trezor|trust ?wallet|metamask|blockchain|nfts?|defi|dapps?|staking|trading (account|platform)|memecoins?|altcoins?|presale|ico|ape in|\d{2,4}x|mcap|market ?cap|stealth launch|fair launch|whales?|degens?|rug\w*|pump|memes?coin|jeets?|exit liquidity|dex|ca)\b|\$[a-z]{2,10}\b""",
         RegexOption.IGNORE_CASE,
     )
 
     /** Money, investing or account words: the context several tactics need. */
     private val money = Regex(
-        """\b(invest\w*|trading|trade|platform|profit\w*|arbitrage|returns?|interest|deposit\w*|withdraw\w*|account|funds?|usd|dollars?|naira|payment|pay|transfer|balance|bank|loan|vip|savings|fine|fee|money|cash|minimum)\b|[\$€£₦]""",
+        """\b(invest\w*|trading|trade|platform|profit\w*|arbitrage|returns?|interest|deposit\w*|withdraw\w*|account|funds?|usd|dollars?|naira|rupees?|payment|pay|transfer|balance|bank|loan|vip|savings|fine|fee|penalty|money|cash|minimum)\b|[\$€£₦₹₱]""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -106,7 +110,7 @@ object PressureRules {
             """\b(profit|return|income|earning)s?\b.{0,40}\bguarantee[ds]?\b""",
             """\b\d{1,3}\s?%\s*guaranteed\b""",
             """\b(double|triple|10x|100x)\b.{0,20}\b(your )?(money|crypto|investment|btc|sol|usdt|coins?)\b""",
-            """\b\d{1,4}\s?%\s*(daily|weekly|a day|per day|every day|a week|per week)\b""",
+            """\b\d{1,4}\s?%\s*(daily|weekly|a day|per day|every day|a week|per week|every week)\b""",
             """\b(you can'?t|cannot|no way to) lose\b""",
             """\brisk[- ]?free\b.{0,40}\b(profit|return|trading|investment|income|crypto|plan)\b""",
             """\binvest\w*\b.{0,40}\b(get|earn|receive)\b.{0,30}\bback\b.{0,20}\b(in|within) \d+\s*(hours?|days?)\b""",
@@ -168,7 +172,9 @@ object PressureRules {
             """\bcourt approved your refund\b""",
             """\bget your money back\b""",
             """\brecovered\b.{0,30}\b(millions|\$|funds|crypto|bitcoin|money)\b.{0,30}\b(clients|victims|people|customers)\b""",
-            """\blost (money|funds|crypto|bitcoin)\b.{0,30}\b(fake|scam\w*|fraud\w*)\b""",
+            """\b(lost|losing|lose) (money|funds|crypto|bitcoin|\$?\d[\d,.]*k?)\b.{0,30}\b(fake|scam\w*|fraud\w*)\b""",
+            """\b(hackers?|investigators?|experts?|agents?)\b.{0,40}\b(cyber ?police|cyber ?crime|fbi|interpol|police)\b""",
+            """\b(got|get|gets|getting) (all |most |some )?(of )?(his|her|their|my|your) (money |funds |crypto |coins )?back\b.{0,80}\b(fee|hacker|expert|agent|link you|contact|introduce)\b""",
             """\brecovered (part|some|all|most) of your\b""",
             """\b(trace|reverse|recover)\b.{0,30}\b(scam )?losses\b""",
         ),
@@ -211,7 +217,7 @@ object PressureRules {
             """\bgiveaway\b""",
             """\bgiving (away )?\d+(\.\d+)?\s*(eth|btc|sol|usdt)\b""",
             """\bsend \d+(\.\d+)?\s*(eth|btc|sol|usdt)\b.{0,60}\b(returns?|get|receive|back)\b.{0,15}\b\d+(\.\d+)?\s*(eth|btc|sol|usdt)\b""",
-            """\b(you'?ve|you have)?\s*(won|been selected)\b.{0,60}\b(fee|claim|pay|connect|wallet)\b""",
+            """\b(you'?ve|you have)?\s*(won(?!')|been selected)\b.{0,60}\b(fee|claim|pay|connect|wallet)\b""",
         ),
         Kind.Sextortion to r(
             """\b(webcam|recorded you|your (video|photos|pictures|nudes))\b.{0,120}\b(contacts|family|friends|everyone|send them|goes to)\b""",
@@ -220,7 +226,7 @@ object PressureRules {
             """\b(adult (sites|videos)|proof you (visited|watched))\b""",
         ),
         Kind.Secrecy to r(
-            """\b(don'?t|do not|never)\s+(tell|mention|say)\b.{0,30}\b(bank|family|wife|husband|kids|children|friends|anyone|anybody|police)\b""",
+            """\b(don'?t|do not|never)\s+(tell|mention|say|inform)\b.{0,30}\b(bank|family|wife|husband|kids|children|friends|anyone|anybody|police)\b""",
             """\bkeep (this|it|the \w+)\b.{0,20}\b(between us|secret|confidential|private)\b""",
             """\b(bank|family|wife|husband)\b.{0,20}\b(won'?t|will not|wouldn'?t)\s+understand\b""",
             """\bif (the |your )?bank asks\b""",
@@ -245,20 +251,52 @@ object PressureRules {
             """\bwithdraw (a )?(small|little)( amount| bit)?\b.{0,50}\b(see|prove|show|real|safe|confident|trust)\b""",
         ),
         Kind.GiftCardAtm to r(
-            """\b(gift ?cards?|itunes cards?|steam cards?|google play cards?)\b.{0,60}\b(codes?|send|pay|buy|penalty|now)\b""",
+            """\b(gift ?cards?|(apple|itunes|steam|google play|amazon|razer|vanilla|ebay|sephora|xbox|playstation|psn) (gift )?cards?)\b.{0,60}\b(codes?|send|pay|buy|penalty|now)\b""",
             """\b(buy|pay with|purchase|by)\b.{0,30}\bgift ?cards?\b""",
             """\b(bitcoin|crypto|btc) atm\b""",
+            """\b(can you|could you|would you|please|i need you to)\b.{0,20}\b(send|lend|transfer|wire)\b.{0,40}\b(by|in|via|through|with|as|using) (bitcoin|btc|crypto|usdt|usdc)\b""",
         ),
         Kind.NewNumber to r(
             """\b(this is|it'?s|its) (my )?new (number|phone)\b""",
             """\b(lost|broke|dropped|broken|damaged) my phone\b""",
             """\busing a friend'?s (phone|number)?\b""",
             """\bmy phone (broke|is broken|fell)\b""",
+            """\b(it'?s|its) me\b.{0,20}\bnew (phone|number)\b""",
+            """\b(mum|mom|dad|mama|papa|mummy|daddy)\b.{0,40}\bnew (phone|number)\b""",
         ),
         Kind.SeekerBait to r(
             """\b(skr|seeker|genesis token|saga)\b.{0,40}\b(claim\w*|verif\w*|validat\w*|eligib\w*|unlock\w*|bonus|connect\w*)\b""",
             """\b(claim\w*|verif\w*|validat\w*|eligib\w*|unlock\w*|bonus)\b.{0,40}\b(skr|seeker|genesis token)\b""",
             """\b(skr|seeker)\b.{0,20}\bairdrop\b.{0,30}\b(live|claim\w*|link|here|now)\b""",
+        ),
+
+        Kind.InvestPitch to r(
+            """\b\d{2,3}\s?%\s*(win rate|winrate|accuracy|success rate|hit rate)\b""",
+            """\bturned \$?\d[\d,.]*k?\s*(usd|dollars)? into \$?\d[\d,.]*k?\b.{0,100}\b(app|platform|message|referral|link|join|sign ?ups?|group|code)\b""",
+            """\b(app|platform|group|bot)\b.{0,80}\bturned \$?\d[\d,.]*k?\s*(usd|dollars)? into \$?\d[\d,.]*k?\b""",
+        ),
+        Kind.CodeTheft to r(
+            """\b(otp|one[- ]time (password|code|pin))\b""",
+            """\b(verification|login|log-in|sign[- ]in|security|access|whatsapp|telegram|sms|\d[- ]?digit|six[- ]digit)\s*codes?\b""",
+            """\bcodes?\b.{0,40}\b(texted|sent|came|went) to (you|your)\b""",
+            """\b(sent|texted) (you|to your (phone|number))\b.{0,30}\bcodes?\b""",
+            """\bcodes? (you|u) (just )?(got|received)\b""",
+            """\b(sent|texted)\b.{0,15}\bcodes?\b.{0,10}\bto (you|your)\b""",
+            """\bscreenshot (what|the (text|message|sms)) (you|u) (just )?(got|received)\b""",
+        ),
+        Kind.Delivery to r(
+            """\b(parcel|package|shipment|delivery|consignment)\b.{0,100}\b(unpaid|could not be delivered|couldn'?t be delivered|cannot be delivered|can'?t be delivered|undeliverable|incomplete address|on hold|held|failed|returned to sender|redeliver\w*|reschedul\w*)\b""",
+        ),
+        Kind.JobFee to r(
+            """\b(registration|application|processing|training|onboarding|interview|joining|security|uniform|equipment|refundable|visa) (fee|deposit|charges?)\b""",
+        ),
+        Kind.ArrestScam to r(
+            """\bdigital arrest\b""",
+            """\b(placing you|place you|you are|you're) under (arrest|investigation)\b""",
+            """\b(arrest )?warrant\b.{0,30}\b(in your name|against you|issued)\b""",
+            """\b(case|fir|complaint)\b.{0,20}\b(registered|filed|lodged)\b.{0,20}\bagainst you\b""",
+            """\b(parcel|package|courier|shipment)\b.{0,80}\b(drugs|mdma|narcotics|cocaine|passports|contraband|illegal items)\b""",
+            """\b(cyber ?crime|narcotics|cbi|customs|police|crime branch)\b.{0,80}\b(video call|skype|stay on the (call|line)|don'?t (disconnect|hang up))\b""",
         ),
 
         Kind.StrangerOpener to r(
@@ -282,6 +320,12 @@ object PressureRules {
             """\bin the future we (can|will|could)\b""",
             """\bhand in hand\b""",
             """\b(go to bed|sleep) (obediently|early for me)\b""",
+            """\b(known|know) you (for years|forever|all my life)\b""",
+            """\bbest part of my day\b""",
+            """\btold my (mother|mom|mum|family|parents|daughter|son) about you\b""",
+            """\b(only one|only person) i (can )?trust\b""",
+            """^(baby|babe|honey|sweetheart|darling|my love|dear)\b""",
+            """\b(made|make|makes) my day\b.{0,20}$""",
         ),
         Kind.InvestPivot to r(
             """\bmy (uncle|aunt|auntie|cousin|mentor|teacher|tutor|boss|father|brother|sister)\b.{0,60}\b(analyst|trader|insider|invest\w*|trading|financial|wall street|fund|signals?|tips?)\b""",
@@ -303,11 +347,17 @@ object PressureRules {
             """\b(these|the|my) investments? (helped|help) me\b""",
             """\bextra (source of )?income\b.{0,40}\b(crypto|trading|invest\w*)\b""",
             """\b(crypto|trading|invest\w*)\b.{0,40}\bextra (source of )?income\b""",
+            """\b(professor|teacher|mentor|coach|analyst|master)\b.{0,40}\b(market|stocks?|analysis|signals?|trading|picks|calls)\b""",
+            """\b(study|investment|trading|wealth|stock|crypto|investor) (club|class|community|academy|circle)\b""",
+            """\b(members|students|people) who followed\b""",
+            """\bfollowed (yesterday'?s|today'?s|the|his|her|our|my) (signal|advice|picks?|tips?|calls?)\b""",
         ),
         Kind.Exclusive to r(
             """\b(exclusive|only (for )?a few (people|friends)|only for people i trust|not available to (the public|everyone)|invite[- ]only|limited (spots|seats|places))\b""",
             """\b(ico|token|coin|launch)\b.{0,30}\b(about to|going to|will) (explode|pump|moon|10x|100x)\b""",
             """\binsider (deal|access|opportunity)\b""",
+            """\bonly (accepts|takes|admits|picks) (a few|\d+|some)\b""",
+            """\bbefore (i|we|they) close (it|the group|signups?|entry|registration)\b""",
         ),
         Kind.ProfitShow to r(
             """\b(here'?s|here is|look at|see|check) (my|the|our)\b.{0,15}\b(profits?|returns|earnings|gains)\b""",
@@ -315,6 +365,7 @@ object PressureRules {
             """\b(profits?|gains?|returns|earnings|made \d)\b.{0,40}\bscreenshot\b""",
             """\b(group|i|we) made \d{1,3}\s?%\b""",
             """\bmade \d{1,3}\s?%\b.{0,30}\b(today|this week|on)\b""",
+            """\b(members|students|people|everyone|we all)\b.{0,40}\bmade \d{1,3}\s?%""",
         ),
         Kind.Reinvest to r(
             """\b(re-?invest|roll (it )?over|keep (it|the money|your profits?) in|don'?t withdraw)\b.{0,40}\b(profit\w*|gains?|earn more|bigger|next level|vip)\b""",
@@ -368,7 +419,7 @@ object PressureRules {
 
     /** "Never share your seed phrase" is advice, not a request. */
     private val advice = Regex(
-        """\b(never|don'?t|do not|won'?t|will never|nobody|no one|keep)\b.{0,40}\b(share|give|send|type|enter|ask\w*|tell|safe|move)\b|\b(back ?up|write down|store)\b.{0,30}\b(phrase|words|seed|key)\b.{0,30}\b(offline|paper|safe|never)\b""",
+        """\b(never|don'?t|do not|won'?t|will never|nobody|no one|keep)\b.{0,40}\b(share|give|send|type|enter|ask\w*|tell|safe|move)\b|\b(back ?up|write( down)?|store|keep|save|moved?)\b.{0,30}\b(phrase|words|seed|key)\b.{0,40}\b(offline|paper|safe|never|steel|metal|plate|somewhere)\b|\b(it was a scam|be careful|watch out|heads up|beware|i hung up|i reported|don'?t fall for|nearly fell for|almost fell for|got scammed|tried to scam)\b""",
         RegexOption.IGNORE_CASE,
     )
     private val request = Regex(
@@ -378,7 +429,14 @@ object PressureRules {
 
     private val investing = Regex("""\b(invest\w*|trading|platform|deposit|profits?|bonus)\b""", RegexOption.IGNORE_CASE)
 
-    private val asksForMoney = Regex("""\b(send|transfer|pay|money|lend)\b|\d{3,}""", RegexOption.IGNORE_CASE)
+    private val asksForMoney = Regex("""\b(transfer|pay|paid|money|lend|bank|account|bill|fee|cash|deposit)\b|[\$€£₦₹₱]\s?\d|\d{3,}""", RegexOption.IGNORE_CASE)
+
+    /** Asking for something to be passed on: "send me the code", "screenshot what you got". */
+    private val handOver = Regex("""\b(send\w*|share|forward|screenshot|tell me|give me|read (it|me)|reply with|provide|pass (it|me)|text (it|me))\b""", RegexOption.IGNORE_CASE)
+    private val job = Regex("""\b(job|interview|position|salary|hiring|hired|cv|resume|candidate|shortlisted|recruit\w*|offer letter|employment|vacancy|role|work from home|wfh)\b""", RegexOption.IGNORE_CASE)
+    private val act = Regex("""\b(connect|verify|validate|link|click|tap|visit|message|dm|here|sign)\b""", RegexOption.IGNORE_CASE)
+    private val selfTalk = Regex("""\bmy (\w+ )?(seed|recovery|secret|backup|wallet)\s*(phrase|words|key)\b""", RegexOption.IGNORE_CASE)
+    private val phone = Regex("""\+?\d[\d ().-]{7,}\d""")
 
     private val url = Regex("""\b((https?://)?([a-z0-9-]+\.)+[a-z]{2,}(/\S*)?)""", RegexOption.IGNORE_CASE)
 
@@ -403,16 +461,16 @@ object PressureRules {
      * threat or impersonated authority on top, the shape of nearly every scam message.
      */
     private fun c(p: String) = Regex(p, RegexOption.IGNORE_CASE)
-    private val cRequest = c("""\b(send|pay|deposit|transfer|connect|verify|validate|sign|approve|authori[sz]e|install|download|submit|share|enter|re-?enter|type|click|tap|scan|confirm|activate|claim|receive|join|register|buy|top up|recharge|settle|provide|import|unlock|secure|message|dm|contact|call|reply|log ?in|login|sign in|re-?delegate|delegate|cancel|put in|invest|ship|follow|update|complete|reach out|fill)\b""")
+    private val cRequest = c("""\b(send|pay|deposit|transfer|connect|verify|validate|sign|approve|authori[sz]e|install|download|submit|share|enter|re-?enter|type|click|tap|scan|confirm|activate|claim|receive|join|register|buy|top up|recharge|settle|provide|import|unlock|secure|message|dm|contact|call|reply|log ?in|login|sign in|re-?delegate|delegate|cancel|put in|invest|ship|follow|update|complete|reach out|fill|reschedule|redeliver|pick up|collect)\b""")
     private val cPay = c("""\b(send|pay|deposit|transfer|settle|top up|recharge|buy|wire|put in|invest)\b""")
     private val cSecret = c("""\b(seed|recovery phrase|secret phrase|private key|mnemonic|passphrase|(12|24) words)\b""")
-    private val cBait = c("""\b(free|won|winner|bonus|airdrop|refund|grant|reward|prize|giveaway|selected|eligible|qualify|qualified|lucky|congratulations|gift|giving|give away|chosen|paid survey|inheritance|compensation|cashback|box of gold|unclaimed)\b""")
-    private val cReturns = c("""\b\d{1,4}\s?%\s*(returns?|profit|interest|roi|daily|weekly|monthly|a day|a week|a month|per (day|week|month))\b|\bpassive income\b|\b(receive|earn|get|make|makes|made)\s+\$?\d[\d,.]*k?\s*(usd|usdt|dollars)?\s*(every|per|a|each)\s+(day|week|month)\b|\bguaranteed by\b|\bfor life\b|\b\d{2,4}x\b|\b(zero|no) risk\b|\brisk[- ]?free\b|\byou'?ll (have|get|make|earn) \$?\d|\breturns? \d+\s*(eth|btc|sol|usdt)\b""")
+    private val cBait = c("""\b(free|won(?!')|winner|bonus|airdrop|refund|grant|reward|prize|giveaway|selected|eligible|qualify|qualified|lucky|congratulations|gift|giving|give away|chosen|paid survey|inheritance|compensation|cashback|box of gold|unclaimed)\b""")
+    private val cReturns = c("""\b\d{1,4}\s?%\s*(returns?|profit|interest|roi|daily|weekly|monthly|a day|a week|a month|per (day|week|month)|every (day|week))\b|\bpassive income\b|\b(receive|earn|get|make|makes|made)\s+\$?\d[\d,.]*k?\s*(usd|usdt|dollars)?\s*(every|per|a|each)\s+(day|week|month)\b|\bguaranteed by\b|\bfor life\b|\b\d{2,4}x\b|\b(zero|no) risk\b|\brisk[- ]?free\b|\byou'?ll (have|get|make|earn) \$?\d|\breturns? \d+\s*(eth|btc|sol|usdt)\b""")
     private val cThreat = c("""\b(frozen|locked|blocked|suspended|restricted|disabled|breach\w*|hacked|hackers?|compromised|accessed|fraud case|court|arrest\w*|police|interpol|fbi|efcc|irs|unpaid|taxes|recorded|camera|spam|risk control|penalty|prosecution|lawsuit|detected|unusual|suspicious|violation|illegal|at risk|error|stranded|stuck|losses|seized|crime|overdue|permanent loss|deactivat\w+|pending|(didn'?t|did not) request|wasn'?t you|not you|final notice|mandatory|adult sites?|colleagues|or i (share|send|post|tell|expose)|proof)\b""")
     private val cAuthority = c("""\b(support|admin|administrator|team|customer care|customer service|foundation|official|interpol|fbi|security|compliance|agent|department|moderator|mods?|government|records|binance|coinbase|kraken|okx|bybit|phantom|solflare|ledger|trezor|metamask|telegram|solana mobile|solana foundation|validator|dev|developer|captain|general|agency|advisor|manager|courier|ethereum foundation)\b""")
     private val cUrgency = c("""\b(now|urgent\w*|immediately|within \d+|last (step|chance)|today|tonight|only \d+ (spots?|places?|seats?) left|expires?|hurry|quick(ly)?|asap|help me|emergency|stranded)\b""")
-    private val official = c("""\b(in the app|in (the )?settings|official app|will never (ask|call)|never share|do not disclose|no action (is )?needed)\b""")
-    private val cAmount = c("""[\$€£₦]\s?\d|\b\d[\d,.]*\s?(k|usd|usdt|usdc|btc|eth|sol|naira|ngn|dollars?)\b|\b(fee|money|cash|funds)\b""")
+    private val official = c("""\b(in the app|in (the )?settings|official app|open the (\w+ )?app|go to (security|settings)|will never (ask|call)|never share|do not disclose|no action (is )?needed)\b""")
+    private val cAmount = c("""[\$€£₦₹₱]\s?\d|\b(rs\.?|inr|php|ksh)\s?\d|\b\d[\d,.]*\s?(k|usd|usdt|usdc|btc|eth|sol|naira|ngn|dollars?)\b|\b(fee|money|cash|funds)\b""")
 
     /** Points for each building block; returns the tactic to report, or null below the bar. */
     private fun scored(t: String, isCrypto: Boolean, protective: Boolean): Kind? {
@@ -454,9 +512,18 @@ object PressureRules {
         val isCrypto = crypto.containsMatchIn(t)
         val isMoney = isCrypto || money.containsMatchIn(t)
         val protective = advice.containsMatchIn(t) && !request.containsMatchIn(t)
+        val link = url.containsMatchIn(t)
+        val sendsYouToTheApp = official.containsMatchIn(t) && !link && !phone.containsMatchIn(t)
         var found = rules.filter { (_, ps) -> ps.any { it.containsMatchIn(t) } }.map { it.first }.filter { k ->
             when {
-                protective && k in setOf(Kind.SecretPhrase, Kind.SafeAccount, Kind.FakeSupport) -> false
+                protective && k in setOf(Kind.SecretPhrase, Kind.SafeAccount, Kind.FakeSupport, Kind.CodeTheft) -> false
+                k == Kind.FakeSupport && sendsYouToTheApp -> false
+                k == Kind.CodeTheft -> handOver.containsMatchIn(t)
+                k == Kind.Delivery -> link
+                k == Kind.JobFee -> job.containsMatchIn(t) && asksForMoney.containsMatchIn(t)
+                k == Kind.SeekerBait -> link || act.containsMatchIn(t)
+                k == Kind.SecretPhrase -> !(selfTalk.containsMatchIn(t) && !Regex("""\byour\b""", RegexOption.IGNORE_CASE).containsMatchIn(t) && !request.containsMatchIn(t))
+                k == Kind.InvestPitch -> isMoney
                 k == Kind.UrgentSend -> isCrypto || investing.containsMatchIn(t)
                 k in needsCrypto -> isCrypto
                 k in needsMoney -> isMoney

@@ -15,10 +15,10 @@ class ScamCorpusTest {
 
     private data class Convo(val scam: Boolean, val name: String, val messages: List<String>)
 
-    private fun conversations(): List<Convo> {
+    private fun conversations(file: String = "conversations.txt"): List<Convo> {
         val out = mutableListOf<Convo>()
         var cur: Convo? = null
-        for (l in lines("conversations.txt")) {
+        for (l in lines(file)) {
             if (l.startsWith("## ")) {
                 cur?.let(out::add)
                 val (kind, name) = l.removePrefix("## ").split(":", limit = 2)
@@ -99,6 +99,36 @@ class ScamCorpusTest {
             flagged.size.toDouble() / benign.size, flagged.size, benign.size))
         missed.forEach { println("FINAL MISSED: $it  cues=${PressureRules.cues(it)}") }
         flagged.forEach { println("FINAL FLAGGED: ${it.first}  ${it.second}") }
+    }
+
+    /**
+     * Written by a separate agent that never saw the rules or the other sets. First measurement,
+     * before any change: 43 of 60 caught (71.7%), 4 of 60 ordinary messages flagged (6.7%). The
+     * misses were whole families (code theft, parcel texts, "new phone", job fees, digital arrest),
+     * which were then added, so this set is no longer unseen. Prints only.
+     */
+    @Test fun blindMessages() = blind("blind", "BLIND")
+
+    /**
+     * A second blind set from a fresh agent, written after the rules for the first one were added
+     * and measured once before any change to the rules. Prints only.
+     */
+    @Test fun secondBlindMessages() = blind("blind2", "BLIND2")
+
+    private fun blind(prefix: String, tag: String) {
+        val scams = lines("${prefix}_scam.txt")
+        val benign = lines("${prefix}_benign.txt")
+        val missed = scams.filter { PressureRules.check(it) == null }
+        val flagged = benign.mapNotNull { m -> PressureRules.check(m)?.let { m to it.kinds } }
+        println("$tag RECALL %.3f (%d of %d), FALSE POSITIVES %.3f (%d of %d)".format(
+            1.0 - missed.size.toDouble() / scams.size, scams.size - missed.size, scams.size,
+            flagged.size.toDouble() / benign.size, flagged.size, benign.size))
+        missed.forEach { println("$tag MISSED: $it  cues=${PressureRules.cues(it)}") }
+        flagged.forEach { println("$tag FLAGGED: ${it.first}  ${it.second}") }
+        conversations("${prefix}_conversations.txt").forEach { c ->
+            val (hit, why) = flagged(c.messages)
+            println("$tag ${if (c.scam) "SCAM  " else "BENIGN"} ${if (hit) "flagged" else "quiet  "} ${c.name}: $why")
+        }
     }
 
     /**
