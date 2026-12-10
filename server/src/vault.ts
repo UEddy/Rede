@@ -1,0 +1,308 @@
+import {
+  type AccountInfo,
+  Keypair,
+  PublicKey,
+  SystemProgram,
+  TransactionMessage,
+  VersionedTransaction,
+  type TransactionInstruction,
+} from "@solana/web3.js";
+import * as multisig from "@sqds/multisig";
+
+/**
+ * F8, the Cool-off Vault: the same pause as the guard, for savings, enforced on-chain.
+ *
+ * Savings sit in a Squads v4 multisig on devnet with a time lock. Two members:
+ *  - the owner (Reved on your phone): proposes, approves and executes withdrawals;
+ *  - your trusted person (Reved on their phone): can vote, which with a threshold of one means
+ *    they can cancel any pending withdrawal alone.
+ * Every withdrawal waits `timeLock` seconds after approval before Squads will execute it, and the
+ * multisig has no config authority, so nobody can shorten the wait without going through it.
+ *
+ * The server builds every transaction and pays the fees from a devnet key derived from
+ * SESSION_SECRET. It signs only transactions it built itself; the phone adds the member's
+ * signature and hands the transaction back to be sent.
+ */
+
+export const DEMO_TIME_LOCK = 120;
+export const DEMO_SAVINGS_LAMPORTS = 50_000_000; // 0.05 devnet SOL
+const LAMPORTS = 1_000_000_000;
+
+/** The few chain calls the vault needs, so tests can run against LiteSVM. */
+export interface Chain {
+  blockhash(): Promise<string>;
+  account(key: PublicKey): Promise<AccountInfo<Buffer> | null>;
+  balance(key: PublicKey): Promise<number>;
+  /** Sends a signed transaction and waits for confirmation. */
+  send(tx: VersionedTransaction): Promise<string>;
+}
+
+export class VaultError extends Error {
+  constructor(public status: 400 | 404 | 409 | 503, message: string) {
+    super(message);
+  }
+}
+
+/** The server's devnet fee payer. Derived, so no extra secret has to be stored. */
+export async function feePayer(secret: string): Promise<Keypair> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const seed = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("reved devnet fee payer v1")));
+  return Keypair.fromSeed(seed);
+}
+
+function key(s: unknown, what: string): PublicKey {
+  try {
+    if (typeof s !== "string") throw new Error();
+    return new PublicKey(s);
+  } catch {
+    throw new VaultError(400, `That isn't a Solana address (${what}).`);
+  }
+}
+
+const b64 = (b: Uint8Array) => Buffer.from(b).toString("base64");
+
+async function build(chain: Chain, payer: Keypair, ixs: TransactionInstruction[], extraSigners: Keypair[] = []) {
+  const message = new TransactionMessage({ payerKey: payer.publicKey, recentBlockhash: await chain.blockhash(), instructions: ixs }).compileToV0Message();
+  const tx = new VersionedTransaction(message);
+  tx.sign([payer, ...extraSigners]);
+  return tx;
+}
+
+/** A transaction the phone must sign: the message bytes to sign and the transaction to return. */
+function forPhone(tx: VersionedTransaction, signer: PublicKey) {
+  return { tx: b64(tx.serialize()), message: b64(tx.message.serialize()), signer: signer.toBase58() };
+}
+
+async function loadMultisig(chain: Chain, address: PublicKey) {
+  const info = await chain.account(address);
+  if (!info || !info.owner.equals(multisig.PROGRAM_ID)) throw new VaultError(404, "No vault at that address.");
+  return multisig.accounts.Multisig.fromAccountInfo(info)[0];
+}
+
+export async function createVault(chain: Chain, payer: Keypair, ownerS: unknown, guardianS: unknown, timeLock = DEMO_TIME_LOCK) {
+  const owner = key(ownerS, "owner");
+  const guardian = key(guardianS, "trusted person");
+  if (owner.equals(guardian)) throw new VaultError(400, "Your trusted person needs their own key.");
+  const createKey = Keypair.generate();
+  const [multisigPda] = multisig.getMultisigPda({ createKey: createKey.publicKey });
+  const [vaultPda] = multisig.getVaultPda({ multisigPda, index: 0 });
+  const [configPda] = multisig.getProgramConfigPda({});
+  const cfgInfo = await chain.account(configPda);
+  if (!cfgInfo) throw new VaultError(503, "Squads isn't reachable on devnet right now.");
+  const programConfig = multisig.accounts.ProgramConfig.fromAccountInfo(cfgInfo)[0];
+  const { Permission, Permissions } = multisig.types;
+
+  const tx = await build(chain, payer, [
+    multisig.instructions.multisigCreateV2({
+      treasury: programConfig.treasury,
+      creator: payer.publicKey,
+      multisigPda,
+      // No config authority: changing the members or the wait needs a vault proposal, which waits too.
+      configAuthority: null,
+      threshold: 1,
+      members: [
+        { key: owner, permissions: Permissions.all() },
+        { key: guardian, permissions: Permissions.fromPermissions([Permission.Vote]) },
+      ],
+      timeLock,
+      createKey: createKey.publicKey,
+      rentCollector: null,
+      memo: "Reved cool-off vault",
+    }),
+    // Demo savings, so the vault has something to protect.
+    SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: vaultPda, lamports: DEMO_SAVINGS_LAMPORTS }),
+  ], [createKey]);
+  const signature = await chain.send(tx);
+  return { multisig: multisigPda.toBase58(), vault: vaultPda.toBase58(), signature };
+}
+
+export interface Withdrawal {
+  index: number;
+  status: "pending" | "waiting" | "ready" | "sent" | "cancelled" | "rejected";
+  lamports: number | null;
+  to: string | null;
+  approvedAt: number | null;
+  readyAt: number | null;
+  closedAt: number | null;
+}
+
+export async function vaultState(chain: Chain, multisigS: unknown, nowSec = Math.floor(Date.now() / 1000)) {
+  const multisigPda = key(multisigS, "vault");
+  const ms = await loadMultisig(chain, multisigPda);
+  const [vaultPda] = multisig.getVaultPda({ multisigPda, index: 0 });
+  const last = Number(ms.transactionIndex);
+  const withdrawals: Withdrawal[] = [];
+  for (let i = last; i >= 1 && withdrawals.length < 5; i--) {
+    const [txPda] = multisig.getTransactionPda({ multisigPda, index: BigInt(i) });
+    const [propPda] = multisig.getProposalPda({ multisigPda, transactionIndex: BigInt(i) });
+    const [txInfo, propInfo] = await Promise.all([chain.account(txPda), chain.account(propPda)]);
+    if (!txInfo) continue;
+    const vt = multisig.accounts.VaultTransaction.fromAccountInfo(txInfo)[0];
+    const transfer = readTransfer(vt.message);
+    const status = propInfo ? multisig.accounts.Proposal.fromAccountInfo(propInfo)[0].status : null;
+    const at = (s: { timestamp?: unknown } | null) => (s && "timestamp" in s ? Number(s.timestamp) : null);
+    let w: Withdrawal = { index: i, status: "pending", lamports: transfer?.lamports ?? null, to: transfer?.to ?? null, approvedAt: null, readyAt: null, closedAt: null };
+    switch (status?.__kind) {
+      case "Approved": {
+        const approvedAt = at(status)!;
+        const readyAt = approvedAt + ms.timeLock;
+        w = { ...w, status: nowSec >= readyAt ? "ready" : "waiting", approvedAt, readyAt };
+        break;
+      }
+      case "Executed":
+        w = { ...w, status: "sent", closedAt: at(status) };
+        break;
+      case "Cancelled":
+        w = { ...w, status: "cancelled", closedAt: at(status) };
+        break;
+      case "Rejected":
+        w = { ...w, status: "rejected", closedAt: at(status) };
+        break;
+    }
+    withdrawals.push(w);
+  }
+  const perms = (mask: number) => (mask === 7 ? "owner" : mask === 2 ? "trusted" : "member");
+  return {
+    cluster: "devnet",
+    multisig: multisigPda.toBase58(),
+    vault: vaultPda.toBase58(),
+    lamports: await chain.balance(vaultPda),
+    timeLock: ms.timeLock,
+    threshold: ms.threshold,
+    // Squads keeps members sorted by key; the owner reads better first.
+    members: ms.members.map((m) => ({ key: m.key.toBase58(), role: perms(m.permissions.mask) })).sort((a, b) => (a.role === "owner" ? -1 : b.role === "owner" ? 1 : 0)),
+    withdrawals,
+    now: nowSec,
+  };
+}
+
+/** A plain SOL transfer out of the vault, the only kind of withdrawal Reved creates. */
+function readTransfer(message: multisig.generated.VaultTransactionMessage): { lamports: number; to: string } | null {
+  const ix = message.instructions[0];
+  if (!ix) return null;
+  const program = message.accountKeys[ix.programIdIndex];
+  const data = Buffer.from(ix.data);
+  if (!program?.equals(SystemProgram.programId) || data.length < 12 || data.readUInt32LE(0) !== 2) return null;
+  const to = message.accountKeys[ix.accountIndexes[1]];
+  return { lamports: Number(data.readBigUInt64LE(4)), to: to.toBase58() };
+}
+
+export async function prepareWithdrawal(chain: Chain, payer: Keypair, multisigS: unknown, memberS: unknown, toS: unknown, lamports: unknown) {
+  const multisigPda = key(multisigS, "vault");
+  const member = key(memberS, "member");
+  const to = key(toS, "destination");
+  if (typeof lamports !== "number" || !Number.isSafeInteger(lamports) || lamports <= 0) throw new VaultError(400, "Choose an amount to withdraw.");
+  const ms = await loadMultisig(chain, multisigPda);
+  const me = ms.members.find((m) => m.key.equals(member));
+  if (!me || me.permissions.mask !== 7) throw new VaultError(400, "Only the vault's owner can start a withdrawal.");
+  const [vaultPda] = multisig.getVaultPda({ multisigPda, index: 0 });
+  const balance = await chain.balance(vaultPda);
+  if (lamports > balance) throw new VaultError(400, `The vault holds ${(balance / LAMPORTS).toFixed(4)} SOL.`);
+  const transactionIndex = BigInt(Number(ms.transactionIndex) + 1);
+
+  const inner = new TransactionMessage({
+    payerKey: vaultPda,
+    recentBlockhash: PublicKey.default.toBase58(), // replaced by Squads at execution
+    instructions: [SystemProgram.transfer({ fromPubkey: vaultPda, toPubkey: to, lamports })],
+  });
+  const tx = await build(chain, payer, [
+    multisig.instructions.vaultTransactionCreate({
+      multisigPda, transactionIndex, creator: member, rentPayer: payer.publicKey, vaultIndex: 0, ephemeralSigners: 0, transactionMessage: inner,
+      memo: "Reved withdrawal",
+    }),
+    multisig.instructions.proposalCreate({ multisigPda, transactionIndex, creator: member, rentPayer: payer.publicKey }),
+    // Approving starts the wait; nothing can make it shorter.
+    multisig.instructions.proposalApprove({ multisigPda, transactionIndex, member }),
+  ]);
+  return { index: Number(transactionIndex), ...forPhone(tx, member) };
+}
+
+export async function prepareCancel(chain: Chain, payer: Keypair, multisigS: unknown, memberS: unknown, index: unknown) {
+  const multisigPda = key(multisigS, "vault");
+  const member = key(memberS, "member");
+  if (typeof index !== "number" || !Number.isSafeInteger(index) || index < 1) throw new VaultError(400, "Which withdrawal?");
+  const ms = await loadMultisig(chain, multisigPda);
+  if (!ms.members.some((m) => m.key.equals(member))) throw new VaultError(400, "Only the vault's owner or trusted person can cancel.");
+  const tx = await build(chain, payer, [
+    multisig.instructions.proposalCancel({ multisigPda, transactionIndex: BigInt(index), member, memo: "Reved: cancelled" }),
+  ]);
+  return { index, ...forPhone(tx, member) };
+}
+
+export async function prepareExecute(chain: Chain, payer: Keypair, multisigS: unknown, memberS: unknown, index: unknown) {
+  const multisigPda = key(multisigS, "vault");
+  const member = key(memberS, "member");
+  if (typeof index !== "number" || !Number.isSafeInteger(index) || index < 1) throw new VaultError(400, "Which withdrawal?");
+  // The SDK only reads the vault transaction (and lookup tables, which Reved never uses).
+  const connection = {
+    getAccountInfo: (k: PublicKey) => chain.account(k),
+    getAddressLookupTable: async () => ({ value: null }),
+  } as unknown as Parameters<typeof multisig.instructions.vaultTransactionExecute>[0]["connection"];
+  const { instruction } = await multisig.instructions.vaultTransactionExecute({ connection, multisigPda, transactionIndex: BigInt(index), member });
+  const tx = await build(chain, payer, [instruction]);
+  return { index, ...forPhone(tx, member) };
+}
+
+/** Adds the phone's signature to a transaction the server prepared, and sends it. */
+export async function submit(chain: Chain, payer: Keypair, txS: unknown, signerS: unknown, signatureS: unknown) {
+  if (typeof txS !== "string" || typeof signatureS !== "string") throw new VaultError(400, "Send {tx, signer, signature}.");
+  const tx = VersionedTransaction.deserialize(Buffer.from(txS, "base64"));
+  const signer = key(signerS, "signer");
+  // Only transactions this server built and paid for: anything else isn't ours to send.
+  if (!tx.message.staticAccountKeys[0]?.equals(payer.publicKey)) throw new VaultError(400, "That transaction wasn't prepared by Reved.");
+  const sig = Buffer.from(signatureS, "base64");
+  if (sig.length !== 64) throw new VaultError(400, "A signature is 64 bytes.");
+  try {
+    tx.addSignature(signer, sig);
+  } catch {
+    throw new VaultError(400, "That key doesn't need to sign this transaction.");
+  }
+  try {
+    return { signature: await chain.send(tx) };
+  } catch (e) {
+    throw new VaultError(409, explain(String((e as Error)?.message ?? e)));
+  }
+}
+
+/** Squads errors in words people understand. */
+export function explain(raw: string): string {
+  if (/TimeLockNotReleased|0x1781|6017/.test(raw)) return "The wait isn't over yet. Try again when the countdown ends.";
+  if (/InvalidProposalStatus|0x177[0-9a-f]|already/i.test(raw)) return "That withdrawal was already sent or cancelled.";
+  if (/insufficient|0x1\b/i.test(raw)) return "Not enough devnet SOL for that.";
+  if (/Blockhash not found|block height exceeded/i.test(raw)) return "That took too long. Try again.";
+  return "Solana devnet refused the transaction.";
+}
+
+/** Solana RPC over fetch, for the Worker. */
+export function rpcChain(url: string, fetcher: typeof fetch = fetch): Chain {
+  let id = 0;
+  async function call<T>(method: string, params: unknown[]): Promise<T> {
+    const res = await fetcher(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }) });
+    if (!res.ok) throw new VaultError(503, `Solana devnet answered ${res.status}.`);
+    const json = (await res.json()) as { result?: T; error?: { message: string; data?: { logs?: string[] } } };
+    if (json.error) throw new Error(`${json.error.message} ${(json.error.data?.logs ?? []).join(" ")}`);
+    return json.result as T;
+  }
+  return {
+    blockhash: async () => (await call<{ value: { blockhash: string } }>("getLatestBlockhash", [{ commitment: "confirmed" }])).value.blockhash,
+    balance: async (k) => (await call<{ value: number }>("getBalance", [k.toBase58(), { commitment: "confirmed" }])).value,
+    account: async (k) => {
+      const r = await call<{ value: { data: [string, string]; owner: string; lamports: number; executable: boolean; rentEpoch: number } | null }>(
+        "getAccountInfo", [k.toBase58(), { encoding: "base64", commitment: "confirmed" }],
+      );
+      if (!r.value) return null;
+      return { data: Buffer.from(r.value.data[0], "base64"), owner: new PublicKey(r.value.owner), lamports: r.value.lamports, executable: r.value.executable, rentEpoch: r.value.rentEpoch };
+    },
+    send: async (tx) => {
+      const sig = await call<string>("sendTransaction", [b64(tx.serialize()), { encoding: "base64", preflightCommitment: "confirmed" }]);
+      for (let i = 0; i < 30; i++) {
+        const st = await call<{ value: ({ confirmationStatus?: string; err: unknown } | null)[] }>("getSignatureStatuses", [[sig]]);
+        const s = st.value[0];
+        if (s?.err) throw new Error(`Transaction failed: ${JSON.stringify(s.err)}`);
+        if (s?.confirmationStatus === "confirmed" || s?.confirmationStatus === "finalized") return sig;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      return sig;
+    },
+  };
+}

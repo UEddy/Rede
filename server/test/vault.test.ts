@@ -1,0 +1,199 @@
+import { Keypair, PublicKey, VersionedTransaction } from "@solana/web3.js";
+import * as multisig from "@sqds/multisig";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { LiteSVM } from "litesvm";
+import { ed25519 } from "@noble/curves/ed25519";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "../src/app.js";
+import { issueSession } from "../src/auth.js";
+import { CoinGecko } from "../src/coingecko.js";
+import { mockFetch } from "./mock.js";
+import {
+  type Chain,
+  createVault,
+  DEMO_SAVINGS_LAMPORTS,
+  DEMO_TIME_LOCK,
+  feePayer,
+  prepareCancel,
+  prepareExecute,
+  prepareWithdrawal,
+  submit,
+  vaultState,
+  VaultError,
+} from "../src/vault.js";
+
+/**
+ * Runs the vault against the real Squads v4 program (copied from devnet into test/fixtures) in
+ * LiteSVM, a local Solana VM. Every transaction here is one the API would send to devnet.
+ */
+const fixture = (f: string) => fileURLToPath(new URL(`./fixtures/${f}`, import.meta.url));
+// LiteSVM speaks @solana/kit; its address type is a branded string.
+type Addr = Parameters<LiteSVM["getAccount"]>[0];
+const addr = (k: PublicKey) => k.toBase58() as Addr;
+
+function liteChain(svm: LiteSVM): Chain {
+  return {
+    blockhash: async () => svm.latestBlockhash(),
+    balance: async (k) => Number(svm.getBalance(addr(k)) ?? 0n),
+    account: async (k) => {
+      const a = svm.getAccount(addr(k));
+      if (!a.exists) return null;
+      return { data: Buffer.from(a.data), owner: new PublicKey(a.programAddress), lamports: Number(a.lamports), executable: a.executable, rentEpoch: 0 };
+    },
+    send: async (tx: VersionedTransaction) => {
+      const keys = tx.message.staticAccountKeys.slice(0, tx.message.header.numRequiredSignatures);
+      const signatures = Object.fromEntries(keys.map((k, i) => [k.toBase58(), tx.signatures[i]]));
+      const r = svm.sendTransaction({ messageBytes: tx.message.serialize(), signatures } as unknown as Parameters<LiteSVM["sendTransaction"]>[0]);
+      svm.expireBlockhash();
+      if ("err" in r && typeof r.err === "function") throw new Error(`${String(r.err())} ${r.meta().logs().join(" ")}`);
+      return "ok";
+    },
+  };
+}
+
+/** What the phone does: sign the message bytes with its key, send the signature back. */
+function phoneSigns(p: { message: string }, k: Keypair) {
+  return Buffer.from(ed25519.sign(Buffer.from(p.message, "base64"), k.secretKey.slice(0, 32))).toString("base64");
+}
+
+describe("cool-off vault on Squads v4 (F8)", () => {
+  let svm: LiteSVM;
+  let chain: Chain;
+  let payer: Keypair;
+  const owner = Keypair.generate();
+  const trusted = Keypair.generate();
+  const stranger = Keypair.generate();
+  const scammer = Keypair.generate().publicKey;
+
+  function advance(seconds: number) {
+    const clock = svm.getClock();
+    clock.unixTimestamp = clock.unixTimestamp + BigInt(seconds);
+    svm.setClock(clock);
+  }
+  const now = () => Number(svm.getClock().unixTimestamp);
+
+  beforeEach(async () => {
+    svm = new LiteSVM();
+    svm.addProgramFromFile(addr(multisig.PROGRAM_ID), fixture("squads_v4.so"));
+    const cfg = JSON.parse(readFileSync(fixture("squads_program_config.json"), "utf8"));
+    const data = Buffer.from(cfg.data, "base64");
+    svm.setAccount({ address: cfg.address, data, executable: false, lamports: BigInt(cfg.lamports), programAddress: cfg.owner, space: BigInt(data.length) } as never);
+    chain = liteChain(svm);
+    payer = await feePayer("test-secret");
+    svm.airdrop(addr(payer.publicKey), 10_000_000_000n as never);
+  });
+
+  it("derives the same fee payer from the same secret", async () => {
+    expect((await feePayer("test-secret")).publicKey.equals(payer.publicKey)).toBe(true);
+    expect((await feePayer("other")).publicKey.equals(payer.publicKey)).toBe(false);
+  });
+
+  it("creates a time-locked vault with demo savings", async () => {
+    const v = await createVault(chain, payer, owner.publicKey.toBase58(), trusted.publicKey.toBase58());
+    const s = await vaultState(chain, v.multisig, now());
+    expect(s.lamports).toBe(DEMO_SAVINGS_LAMPORTS);
+    expect(s.timeLock).toBe(DEMO_TIME_LOCK);
+    expect(s.threshold).toBe(1);
+    expect(s.members).toEqual([
+      { key: owner.publicKey.toBase58(), role: "owner" },
+      { key: trusted.publicKey.toBase58(), role: "trusted" },
+    ]);
+  });
+
+  it("makes a withdrawal wait, then lets it through", async () => {
+    const v = await createVault(chain, payer, owner.publicKey.toBase58(), trusted.publicKey.toBase58());
+    const w = await prepareWithdrawal(chain, payer, v.multisig, owner.publicKey.toBase58(), scammer.toBase58(), 20_000_000);
+    await submit(chain, payer, w.tx, w.signer, phoneSigns(w, owner));
+    let s = await vaultState(chain, v.multisig, now());
+    expect(s.withdrawals[0]).toMatchObject({ index: 1, status: "waiting", lamports: 20_000_000, to: scammer.toBase58() });
+    expect(s.withdrawals[0].readyAt! - s.withdrawals[0].approvedAt!).toBe(DEMO_TIME_LOCK);
+
+    // Squads itself refuses before the wait is over: the app can't skip it.
+    const early = await prepareExecute(chain, payer, v.multisig, owner.publicKey.toBase58(), 1);
+    await expect(submit(chain, payer, early.tx, early.signer, phoneSigns(early, owner))).rejects.toThrow("The wait isn't over yet");
+
+    advance(DEMO_TIME_LOCK + 1);
+    s = await vaultState(chain, v.multisig, now());
+    expect(s.withdrawals[0].status).toBe("ready");
+    const exec = await prepareExecute(chain, payer, v.multisig, owner.publicKey.toBase58(), 1);
+    await submit(chain, payer, exec.tx, exec.signer, phoneSigns(exec, owner));
+    s = await vaultState(chain, v.multisig, now());
+    expect(s.withdrawals[0].status).toBe("sent");
+    expect(await chain.balance(scammer)).toBe(20_000_000);
+  });
+
+  it("lets the trusted person cancel a withdrawal from their own phone", async () => {
+    const v = await createVault(chain, payer, owner.publicKey.toBase58(), trusted.publicKey.toBase58());
+    const w = await prepareWithdrawal(chain, payer, v.multisig, owner.publicKey.toBase58(), scammer.toBase58(), 30_000_000);
+    await submit(chain, payer, w.tx, w.signer, phoneSigns(w, owner));
+    const c = await prepareCancel(chain, payer, v.multisig, trusted.publicKey.toBase58(), 1);
+    await submit(chain, payer, c.tx, c.signer, phoneSigns(c, trusted));
+    advance(DEMO_TIME_LOCK + 1);
+    const s = await vaultState(chain, v.multisig, now());
+    expect(s.withdrawals[0].status).toBe("cancelled");
+    const exec = await prepareExecute(chain, payer, v.multisig, owner.publicKey.toBase58(), 1);
+    await expect(submit(chain, payer, exec.tx, exec.signer, phoneSigns(exec, owner))).rejects.toThrow(VaultError);
+    expect(await chain.balance(scammer)).toBe(0);
+    expect(s.lamports).toBe(DEMO_SAVINGS_LAMPORTS);
+  });
+
+  it("refuses people who aren't members, and transactions it didn't build", async () => {
+    const v = await createVault(chain, payer, owner.publicKey.toBase58(), trusted.publicKey.toBase58());
+    await expect(prepareWithdrawal(chain, payer, v.multisig, trusted.publicKey.toBase58(), scammer.toBase58(), 1000)).rejects.toThrow("Only the vault's owner");
+    await expect(prepareCancel(chain, payer, v.multisig, stranger.publicKey.toBase58(), 1)).rejects.toThrow("owner or trusted person");
+    await expect(prepareWithdrawal(chain, payer, v.multisig, owner.publicKey.toBase58(), scammer.toBase58(), 10 ** 12)).rejects.toThrow("The vault holds");
+    const w = await prepareWithdrawal(chain, payer, v.multisig, owner.publicKey.toBase58(), scammer.toBase58(), 1000);
+    await expect(submit(chain, payer, w.tx, stranger.publicKey.toBase58(), phoneSigns(w, stranger))).rejects.toThrow("doesn't need to sign");
+    await expect(createVault(chain, payer, owner.publicKey.toBase58(), owner.publicKey.toBase58())).rejects.toThrow("their own key");
+  });
+});
+
+describe("vault API", () => {
+  it("runs a withdrawal and a cancel over HTTP, with the value from CoinGecko", async () => {
+    const svm = new LiteSVM();
+    svm.addProgramFromFile(addr(multisig.PROGRAM_ID), fixture("squads_v4.so"));
+    const cfg = JSON.parse(readFileSync(fixture("squads_program_config.json"), "utf8"));
+    const data = Buffer.from(cfg.data, "base64");
+    svm.setAccount({ address: cfg.address, data, executable: false, lamports: BigInt(cfg.lamports), programAddress: cfg.owner, space: BigInt(data.length) } as never);
+    const payer = await feePayer("test-secret");
+    svm.airdrop(addr(payer.publicKey), 10_000_000_000n as never);
+    const f = mockFetch([[/simple\/price/, () => ({ solana: { ngn: 100_000 } })]]);
+    const clockMs = () => Number(svm.getClock().unixTimestamp) * 1000;
+    const app = createApp({
+      cg: new CoinGecko({ allowPublicFallback: true, fetch: f }),
+      fetch: f,
+      rpcMainnet: "x",
+      rpcDevnet: "x",
+      sessionSecret: "test-secret",
+      siwsDomains: [],
+      now: clockMs,
+      vaultChain: liteChain(svm),
+    });
+    const owner = Keypair.generate();
+    const trusted = Keypair.generate();
+    const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+      app.request(path, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+
+    const anon = await post("/v1/vault", { owner: owner.publicKey.toBase58(), trusted: trusted.publicKey.toBase58() });
+    expect(anon.status).toBe(401);
+
+    const { token } = await issueSession(Keypair.generate().publicKey.toBase58(), "test-secret", clockMs());
+    const auth = { authorization: `Bearer ${token}` };
+    const created = await post("/v1/vault", { owner: owner.publicKey.toBase58(), trusted: trusted.publicKey.toBase58() }, auth);
+    expect(created.status).toBe(200);
+    const v = await created.json();
+    expect((await post("/v1/vault", { owner: owner.publicKey.toBase58(), trusted: trusted.publicKey.toBase58() }, auth)).status).toBe(429);
+
+    const w = await (await post(`/v1/vault/${v.multisig}/withdraw`, { member: owner.publicKey.toBase58(), to: trusted.publicKey.toBase58(), lamports: 10_000_000 })).json();
+    expect((await post("/v1/vault/submit", { tx: w.tx, signer: w.signer, signature: phoneSigns(w, owner) })).status).toBe(200);
+    const c = await (await post(`/v1/vault/${v.multisig}/cancel`, { member: trusted.publicKey.toBase58(), index: w.index })).json();
+    expect((await post("/v1/vault/submit", { tx: c.tx, signer: c.signer, signature: phoneSigns(c, trusted) })).status).toBe(200);
+
+    const state = await (await app.request(`/v1/vault/${v.multisig}?currency=ngn`)).json();
+    expect(state.withdrawals[0].status).toBe("cancelled");
+    expect(state.value).toEqual({ amount: 5_000, currency: "ngn", solPrice: 100_000 });
+    expect(state.attribution.text).toBe("Data by CoinGecko");
+    expect((await app.request("/v1/vault/not-an-address")).status).toBe(400);
+  });
+});

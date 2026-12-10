@@ -1,10 +1,23 @@
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { issueNonce, readSession, verifySiws, type SiwsInput } from "./auth.js";
 import { checkClaim, type Claim } from "./claims.js";
 import { ICON_PNG_BASE64 } from "./icon.js";
 import { CoinGecko, CoinGeckoError, type FetchLike } from "./coingecko.js";
 import { checkPlatform, domainAgeDays, loadRegistry, type ExchangeRegistry } from "./platform.js";
 import { RpcError, walletValue } from "./wallet.js";
+import {
+  type Chain,
+  createVault,
+  DEMO_TIME_LOCK,
+  feePayer,
+  prepareCancel,
+  prepareExecute,
+  prepareWithdrawal,
+  rpcChain,
+  submit,
+  VaultError,
+  vaultState,
+} from "./vault.js";
 
 export interface Config {
   COINGECKO_API_KEY?: string;
@@ -32,6 +45,8 @@ export interface Deps {
   rateLimit?: number;
   /** Which deploy is running, so a push can be confirmed live. */
   version?: { id: string; deployedAt: string };
+  /** Solana devnet for the vault (F8). Defaults to JSON-RPC at rpcDevnet. */
+  vaultChain?: Chain;
 }
 
 export const ATTRIBUTION = { text: "Data by CoinGecko", url: "https://www.coingecko.com" };
@@ -125,6 +140,72 @@ export function createApp(deps: Deps) {
     const result = await verifySiws(body, { domains: deps.siwsDomains, secret: deps.sessionSecret, now: now() });
     return result.ok ? c.json(result) : c.json({ error: result.reason }, 401);
   });
+
+  /**
+   * F8: the Cool-off Vault on Squads v4, devnet. The server builds and pays for each transaction;
+   * the phone signs as a vault member. See vault.ts.
+   */
+  const chain = deps.vaultChain ?? rpcChain(deps.rpcDevnet, deps.fetch as typeof fetch);
+  const payer = feePayer(deps.sessionSecret);
+  const created = new Map<string, number>();
+  const vaultRoute = (fn: (c: Context) => Promise<Response>) => async (c: Context) => {
+    try {
+      return await fn(c);
+    } catch (e) {
+      if (e instanceof VaultError) return c.json({ error: e.message }, e.status);
+      return c.json({ error: "Solana devnet isn't answering. Try again in a minute." }, 503);
+    }
+  };
+  const body = async (c: Context) => (await c.req.json<Record<string, unknown>>().catch(() => null)) ?? {};
+
+  app.get("/v1/vault/info", vaultRoute(async (c) => {
+    const p = await payer;
+    return c.json({ cluster: "devnet", feePayer: p.publicKey.toBase58(), lamports: await chain.balance(p.publicKey), timeLock: DEMO_TIME_LOCK });
+  }));
+
+  // Creating a vault spends the server's devnet SOL, so it needs a signed-in wallet, once per 10 minutes.
+  app.post("/v1/vault", vaultRoute(async (c) => {
+    const signedIn = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
+    if (!signedIn) return c.json({ error: "Sign in with your wallet first." }, 401);
+    const last = created.get(signedIn);
+    if (last != null && now() - last < 600_000) return c.json({ error: "You just made a vault. Try again in 10 minutes." }, 429);
+    const b = await body(c);
+    const v = await createVault(chain, await payer, b.owner, b.trusted);
+    created.set(signedIn, now());
+    return c.json(v);
+  }));
+
+  app.post("/v1/vault/submit", vaultRoute(async (c) => {
+    const b = await body(c);
+    return c.json(await submit(chain, await payer, b.tx, b.signer, b.signature));
+  }));
+
+  app.get("/v1/vault/:multisig", vaultRoute(async (c) => {
+    const state = await vaultState(chain, c.req.param("multisig"), Math.floor(now() / 1000));
+    // What the savings are worth in your currency, from CoinGecko.
+    const currency = (c.req.query("currency") ?? "usd").toLowerCase().slice(0, 8);
+    const price = await deps.cg
+      .get<Record<string, Record<string, number>>>("/simple/price", { ids: "solana", vs_currencies: currency }, 120)
+      .then((r) => r.solana?.[currency] ?? null)
+      .catch(() => null);
+    const value = price == null ? null : { amount: (state.lamports / 1e9) * price, currency, solPrice: price };
+    return c.json({ ...state, value, attribution: ATTRIBUTION });
+  }));
+
+  app.post("/v1/vault/:multisig/withdraw", vaultRoute(async (c) => {
+    const b = await body(c);
+    return c.json(await prepareWithdrawal(chain, await payer, c.req.param("multisig"), b.member, b.to, b.lamports));
+  }));
+
+  app.post("/v1/vault/:multisig/cancel", vaultRoute(async (c) => {
+    const b = await body(c);
+    return c.json(await prepareCancel(chain, await payer, c.req.param("multisig"), b.member, b.index));
+  }));
+
+  app.post("/v1/vault/:multisig/execute", vaultRoute(async (c) => {
+    const b = await body(c);
+    return c.json(await prepareExecute(chain, await payer, c.req.param("multisig"), b.member, b.index));
+  }));
 
   /** F5: is this trading site a real exchange? */
   app.get("/v1/platform", async (c) => {
