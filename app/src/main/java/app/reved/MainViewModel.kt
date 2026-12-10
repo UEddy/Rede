@@ -1,7 +1,10 @@
 package app.reved
 
 import android.app.Application
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.AndroidViewModel
@@ -11,10 +14,12 @@ import app.reved.net.PlatformResult
 import app.reved.net.RevedApi
 import app.reved.net.TokenResult
 import app.reved.net.WalletValue
+import app.reved.wallet.PhantomLink
 import com.solanamobile.seekerconnect.DappIdentity
 import com.solanamobile.seekerconnect.SeekerConnect
 import com.solanamobile.seekerconnect.SeekerConnectConfig
 import com.solanamobile.seekerconnect.SeekerConnectException
+import com.solanamobile.seekerconnect.SeekerConnectPresenter
 import com.solanamobile.seekerconnect.SeekerSignInPayload
 import com.solanamobile.seekerconnect.android.MwaSeekerLink
 import com.solanamobile.seekerconnect.android.SharedPreferencesAuthorizationCache
@@ -32,6 +37,7 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.Currency
 import java.util.Locale
+import org.json.JSONObject
 
 /** A value that is loading, loaded or failed. */
 sealed interface Load<out T> {
@@ -71,8 +77,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         ),
         MwaSeekerLink(application),
         SharedPreferencesAuthorizationCache(application),
-        dialogs,
+        // Keep the "connecting" sheet, but report failures in Reved's own words: the built-in
+        // failure dialog says "We can't find your Seeker" even on phones that aren't Seekers.
+        object : SeekerConnectPresenter by dialogs {
+            override fun interactionFailed(e: SeekerConnectException) = Unit
+        },
     )
+    private val phantom = PhantomLink(prefs)
 
     private val _state = MutableStateFlow(
         AppState(
@@ -89,7 +100,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     init {
         seekerConnect.authorization
             .onEach { auth ->
-                val address = auth?.accounts?.firstOrNull()?.address
+                val address = auth?.accounts?.firstOrNull()?.address ?: phantom.address
                 val changed = address != _state.value.address
                 _state.update { it.copy(address = address, signedIn = it.signedIn && address != null) }
                 if (address != null && changed) refreshWallet()
@@ -125,25 +136,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 issuedAt = now.toString(),
                 expirationTime = now.plus(10, ChronoUnit.MINUTES).toString(),
             )
+            // On this phone Phantom has already needed its own link once: go straight there.
+            if (prefs.getString(K_ROUTE, null) == ROUTE_PHANTOM && phantomInstalled()) {
+                startPhantomSignIn(host, payload)
+                return@launch
+            }
             val result = try {
                 val r = seekerConnect.signIn(host, payload)
                 Signed(r.address, r.signedMessage, r.signature)
             } catch (e: SeekerConnectException) {
+                // Mobile Wallet Adapter couldn't reach the wallet. Phantom has its own link that
+                // doesn't need that connection, so use it and remember the choice for next time.
+                if (e.code == SeekerConnectException.Code.ASSOCIATION_FAILED && phantomInstalled()) {
+                    prefs.edit().putString(K_ROUTE, ROUTE_PHANTOM).apply()
+                    startPhantomSignIn(host, payload)
+                    return@launch
+                }
                 if (e.code in USER_STOPPED) throw e
                 firstError = "[${e.code}] ${e.message ?: ""}"
                 // Some wallets connect but don't support one-step sign-in. Connect, then sign the
                 // same standard Sign-In With Solana text as a plain message.
                 signInByMessage(host, payload)
             }
-            val b64 = { b: ByteArray -> Base64.encodeToString(b, Base64.NO_WRAP) }
-            val session = runCatching { api.signIn(result.address, b64(result.signedMessage), b64(result.signature)) }
-            session.onSuccess { s ->
-                prefs.edit().putString("session", s.token).apply()
-                _state.update { it.copy(signedIn = true, guest = false) }
-                refreshWallet()
-            }
-            // Fail closed: no verified sign-in, no session.
-            session.onFailure { e -> _state.update { it.copy(message = e.message ?: "Sign-in couldn't be verified.") } }
+            verify(result)
         } catch (e: SeekerConnectException) {
             val extra = if (BuildConfig.DEBUG && firstError != null) "\nFirst attempt: $firstError" else ""
             _state.update { it.copy(message = describe(e)?.plus(extra)) }
@@ -156,19 +171,97 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Sends the signed message to the API. Fail closed: no verified sign-in, no session. */
+    private suspend fun verify(result: Signed) {
+        val b64 = { b: ByteArray -> Base64.encodeToString(b, Base64.NO_WRAP) }
+        val session = runCatching { api.signIn(result.address, b64(result.signedMessage), b64(result.signature)) }
+        session.onSuccess { s ->
+            prefs.edit().putString("session", s.token).apply()
+            _state.update { it.copy(address = result.address, signedIn = true, guest = false) }
+            refreshWallet()
+        }
+        session.onFailure { e -> _state.update { it.copy(message = e.message ?: "Sign-in couldn't be verified.") } }
+    }
+
     private data class Signed(val address: String, val signedMessage: ByteArray, val signature: ByteArray)
 
     private suspend fun signInByMessage(host: ComponentActivity, p: SeekerSignInPayload): Signed {
         val auth = seekerConnect.connect(host)
         val address = checkNotNull(auth.accounts.firstOrNull()?.address) { "No account" }
-        val text = buildString {
-            append("${p.domain} wants you to sign in with your Solana account:\n$address\n\n${p.statement}\n\n")
-            append("URI: ${p.uri}\nVersion: ${p.version}\nChain ID: ${p.chainId}\nNonce: ${p.nonce}\n")
-            append("Issued At: ${p.issuedAt}\nExpiration Time: ${p.expirationTime}")
-        }
-        val bytes = text.encodeToByteArray()
+        val bytes = siwsText(address, p).encodeToByteArray()
         val signature = seekerConnect.signMessages(host, listOf(address), listOf(bytes)).single()
         return Signed(address, bytes, signature)
+    }
+
+    // Phantom's own link: connect, then sign the Sign-In With Solana text. Each step leaves Reved
+    // and comes back through MainActivity.onNewIntent, so the pending sign-in is kept in prefs.
+
+    private fun phantomInstalled() = PhantomLink.isInstalled(getApplication<Application>().packageManager)
+
+    private fun startPhantomSignIn(host: ComponentActivity, p: SeekerSignInPayload) {
+        prefs.edit()
+            .putString(K_PENDING, JSONObject().put("nonce", p.nonce).put("issuedAt", p.issuedAt).put("expirationTime", p.expirationTime).toString())
+            .apply()
+        _state.update { it.copy(message = null) }
+        openPhantom(host, phantom.connectUri("https://${BuildConfig.SIWS_DOMAIN}"))
+    }
+
+    private fun openPhantom(host: ComponentActivity, uri: Uri) {
+        val intent = Intent(Intent.ACTION_VIEW, uri).setPackage(PhantomLink.PACKAGE)
+        try {
+            host.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            // Older Phantom builds may not claim the link directly; the browser hands it over.
+            host.startActivity(Intent(Intent.ACTION_VIEW, uri))
+        }
+    }
+
+    /** Called by MainActivity for reved://phantom/… links. */
+    fun onWalletLink(host: ComponentActivity, uri: Uri) {
+        val reply = phantom.handle(uri) ?: return
+        val pending = prefs.getString(K_PENDING, null)?.let(::JSONObject)
+        when (reply) {
+            is PhantomLink.Reply.Failed -> {
+                prefs.edit().remove(K_PENDING).apply()
+                _state.update { it.copy(busy = false, message = if (reply.declined) "You declined in Phantom." else reply.message) }
+            }
+            is PhantomLink.Reply.Connected -> {
+                if (pending == null) return
+                val text = siwsText(reply.address, signInPayload(pending))
+                prefs.edit().putString(K_PENDING, pending.put("address", reply.address).put("text", text).toString()).apply()
+                openPhantom(host, phantom.signMessageUri(text.encodeToByteArray()))
+            }
+            is PhantomLink.Reply.Signed -> {
+                if (pending == null || !pending.has("text")) return
+                prefs.edit().remove(K_PENDING).apply()
+                host.lifecycleScope.launch {
+                    _state.update { it.copy(busy = true, message = null) }
+                    try {
+                        verify(Signed(pending.getString("address"), pending.getString("text").encodeToByteArray(), reply.signature))
+                    } finally {
+                        _state.update { it.copy(busy = false) }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun signInPayload(p: JSONObject) = SeekerSignInPayload(
+        domain = BuildConfig.SIWS_DOMAIN,
+        statement = STATEMENT,
+        uri = "https://${BuildConfig.SIWS_DOMAIN}",
+        version = "1",
+        chainId = "mainnet",
+        nonce = p.getString("nonce"),
+        issuedAt = p.getString("issuedAt"),
+        expirationTime = p.getString("expirationTime"),
+    )
+
+    /** The standard Sign-In With Solana text (the same layout wallets produce for one-step sign-in). */
+    private fun siwsText(address: String, p: SeekerSignInPayload) = buildString {
+        append("${p.domain} wants you to sign in with your Solana account:\n$address\n\n${p.statement}\n\n")
+        append("URI: ${p.uri}\nVersion: ${p.version}\nChain ID: ${p.chainId}\nNonce: ${p.nonce}\n")
+        append("Issued At: ${p.issuedAt}\nExpiration Time: ${p.expirationTime}")
     }
 
     fun browseAsGuest() = _state.update { it.copy(guest = true, message = null) }
@@ -177,8 +270,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun disconnect() = viewModelScope.launch {
         runCatching { seekerConnect.disconnect() }
+        phantom.forget()
         prefs.edit().remove("session").apply()
-        _state.update { it.copy(signedIn = false, wallet = Load.Idle) }
+        _state.update { it.copy(address = null, signedIn = false, wallet = Load.Idle) }
     }
 
     fun refreshWallet() {
@@ -247,6 +341,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val STATEMENT = "Sign in to Reved. This doesn't cost anything and can't move your funds."
+        private const val K_ROUTE = "wallet.route"
+        private const val ROUTE_PHANTOM = "phantom"
+        private const val K_PENDING = "phantom.pending"
         private val USER_STOPPED = setOf(
             SeekerConnectException.Code.CANCELLED,
             SeekerConnectException.Code.AUTHORIZATION_DECLINED,

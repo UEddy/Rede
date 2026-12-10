@@ -1,7 +1,9 @@
 package app.reved
 
 import android.os.Bundle
+import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.activity.viewModels
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -50,8 +52,12 @@ import app.reved.ui.theme.RevedTheme
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogs
 
 class MainActivity : ComponentActivity() {
+    private val vm: MainViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A wallet reply can arrive as the launch intent if Android stopped Reved while the wallet was open.
+        if (savedInstanceState == null) intent?.data?.let { vm.onWalletLink(this, it) }
         enableEdgeToEdge()
         setContent {
             RevedTheme {
@@ -112,5 +118,11 @@ class MainActivity : ComponentActivity() {
                     .padding(bottom = 16.dp),
             )
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.data?.let { vm.onWalletLink(this, it) }
     }
 }
