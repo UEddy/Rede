@@ -226,6 +226,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             SeekerConnectException.Code.NO_WALLET_FOUND -> "No Solana wallet found on this phone."
             SeekerConnectException.Code.AUTHORIZATION_DECLINED, SeekerConnectException.Code.REQUEST_DECLINED -> "You declined in your wallet."
             SeekerConnectException.Code.CANCELLED -> return null
+            // Some wallets (Phantom among them) don't answer when they were already open in the background.
+            SeekerConnectException.Code.ASSOCIATION_FAILED ->
+                "Your wallet opened but didn't connect. Close it from your recent apps, then tap Sign in again."
             else -> "Your wallet didn't respond. Try again."
         }
         // Debug builds show the exact failure, so wallet problems can be diagnosed on a real phone.
@@ -249,6 +252,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             SeekerConnectException.Code.AUTHORIZATION_DECLINED,
             SeekerConnectException.Code.REQUEST_DECLINED,
             SeekerConnectException.Code.NO_WALLET_FOUND,
+            // The wallet never connected, so asking it again a different way would only fail the same way.
+            SeekerConnectException.Code.ASSOCIATION_FAILED,
         )
         private val SUPPORTED = setOf(
             "usd", "eur", "gbp", "ngn", "inr", "brl", "idr", "php", "vnd", "try", "jpy", "krw", "cad", "aud", "mxn",
