@@ -224,7 +224,7 @@ class MainActivity : ComponentActivity() {
                         onTurnOnAuto = { guardOpen = true; tab = 0 })
                     2 -> VaultScreen(
                         state, padding,
-                        onCreate = { key, revedKey -> vm.createVault(this@MainActivity, key, revedKey) },
+                        onCreate = { key, revedKey, wait -> vm.createVault(this@MainActivity, key, revedKey, wait) },
                         onDeposit = { vm.deposit(this@MainActivity, it) },
                         onWithdraw = { amount, to -> vm.startWithdrawal(this@MainActivity, amount, to) },
                         onSend = { vm.sendWithdrawal(this@MainActivity, it) },

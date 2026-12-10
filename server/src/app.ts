@@ -78,6 +78,8 @@ const VAULTS_PER_IP_DAY = 3;
 const GRANTS_PER_IP_DAY = 1;
 /** Token and profit checks call CoinGecko: a shared limit per address, kept across server instances. */
 const CHECKS_PER_IP_10_MIN = 60;
+/** Waits a vault can be made with, in seconds: the 2-minute demo, an hour, or a day. */
+const WAITS = [DEMO_TIME_LOCK, 3_600, 86_400];
 
 export const ATTRIBUTION = { text: "Data by CoinGecko", url: "https://www.coingecko.com" };
 
@@ -271,7 +273,9 @@ export function createApp(deps: Deps) {
       }
       else grantNote = "none_left";
     }
-    const v = await createVault(chain, await payer, b.owner, b.trusted, undefined, grant);
+    // The wait is the person's choice: 2 minutes to try it, or 24 hours for savings they mean to keep.
+    const timeLock = WAITS.includes(Number(b.timeLock)) ? Number(b.timeLock) : DEMO_TIME_LOCK;
+    const v = await createVault(chain, await payer, b.owner, b.trusted, timeLock, grant);
     return c.json({ ...v, grant: grantNote, genesis: genesis != null });
   }));
 

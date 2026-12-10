@@ -673,7 +673,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * says how to fix it and offers a key of its own instead ([useRevedKey]). Without a friend's key,
      * a stand-in on this phone plays your trusted person.
      */
-    fun createVault(host: ComponentActivity, trustedKey: String, useRevedKey: Boolean = false) = vaultAction {
+    fun createVault(host: ComponentActivity, trustedKey: String, useRevedKey: Boolean = false, waitSeconds: Int = 120) = vaultAction {
         val trusted = trustedKey.trim().ifEmpty { standIn.address }
         val owner = if (useRevedKey) {
             myKey.address
@@ -687,7 +687,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             auth.accounts.firstOrNull()?.address ?: throw IllegalStateException(DEVNET_HELP)
         }
-        val made = api.createVault(owner, trusted, prefs.getString("session", null))
+        val made = api.createVault(owner, trusted, prefs.getString("session", null), waitSeconds)
         val multisig = made.multisig
         prefs.edit()
             .putString(K_VAULT, multisig).putBoolean(K_VAULT_DEMO, trustedKey.isBlank())

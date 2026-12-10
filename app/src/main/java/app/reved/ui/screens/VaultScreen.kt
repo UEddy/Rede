@@ -1,5 +1,7 @@
 package app.reved.ui.screens
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.FilterChip
 import app.reved.ui.components.appear
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +71,7 @@ import java.util.Locale
 fun VaultScreen(
     state: AppState,
     contentPadding: PaddingValues,
-    onCreate: (trustedKey: String, useRevedKey: Boolean) -> Unit = { _, _ -> },
+    onCreate: (trustedKey: String, useRevedKey: Boolean, waitSeconds: Int) -> Unit = { _, _, _ -> },
     onDeposit: (amount: String) -> Unit = {},
     onWithdraw: (amount: String, to: String) -> Unit = { _, _ -> },
     onSend: (Int) -> Unit = {},
@@ -142,19 +144,33 @@ fun VaultScreen(
 }
 
 @Composable
-private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Boolean) -> Unit) {
+private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Boolean, Int) -> Unit) {
     var friendKey by rememberSaveable { mutableStateOf("") }
+    var wait by rememberSaveable { mutableIntStateOf(120) }
     RevedCard {
         Icon(Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(10.dp))
         Text("Put savings where pressure can't reach", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(
-            "reved makes a Squads vault on Solana devnet, owned by your wallet, and puts 0.05 free test SOL in it while today's allowance lasts. A Seeker Genesis Token always gets it. Withdrawals wait 2 minutes here (24 hours for real savings), and Squads enforces the wait on-chain.",
+            "reved makes a Squads vault on Solana devnet, owned by your wallet, and puts 0.05 free test SOL in it while today's allowance lasts. A Seeker Genesis Token always gets it. Squads enforces the wait on-chain, so nobody can skip it, reved included.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(14.dp))
+        Eyebrow("How long a withdrawal waits")
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(120 to "2 minutes, to try it", 86_400 to "24 hours, for savings").forEach { (secs, label) ->
+                FilterChip(
+                    selected = wait == secs,
+                    onClick = { wait = secs },
+                    label = { Text(label) },
+                    shape = CircleShape,
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = friendKey,
             onValueChange = { friendKey = it.trim() },
@@ -168,13 +184,13 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
         Spacer(Modifier.height(10.dp))
         PrimaryButton(
             if (state.signedIn) "Make my vault" else "Sign in to make a vault",
-            onClick = { onCreate(friendKey, false) },
+            onClick = { onCreate(friendKey, false, wait) },
             enabled = state.signedIn && !state.vault.busy,
             icon = Icons.Rounded.Lock,
         )
         if (state.vault.walletNeedsDevnet) {
             Spacer(Modifier.height(6.dp))
-            TextButton(onClick = { onCreate(friendKey, true) }, enabled = !state.vault.busy, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = { onCreate(friendKey, true, wait) }, enabled = !state.vault.busy, modifier = Modifier.fillMaxWidth()) {
                 Text("Use a reved key on this phone instead")
             }
         }

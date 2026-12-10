@@ -258,6 +258,23 @@ describe("vault API", () => {
     c.unixTimestamp += 700n;
     svm.setClock(c);
     expect(await make(holder)).toEqual({ grant: "used", lamports: 0 });
+
+    // The wait is chosen when the vault is made: 24 hours for savings, the 2-minute demo otherwise.
+    const { token } = await issueSession(random(), "test-secret", clockMs());
+    const made = async (timeLock: unknown) => {
+      const r = await app.request("/v1/vault", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "x-forwarded-for": `10.1.0.${++ips}` },
+        body: JSON.stringify({ owner: random(), trusted: random(), timeLock }),
+      });
+      return (await vaultState(liteChain(svm), (await r.json()).multisig, 0)).timeLock;
+    };
+    expect(await made(86_400)).toBe(86_400);
+    svm.warpToSlot(svm.getClock().slot + 2_000n);
+    const later = svm.getClock();
+    later.unixTimestamp += 700n;
+    svm.setClock(later);
+    expect(await made(5)).toBe(120);
   });
 
   it("runs a withdrawal and a cancel over HTTP, with the value from CoinGecko", async () => {
