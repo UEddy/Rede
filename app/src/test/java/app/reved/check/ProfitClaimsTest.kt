@@ -41,6 +41,20 @@ class ProfitClaimsTest {
     }
 
     @Test
+    fun `a prediction like will 3x is not leverage`() {
+        val claims = ProfitClaims.parse("SOL will 3x from here, I bought at $95 on Mar 3 and I'm up +150%", today)
+        val gain = claims.single { it.gainPct != null }
+        assertNull(gain.leverage)
+        assertEquals(150.0, gain.gainPct!!, 1e-9)
+    }
+
+    @Test
+    fun `bare leverage on a position line still counts`() {
+        val claims = ProfitClaims.parse("SOL Long 10x\nROI +200%\nEntry Price 150.00", today)
+        assertEquals(10, claims.single { it.gainPct != null }.leverage)
+    }
+
+    @Test
     fun `chat style claim with a currency sign and a written date`() {
         val claims = ProfitClaims.parse("I bought Bitcoin at $28,500 on Nov 20 and it's up +310% already", today)
         val price = claims.single { it.price != null }

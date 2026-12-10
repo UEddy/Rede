@@ -67,9 +67,17 @@ export interface Deps {
 const DAY_MS = 86_400_000;
 const YEAR_MS = 365 * DAY_MS;
 /** Test SOL grants a day for wallets without a Seeker Genesis Token. */
-const GRANTS_PER_DAY = 15;
+const GRANTS_PER_DAY = 25;
 /** Vaults a day for wallets without a Seeker Genesis Token (each costs the server rent). */
-const VAULTS_PER_DAY = 40;
+const VAULTS_PER_DAY = 120;
+/**
+ * Per network address, so one person making wallets in a loop can't use up the day's allowance
+ * for everyone else.
+ */
+const VAULTS_PER_IP_DAY = 3;
+const GRANTS_PER_IP_DAY = 1;
+/** Token and profit checks call CoinGecko: a shared limit per address, kept across server instances. */
+const CHECKS_PER_IP_10_MIN = 60;
 
 export const ATTRIBUTION = { text: "Data by CoinGecko", url: "https://www.coingecko.com" };
 
@@ -142,11 +150,23 @@ export function createApp(deps: Deps) {
 
   const app = new Hono();
 
+  const ipOf = (c: { req: { header: (n: string) => string | undefined } }) =>
+    c.req.header("cf-connecting-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+
   app.use("/v1/*", async (c, next) => {
-    const ip = c.req.header("cf-connecting-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-    if (!limiter.allow(ip)) return c.json({ error: "Too many requests. Try again in a minute." }, 429);
+    if (!limiter.allow(ipOf(c))) return c.json({ error: "Too many requests. Try again in a minute." }, 429);
     await next();
   });
+
+  // The in-memory limiter above is per server instance; these two routes also share one in the ledger.
+  for (const path of ["/v1/token", "/v1/claims"]) {
+    app.use(path, async (c, next) => {
+      if (!(await ledger.take(`check:ip:${await tag(ipOf(c))}`, CHECKS_PER_IP_10_MIN, 10 * 60_000))) {
+        return c.json({ error: "Too many checks from this network. Try again in a few minutes." }, 429);
+      }
+      await next();
+    });
+  }
 
   // The app's identity for Mobile Wallet Adapter points here, so wallets can show its icon.
   const icon = Uint8Array.from(atob(ICON_PNG_BASE64), (ch) => ch.charCodeAt(0));
@@ -234,6 +254,10 @@ export function createApp(deps: Deps) {
       return c.json({ error: "You just made a vault. Try again in 10 minutes." }, 429);
     }
     const genesis = await genesisOf(signedIn).catch(() => null);
+    const ipTag = await tag(ipOf(c));
+    if (!genesis && !(await ledger.take(`create:ip:${ipTag}`, VAULTS_PER_IP_DAY, DAY_MS))) {
+      return c.json({ error: "This network has made the test vaults it can today. Try again tomorrow." }, 429);
+    }
     if (!genesis && !(await ledger.take("create:day", VAULTS_PER_DAY, DAY_MS))) {
       return c.json({ error: "reved has made all the test vaults it can today. Try again tomorrow." }, 429);
     }
@@ -242,7 +266,9 @@ export function createApp(deps: Deps) {
     let grantNote: "genesis" | "allowance" | "used" | "none_left" = "used";
     if (await ledger.once(`grant:wallet:${await tag(signedIn)}`, YEAR_MS)) {
       if (genesis && (await ledger.once(`grant:sgt:${await tag(genesis.mint)}`, YEAR_MS))) [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "genesis"];
-      else if (await ledger.take("grant:day", GRANTS_PER_DAY, DAY_MS)) [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "allowance"];
+      else if ((await ledger.take(`grant:ip:${ipTag}`, GRANTS_PER_IP_DAY, DAY_MS)) && (await ledger.take("grant:day", GRANTS_PER_DAY, DAY_MS))) {
+        [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "allowance"];
+      }
       else grantNote = "none_left";
     }
     const v = await createVault(chain, await payer, b.owner, b.trusted, undefined, grant);

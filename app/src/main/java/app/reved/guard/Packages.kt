@@ -21,6 +21,12 @@ object Packages {
         "com.bybit.app" to "Bybit",
     )
 
+    /**
+     * Exchanges and multi-chain wallets: the value reved shows is the Solana wallet you signed in
+     * with, not what's in these, so the warning says so.
+     */
+    val NOT_THE_SIGNED_IN_WALLET = setOf("Trust Wallet", "MetaMask", "Coinbase Wallet", "Coinbase", "Exodus", "Binance", "OKX", "Bybit")
+
     /** Apps that let someone else see and control this phone, which phone scammers ask people to install. */
     val REMOTE_ACCESS = mapOf(
         "com.anydesk.anydeskandroid" to "AnyDesk",

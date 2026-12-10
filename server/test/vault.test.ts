@@ -224,19 +224,29 @@ describe("vault API", () => {
       vaultChain: liteChain(svm),
       genesisOf: async (o) => (o === holder || o === secondHolder ? { mint: sgt } : null),
     });
-    const make = async (wallet: string) => {
+    let ips = 0;
+    const post = async (wallet: string, ip = `10.0.0.${++ips}`) => {
       const { token } = await issueSession(wallet, "test-secret", clockMs());
-      const r = await app.request("/v1/vault", {
+      return app.request("/v1/vault", {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+        headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "x-forwarded-for": ip },
         body: JSON.stringify({ owner: Keypair.generate().publicKey.toBase58(), trusted: Keypair.generate().publicKey.toBase58() }),
       });
+    };
+    const make = async (wallet: string, ip?: string) => {
+      const r = await post(wallet, ip);
       expect(r.status).toBe(200);
       const v = await r.json();
       return { grant: v.grant, lamports: (await vaultState(liteChain(svm), v.multisig)).lamports };
     };
 
-    for (let i = 0; i < 15; i++) expect(await make(Keypair.generate().publicKey.toBase58())).toEqual({ grant: "allowance", lamports: DEMO_SAVINGS_LAMPORTS });
+    // One network gets one test SOL grant a day and three vaults, so a loop of new wallets can't drain it.
+    const random = () => Keypair.generate().publicKey.toBase58();
+    expect(await make(random(), "192.0.2.1")).toEqual({ grant: "allowance", lamports: DEMO_SAVINGS_LAMPORTS });
+    expect(await make(random(), "192.0.2.1")).toEqual({ grant: "none_left", lamports: 0 });
+    expect(await make(random(), "192.0.2.1")).toEqual({ grant: "none_left", lamports: 0 });
+    expect((await post(random(), "192.0.2.1")).status).toBe(429);
+    for (let i = 0; i < 24; i++) expect(await make(random())).toEqual({ grant: "allowance", lamports: DEMO_SAVINGS_LAMPORTS });
     // Today's allowance is gone: the vault is made empty, for the user to fill from their wallet.
     expect(await make(Keypair.generate().publicKey.toBase58())).toEqual({ grant: "none_left", lamports: 0 });
     // A Genesis Token holder still gets it, once per token.

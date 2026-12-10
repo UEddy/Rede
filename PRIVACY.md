@@ -21,7 +21,7 @@ The server is the reved API, which runs on Cloudflare Workers. It is the only se
 | A signed sign-in message | You sign in with your wallet | To prove the wallet is yours. reved never sees your keys |
 | Vault keys and signed transactions | You use the Cool-off Vault | To build and send the vault's Solana transactions |
 
-The server keeps no database of people. It caches CoinGecko answers for a few minutes. To stop abuse of the free test SOL, it keeps a few counters: whether a wallet (and a Seeker Genesis Token) already got its test SOL, for a year, and how many withdrawals a wallet started in the last hour. Wallet and token addresses in those counters are stored as keyed one-way hashes, never as addresses. Used sign-in codes are kept for 11 minutes so they can't be reused. There are no analytics, no ads, and no tracking.
+The server keeps no database of people. It caches CoinGecko answers for a few minutes. To stop abuse of the free test SOL, it keeps a few counters in a Cloudflare Durable Object: whether a wallet (and a Seeker Genesis Token) already got its test SOL, for a year; how many test vaults were made today, in total and from each network address; how many withdrawals a wallet started in the last hour; and how many token and profit checks came from each network address in the last 10 minutes. Wallet addresses, token addresses and network addresses in those counters are stored as keyed one-way hashes, never in the clear. Used sign-in codes are kept for 11 minutes so they can't be reused. There are no analytics, no ads, and no tracking.
 
 ## What reved keeps on your phone
 

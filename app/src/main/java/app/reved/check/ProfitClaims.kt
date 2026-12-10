@@ -71,6 +71,9 @@ object ProfitClaims {
     private val GAIN_LABEL = Regex("""(?i)\b(roi|roe|pnl\s*%?|unrealized\s+pnl|profit|gain|return|yield)\b""")
     private val ANY_PCT = Regex("""(-?\s?$NUMBER)\s?%""")
     private val LEVERAGE = Regex("""(?i)(?:\b(?:cross|isolated|leverage)\b\D{0,6}(\d{1,3})\s?[x×]|\b(\d{1,3})\s?[x×]\b)""")
+    /** A bare "3x" is leverage only on a trading line, not in "SOL will 3x" or "did a 10x". */
+    private val POSITION = Regex("""(?i)\b(long|short|perp\w*|futures|position|cross|isolated|leverage|margin|liq\w*)\b""")
+    private val PROSPECT = Regex("""(?i)\b(will|could|can|gonna|going to|to|might|did|a|an|easy|another)\s+(\d{1,3})\s?[x×]\b""")
     private val ISO_DATE = Regex("""\b(20\d\d)[-/.](\d{1,2})[-/.](\d{1,2})\b""")
     private val DMY_DATE = Regex("""\b(\d{1,2})[-/.](\d{1,2})[-/.](20\d\d)\b""")
     private val MONTH_FIRST = Regex("""(?i)\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?(?:\s+(20\d\d))?\b""")
@@ -91,7 +94,10 @@ object ProfitClaims {
         fun assetFor(i: Int) = assetAt[i] ?: firstAsset
 
         val dates = lines.flatMap { datesIn(it, today) }.distinct().sorted()
-        val leverage = lines.firstNotNullOfOrNull { l -> LEVERAGE.find(l)?.let { m -> (m.groupValues[1].ifEmpty { m.groupValues[2] }).toIntOrNull() } }
+        val leverage = lines.firstNotNullOfOrNull { l ->
+            LEVERAGE.find(l)?.takeIf { m -> m.groupValues[1].isNotEmpty() || (POSITION.containsMatchIn(l) && !PROSPECT.containsMatchIn(l)) }
+                ?.let { m -> (m.groupValues[1].ifEmpty { m.groupValues[2] }).toIntOrNull() }
+        }
             ?.takeIf { it in 2..200 }
 
         val claims = mutableListOf<ProfitClaim>()
