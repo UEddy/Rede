@@ -11,10 +11,10 @@ Paste these into the portal.
 **Package:** `app.reved`
 
 **Short description:**
-Scam protection for crypto on Seeker. A pause before your wallet opens under pressure.
+Real-time scam protection for Solana Seeker. A pause before your wallet opens under pressure.
 
 **Long description:**
-Crypto scams run on speed: someone rushes you on a call or in a chat until you send. reved gives you the time back.
+Real-time scam protection for Solana Seeker. Crypto scams run on speed: someone rushes you on a call or in a chat until you send. reved puts a pause in the way.
 
 Pressure guard. Open your wallet during a phone call, or within an hour of a pushy message in WhatsApp, Telegram, Signal, X, Discord, SMS or email, and reved puts a pause over it. The pause quotes the message, shows what your wallet holds in your currency, and offers three ways out: call your trusted person, check what they sent you, or lock your wallets for 10 minutes.
 

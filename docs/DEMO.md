@@ -16,7 +16,7 @@ Each shot gives what to do, then what to say over it.
 
 **Do:** Show the Home screen with "What a scammer is after" and the wallet's value.
 
-**Say:** "Every crypto scam has the same move: rush you. 'Send now.' 'Pay the fee to withdraw.' 'Support needs your phrase.' reved notices the pressure and gives you the time back."
+**Say:** "Every crypto scam has the same move: rush you. 'Send now.' 'Pay the fee to withdraw.' 'Support needs your phrase.' reved notices the pressure and steps in."
 
 ## 2. A scam message arrives (0:15 to 0:40)
 
@@ -64,7 +64,7 @@ Each shot gives what to do, then what to say over it.
 
 **Do:** Back to Home.
 
-**Say:** "reved. Scammers rush you; reved gives you the time back. Built for Seeker, with data from CoinGecko."
+**Say:** "reved. Real-time scam protection for Solana Seeker, with data from CoinGecko."
 
 ---
 

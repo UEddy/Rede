@@ -1,6 +1,6 @@
 # reved
 
-**Scammers rush you. reved gives you the time back.**
+**Real-time scam protection for Solana Seeker.**
 
 reved is crypto scam protection for Solana Seeker. It notices when someone is pressuring you on a call, in your chats or in your email. It steps in before your wallet opens, and checks what the scammer showed you against CoinGecko. Your savings sit behind an on-chain wait that nobody can skip.
 
