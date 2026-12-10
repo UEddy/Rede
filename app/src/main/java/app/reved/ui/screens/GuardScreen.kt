@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.reved.GuardStatus
+import app.reved.MainViewModel.Companion.SLOW_CHAT
 import app.reved.check.PictureWatcher
 import app.reved.ui.components.Eyebrow
 import app.reved.ui.components.PrimaryButton
@@ -69,6 +70,8 @@ fun GuardScreen(
     onPermissionResult: () -> Unit,
     onSampleChat: () -> Unit = {},
     onClearChat: () -> Unit = {},
+    slowDemo: Int? = null,
+    onSlowChat: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onPermissionResult() }
@@ -141,7 +144,7 @@ fun GuardScreen(
                 }
             }
         }
-        item { TryIt(guard, onSimulateCall, onPreview, onSampleChat, onClearChat, Modifier.padding(horizontal = 16.dp).appear(3)) }
+        item { TryIt(guard, onSimulateCall, onPreview, onSampleChat, onClearChat, slowDemo, onSlowChat, Modifier.padding(horizontal = 16.dp).appear(3)) }
     }
 }
 
@@ -264,7 +267,16 @@ fun RemoteAccessCard(apps: Map<String, String>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TryIt(guard: GuardStatus, onSimulateCall: () -> Unit, onPreview: () -> Unit, onSampleChat: () -> Unit, onClearChat: () -> Unit, modifier: Modifier) {
+private fun TryIt(
+    guard: GuardStatus,
+    onSimulateCall: () -> Unit,
+    onPreview: () -> Unit,
+    onSampleChat: () -> Unit,
+    onClearChat: () -> Unit,
+    slowDemo: Int?,
+    onSlowChat: () -> Unit,
+    modifier: Modifier,
+) {
     val simulating = guard.simulatedCallUntil > System.currentTimeMillis()
     RevedCard(modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -284,6 +296,28 @@ private fun TryIt(guard: GuardStatus, onSimulateCall: () -> Unit, onPreview: () 
         }
         Spacer(Modifier.height(8.dp))
         FilledTonalButton(onClick = onSampleChat, modifier = Modifier.fillMaxWidth()) { Text("Try a sample scam message") }
+        Spacer(Modifier.height(8.dp))
+        val running = slowDemo != null && slowDemo < SLOW_CHAT.size
+        FilledTonalButton(onClick = onSlowChat, enabled = !running, modifier = Modifier.fillMaxWidth()) {
+            Text(if (running) "Message ${slowDemo!! + 1} of ${SLOW_CHAT.size} arriving…" else "Try a slow scam, three messages")
+        }
+        if (slowDemo != null) {
+            SLOW_CHAT.take(slowDemo).forEachIndexed { i, m ->
+                Text(
+                    "${i + 1}. \u201c$m\u201d",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+            if (!running) {
+                Text(
+                    "None of these is a scam alone. Together they're how pig-butchering scams open, so reved warned on the third.",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
         guard.lastChat?.let { chat ->
             Text(
                 "Caught: $chat",

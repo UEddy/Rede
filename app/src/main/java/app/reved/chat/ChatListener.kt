@@ -44,20 +44,7 @@ class ChatListener : NotificationListenerService() {
         if (seen.getInt("last", 0) == id && now - seen.getLong("at", 0) < 10 * 60_000) return
         seen.edit().putInt("last", id).putLong("at", now).apply()
 
-        // One message that is a scam on its own, or the latest piece of a slow one: warn at once.
-        val match = PressureRules.check(text)
-        val conversation = conversationOf(n.extras)
-        val playbook = ChatMemory(this).observe(app, conversation, PressureRules.cues(text), now)
-        if (match != null) {
-            val kind = match.kinds.first()
-            ChatScanner.warn(this, store, app, "$app message", text, match.target ?: match.quote, kind.label,
-                "This message ${kind.label}.", now)
-            ProtectionLog(this).add(ProtectionEvent.PushyMessage)
-        } else if (playbook != null) {
-            ChatScanner.warn(this, store, app, "$app chat", text, PressureRules.target(text) ?: PressureRules.quote(text), playbook.reason,
-                "Over time this chat has added up: ${playbook.label}.", now)
-            ProtectionLog(this).add(ProtectionEvent.PushyMessage)
-        }
+        judge(this, store, app, conversationOf(n.extras), text, now)
         // Links and quoted profits are checked automatically, whether or not the message is pushy.
         if (store.enabled) scope.launch { ChatScanner.scan(this@ChatListener, app, text) }
     }
@@ -109,6 +96,27 @@ class ChatListener : NotificationListenerService() {
             "com.yahoo.mobile.client.android.mail" to "Yahoo Mail",
             "ch.protonmail.android" to "Proton Mail",
         )
+
+        /**
+         * One message that is a scam on its own, or the latest piece of a slow one: warns at once.
+         * Returns whether it warned.
+         */
+        fun judge(context: Context, store: GuardStore, app: String, conversation: String, text: String, now: Long): Boolean {
+            val match = PressureRules.check(text)
+            val playbook = ChatMemory(context).observe(app, conversation, PressureRules.cues(text), now)
+            if (match != null) {
+                val kind = match.kinds.first()
+                ChatScanner.warn(context, store, app, "$app message", text, match.target ?: match.quote, kind.label,
+                    "This message ${kind.label}.", now)
+            } else if (playbook != null) {
+                ChatScanner.warn(context, store, app, "$app chat", text, PressureRules.target(text) ?: PressureRules.quote(text), playbook.reason,
+                    "Over time this chat has added up: ${playbook.label}.", now)
+            } else {
+                return false
+            }
+            ProtectionLog(context).add(ProtectionEvent.PushyMessage)
+            return true
+        }
 
         fun enabled(context: Context) = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
 

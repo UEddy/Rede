@@ -220,6 +220,8 @@ class MainActivity : ComponentActivity() {
                             onPreview = { vm.previewWarning(this@MainActivity) },
                             onPermissionResult = vm::refreshGuard,
                             onSampleChat = vm::trySampleChat,
+                            slowDemo = state.slowDemo,
+                            onSlowChat = vm::trySlowChat,
                             onClearChat = vm::clearChat,
                         )
                     } else {

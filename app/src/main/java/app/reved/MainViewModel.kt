@@ -32,6 +32,7 @@ import app.reved.net.RevedApi
 import app.reved.net.SeekerStatus
 import app.reved.net.WalletValue
 import app.reved.chat.ChatListener
+import app.reved.chat.ChatMemory
 import app.reved.chat.ChatScanner
 import app.reved.chat.PressureRules
 import app.reved.guard.GuardRules
@@ -81,6 +82,8 @@ sealed interface Load<out T> {
 
 data class AppState(
     val address: String? = null,
+    /** The slow-scam demo: how many of its messages have arrived, or null when it isn't running. */
+    val slowDemo: Int? = null,
     val signedIn: Boolean = false,
     /** Browsing the checks without a wallet. */
     val guest: Boolean = false,
@@ -320,6 +323,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         refreshGuard()
         ChatScanner.scan(getApplication(), "Demo chat", SAMPLE_CHAT, force = true)
         refreshGuard()
+    }
+
+    /**
+     * Try-it panel: a slow scam, three messages a few seconds apart. None is a scam alone, so
+     * only the conversation memory can catch it, on the third.
+     */
+    fun trySlowChat() = viewModelScope.launch {
+        val app = getApplication<Application>()
+        val memory = ChatMemory(app)
+        memory.forget("Demo chat", "Lina")
+        _state.update { it.copy(slowDemo = 0) }
+        SLOW_CHAT.forEachIndexed { i, text ->
+            delay(if (i == 0) 300 else 2_500)
+            _state.update { it.copy(slowDemo = i + 1) }
+            withContext(Dispatchers.Default) { ChatListener.judge(app, guardStore, "Demo chat", "Lina", text, System.currentTimeMillis()) }
+            refreshGuard()
+        }
     }
 
     fun clearChat() {
@@ -838,6 +858,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val STATEMENT = "Sign in to reved. This doesn't cost anything and can't move your funds."
+        /** Wrong number, then warmth, then a trading uncle: the opening of a pig-butchering scam. */
+        val SLOW_CHAT = listOf(
+            "Hi, is this Daniel? Sorry, I think I saved the wrong number. I'm Lina, nice to meet you anyway",
+            "You seem really kind. I feel like I've known you for years, I'm so glad I texted the wrong number haha",
+            "My uncle works at a trading firm, he taught me a lot about crypto",
+        )
         const val SAMPLE_CHAT = "Binance support: your account is frozen. Pay the 0.5 SOL unlock fee within 30 minutes at binance-support.net/verify"
         private const val K_ROUTE = "wallet.route"
         private const val K_VAULT_OWNER = "vault.owner"

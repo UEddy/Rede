@@ -37,6 +37,12 @@ class ChatMemory(context: Context) {
         return if (fresh) playbook else null
     }
 
+    /** Drops what this conversation has added up to, so a demo can start again. */
+    fun forget(app: String, conversation: String) {
+        val key = keyOf(app, conversation)
+        prefs.edit { remove(key); remove("$key.p"); remove("$key.pAt") }
+    }
+
     private fun load(key: String, now: Long): Map<Kind, Long> = prefs.getString(key, null)?.split(',')?.mapNotNull {
         val (k, t) = it.split(':').takeIf { p -> p.size == 2 } ?: return@mapNotNull null
         val kind = runCatching { Kind.valueOf(k) }.getOrNull() ?: return@mapNotNull null

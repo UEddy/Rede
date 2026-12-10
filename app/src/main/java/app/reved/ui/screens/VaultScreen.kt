@@ -161,7 +161,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
         Eyebrow("How long a withdrawal waits")
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(120 to "2 minutes, to try it", 86_400 to "24 hours, for savings").forEach { (secs, label) ->
+            listOf(120 to "2 min, to try it", 86_400 to "24 hours, for real").forEach { (secs, label) ->
                 FilterChip(
                     selected = wait == secs,
                     onClick = { wait = secs },
