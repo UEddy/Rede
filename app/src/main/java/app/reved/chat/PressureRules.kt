@@ -57,7 +57,6 @@ object PressureRules {
     private val standalone = setOf(Kind.SecretPhrase, Kind.RemoteAccess)
 
     private val url = Regex("""\b((https?://)?([a-z0-9-]+\.)+[a-z]{2,}(/\S*)?)""", RegexOption.IGNORE_CASE)
-    private val address = Regex("""\b[1-9A-HJ-NP-Za-km-z]{32,44}\b""")
 
     fun check(text: String): Match? {
         val t = text.replace(Regex("""\s+"""), " ").trim()
@@ -72,10 +71,9 @@ object PressureRules {
         return Match(counted, quote(t), target(t))
     }
 
-    /** The first link or token address in the message, for a one-tap Reality Check. */
+    /** The first link in the message, for a one-tap Reality Check. */
     fun target(text: String): String? =
         url.find(text)?.value?.trimEnd('.', ',', ')', '!', '?')?.takeIf { '.' in it && !it.matches(Regex("""\d+(\.\d+)+""")) }
-            ?: address.find(text)?.value
 
     private fun quote(t: String) = if (t.length <= 140) t else t.take(137).trimEnd() + "…"
 }

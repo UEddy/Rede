@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         LaunchedEffect(state.checkPrefill) {
-            state.checkPrefill?.let { mode = if (it.site) CheckMode.Site else CheckMode.Token }
+            state.checkPrefill?.let { mode = CheckMode.Site }
         }
         BackHandler(enabled = tab != 0 || guardOpen) { if (guardOpen) guardOpen = false else tab = 0 }
 
@@ -143,7 +143,7 @@ class MainActivity : ComponentActivity() {
                     } else {
                         HomeScreen(state, padding, onRefresh = vm::refreshWallet, onCheck = { mode = it; tab = 1 }, onSignIn = vm::leaveGuest, onGuard = { guardOpen = true })
                     }
-                    1 -> CheckScreen(state, mode, padding, onMode = { mode = it }, onCheckSite = vm::checkPlatform, onCheckToken = vm::checkToken)
+                    1 -> CheckScreen(state, mode, padding, onMode = { mode = it }, onCheckSite = vm::checkPlatform)
                     2 -> VaultScreen(padding)
                     else -> YouScreen(state, padding, onCurrency = vm::setCurrency, onApiBase = vm::setApiBase, onSignOut = { vm.disconnect(); vm.leaveGuest() })
                 }

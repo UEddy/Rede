@@ -4,7 +4,6 @@ import { checkClaim, type Claim } from "./claims.js";
 import { ICON_PNG_BASE64 } from "./icon.js";
 import { CoinGecko, CoinGeckoError, type FetchLike } from "./coingecko.js";
 import { checkPlatform, domainAgeDays, loadRegistry, type ExchangeRegistry } from "./platform.js";
-import { checkToken } from "./token.js";
 import { RpcError, walletValue } from "./wallet.js";
 
 export interface Config {
@@ -145,13 +144,6 @@ export function createApp(deps: Deps) {
     const order = ["fake_price", "inflated_gain", "unknown_asset", "no_data", "consistent"];
     const worst = results.map((r) => r.verdict).sort((a, b) => order.indexOf(a) - order.indexOf(b))[0];
     return c.json({ verdict: worst, results, attribution: ATTRIBUTION });
-  });
-
-  /** F7: is this token what they say it is? */
-  app.get("/v1/token", async (c) => {
-    const q = c.req.query("q")?.slice(0, 100);
-    if (!q) return c.json({ error: "Add ?q=<name, symbol or mint address>" }, 400);
-    return c.json({ ...(await checkToken(deps.cg, q, now())), attribution: ATTRIBUTION });
   });
 
   /** F4: what the scammer is asking you to risk, in your currency. */

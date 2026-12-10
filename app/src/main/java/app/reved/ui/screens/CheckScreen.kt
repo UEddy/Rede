@@ -44,7 +44,6 @@ import app.reved.AppState
 import app.reved.Load
 import app.reved.net.PlatformResult
 import app.reved.net.Tone
-import app.reved.net.TokenResult
 import app.reved.ui.components.Attribution
 import app.reved.ui.components.Eyebrow
 import app.reved.ui.components.PrimaryButton
@@ -63,14 +62,12 @@ fun CheckScreen(
     contentPadding: PaddingValues,
     onMode: (CheckMode) -> Unit,
     onCheckSite: (String) -> Unit,
-    onCheckToken: (String) -> Unit,
 ) {
     val haptics = rememberHaptics()
     val keyboard = LocalSoftwareKeyboardController.current
     var site by rememberSaveable { mutableStateOf("") }
-    var token by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(state.checkPrefill) {
-        state.checkPrefill?.let { if (it.site) site = it.text else token = it.text }
+        state.checkPrefill?.let { site = it.text }
     }
 
     Column(
@@ -99,13 +96,6 @@ fun CheckScreen(
                 Spacer(Modifier.height(20.dp))
                 Result(state.platform, haptics::confirm, haptics::reject, { it.tone }) { PlatformCard(it) }
             }
-            CheckMode.Token -> {
-                InputField(token, { token = it }, "Token name, \$TICKER or address", KeyboardType.Text) { keyboard?.hide(); onCheckToken(token) }
-                Spacer(Modifier.height(12.dp))
-                PrimaryButton("Check this token", onClick = { keyboard?.hide(); onCheckToken(token) }, enabled = token.isNotBlank(), icon = Icons.Rounded.Search)
-                Spacer(Modifier.height(20.dp))
-                Result(state.token, haptics::confirm, haptics::reject, { it.tone }) { TokenCard(it) }
-            }
             CheckMode.Screenshot -> RevedCard {
                 Eyebrow("Coming in the next build")
                 Spacer(Modifier.height(8.dp))
@@ -133,7 +123,7 @@ private fun Segmented(mode: CheckMode, onMode: (CheckMode) -> Unit) {
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        listOf(CheckMode.Site to "Site", CheckMode.Token to "Token", CheckMode.Screenshot to "Screenshot").forEach { (m, label) ->
+        listOf(CheckMode.Site to "Website", CheckMode.Screenshot to "Profits screenshot").forEach { (m, label) ->
             val sel = m == mode
             Text(
                 label,
@@ -239,27 +229,3 @@ private fun PlatformCard(r: PlatformResult) {
     }
 }
 
-@Composable
-private fun TokenCard(r: TokenResult) {
-    val chip = when (r.verdict) {
-        "listed" -> "Listed on CoinGecko"
-        "impostor" -> "Fake copy"
-        "high_risk" -> "High risk"
-        "caution" -> "Be careful"
-        else -> "Not found"
-    }
-    val title = when (r.verdict) {
-        "impostor" -> "Fake ${r.symbol?.uppercase() ?: "token"}."
-        "high_risk" -> "High risk."
-        "caution" -> "Be careful."
-        "listed" -> "Real, listed token."
-        else -> "Not found."
-    }
-    VerdictCard(r.tone, chip, title, r.headline.removePrefix(title).trim().ifEmpty { null }, onchain = true) {
-        if (r.symbol != null && r.address != null) {
-            Text("${r.symbol} · ${shortAddress(r.address)}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(6.dp))
-        }
-        r.signals.forEach { ReasonRow(it.tone, it.text) }
-    }
-}

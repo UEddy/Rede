@@ -1,5 +1,10 @@
 import type { CoinGecko, FetchLike } from "./coingecko.js";
-import { isSolanaAddress } from "./token.js";
+
+const BASE58_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+export function isSolanaAddress(s: string): boolean {
+  return BASE58_ADDRESS.test(s.trim());
+}
 
 export const SOL_MINT = "So11111111111111111111111111111111111111112";
 const TOKEN_PROGRAMS = [

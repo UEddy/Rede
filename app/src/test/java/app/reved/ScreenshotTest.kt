@@ -19,8 +19,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import app.reved.net.PlatformResult
-import app.reved.net.Signal
-import app.reved.net.TokenResult
 import app.reved.net.WalletValue
 import app.reved.ui.components.NavItem
 import app.reved.ui.components.PillNav
@@ -57,6 +55,11 @@ class ScreenshotTest {
     )
     private val clock = 1_800_000_000_000L
     private val stake: Load<WalletValue> = Load.Ready(WalletValue(6_332_738.0, 4638.87, "ngn", 72.043, 6, 1))
+    private val fakeBinance = PlatformResult(
+        "impersonation", "Fake: this imitates Binance.", "binance-support.net",
+        listOf("It looks like Binance (binance.com) but it is a different website.", "The domain was registered 9 days ago."),
+        null, null, null, "Binance", "binance.com", 9, 898,
+    )
     private val pad = PaddingValues(top = 40.dp, bottom = 120.dp)
 
     private fun shot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
@@ -102,8 +105,8 @@ class ScreenshotTest {
     }
 
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
-    fun checkSmallPhone() = shot("sizes/check_token_360x640") {
-        CheckScreen(signedIn.copy(token = Load.Ready(impostor)), CheckMode.Token, pad, {}, {}, {})
+    fun checkSmallPhone() = shot("sizes/check_site_360x640") {
+        CheckScreen(signedIn.copy(platform = Load.Ready(fakeBinance)), CheckMode.Site, pad, {}, {})
         Nav(1)
     }
 
@@ -160,29 +163,8 @@ class ScreenshotTest {
     }
 
     @Test fun checkSite() = shot("03_check_site") {
-        val r = PlatformResult(
-            "impersonation", "Fake: this imitates Binance.", "binance-support.net",
-            listOf("It looks like Binance (binance.com) but it is a different website.", "The domain was registered 9 days ago."),
-            null, null, null, "Binance", "binance.com", 9, 898,
-        )
-        CheckScreen(signedIn.copy(platform = Load.Ready(r)), CheckMode.Site, pad, {}, {}, {})
+        CheckScreen(signedIn.copy(platform = Load.Ready(fakeBinance)), CheckMode.Site, pad, {}, {})
         Nav(1)
     }
 
-    @Test fun checkToken() = shot("04_check_token") {
-        CheckScreen(signedIn.copy(token = Load.Ready(impostor)), CheckMode.Token, pad, {}, {}, {})
-        Nav(1)
-    }
-
-    private val impostor = TokenResult(
-            "impostor", "Fake BONK. This token copies the name of Bonk, but the real one has a different address.",
-            "Bonk", "BONK", "EbVmaeDwiXbGrSgsEcTb84dfbVcJYGMtydFU2MYqcjgj", null, false, 4.97, null, 20.8,
-            "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", "Bonk",
-            listOf(
-                Signal("impostor", "danger", "The real Bonk address is DezX…B263."),
-                Signal("low_liquidity", "danger", "Only \$5 of liquidity. Selling even a little would crash the price."),
-                Signal("new_token", "warning", "Started trading today."),
-                Signal("unlisted", "warning", "Not listed on CoinGecko."),
-            ),
-        )
 }

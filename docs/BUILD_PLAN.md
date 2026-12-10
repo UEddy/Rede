@@ -6,25 +6,24 @@ Target: an average of 8.7 or more across the rubric, scored by an independent ju
 
 ## 1. What we are building
 
-**One-liner:** Reved spots when someone is working you over (on a call or in your chats) and steps in before you sign, then uses CoinGecko data to show whether the platform, profits and token you're being shown are fake.
+**One-liner:** Reved spots when someone is working you over (on a call or in your chats) and steps in before you sign, then uses CoinGecko data to show whether the platform and profits you're being shown are fake.
 
 ### Features in scope
 
 | # | Feature | What the user sees |
 |---|---|---|
 | F1 | **Pressure detection: calls** | You open your wallet while a call is active, and a full-screen warning appears over the wallet. |
-| F2 | **Pressure detection: chats** | A message in WhatsApp, Telegram, Signal, Messenger, Instagram, X, Discord or SMS matches a scam pattern: guaranteed returns, a fee to withdraw, "support" asking for your phrase, an urgent request to send, a request to install AnyDesk. Reved raises your pressure level, and opening your wallet in the next 60 minutes shows the warning, quoting the message that triggered it. Links, addresses and tokens in that message get a one-tap Reality Check. |
+| F2 | **Pressure detection: chats** | A message in WhatsApp, Telegram, Signal, Messenger, Instagram, X, Discord or SMS matches a scam pattern: guaranteed returns, a fee to withdraw, "support" asking for your phrase, an urgent request to send, a request to install AnyDesk. Reved raises your pressure level, and opening your wallet in the next 60 minutes shows the warning, quoting the message that triggered it. A link in that message gets a one-tap Reality Check. |
 | F3 | **Remote-access check** | Reved warns if AnyDesk, TeamViewer, RustDesk or a similar app is installed. |
 | F4 | **Warning screen** | Shows the wallet's value right now, priced by CoinGecko, and the reason for the warning (call, chat, remote access). Three choices: call my trusted person, check what they sent me, start a 10-minute cool-off. |
 | F5 | **Reality Check: platform** | Paste or share a link. Reved compares its domain with every exchange CoinGecko tracks (address, trust score, founding year) and flags look-alike domains. |
 | F6 | **Reality Check: profits** | Share a screenshot or take a photo. Text recognition runs on the phone and pulls out coin names, prices, dates and percentage gains. Reved compares them with CoinGecko price history for that day. |
-| F7 | **Reality Check: token** | Paste a name or address. Reved checks whether it exists, then GT Score, mint and freeze authority, liquidity, pool age and top-holder concentration, with a plain-language verdict. |
 | F8 | **Cool-off Vault** | Savings sit in a Squads v4 vault on Solana with a time lock. Every withdrawal waits (24 hours, or 2 minutes in demo mode), and your trusted person can cancel it from their own phone. A scammer's urgency can't beat it, because the wait is enforced on-chain. |
 | F10 | **Landing page** | A one-page site at the project's domain: what Reved does, the 3 checks, demo video, APK download, privacy promise, CoinGecko attribution. Same design language as the app. Static (no backend), served by Cloudflare Pages next to the API (it also hosts the Digital Asset Links file wallets use to verify the app). |
 | F9 | **Wallet and Seeker** | Connect and sign with Seeker Connect / Mobile Wallet Adapter, Sign-In With Solana, SKR priced and sendable, Seeker Genesis Token badge. |
 
 ### Out of scope (and why)
-- Look-alike token search as a headline feature: Sniff already does it well. We use the same data only inside F7.
+- Token checking (was F7, dropped 10 Dec 2026): it pulled Reved toward a second product, a token scanner, which Sniff already does well. Reved stays one product: it catches the pressure and checks what the scammer shows you (the platform and the profits).
 - Screen-recording detection (Android 15 API): it isn't confirmed on Seeker, so F3 replaces it.
 - Reading other wallets' transactions: no app can do that safely. We act at the moment the wallet opens.
 - AI or LLM classification: scam detection uses deterministic rules that we can explain and unit-test. No model calls, and no message text leaves the phone.
@@ -60,8 +59,7 @@ Android app (Kotlin, Jetpack Compose; official kotlin-compose-minimal template)
 Backend (TypeScript, Hono; deploys to Cloudflare Workers, also runs on Node for tests)
  ├─ /v1/platform?url=       CoinGecko exchanges registry + look-alike domain scoring
  ├─ /v1/claims              checks OCR'd {coin, price, date, %} claims against CoinGecko history
- ├─ /v1/token?q=            search + onchain info, pools, top holders → verdict
- ├─ /v1/wallet/value?owner= Solana RPC token accounts, priced with CoinGecko onchain prices
+ ├─ /v1/wallet/value?owner= CoinGecko onchain wallet balances (RPC fallback), priced with CoinGecko onchain prices
  ├─ /v1/vault/*             builds unsigned/partially signed Squads v4 transactions for the phone to sign
  └─ caches responses; CoinGecko key is a server secret; never logged
 ```
@@ -72,16 +70,13 @@ Backend (TypeScript, Hono; deploys to Cloudflare Workers, also runs on Node for 
 |---|---|
 | `/exchanges` (all pages, cached daily) | F5: official domains, trust score, founding year |
 | `/exchanges/{id}` | F5: detail for the closest match |
-| `/search` | F6, F7: does this coin or token exist at all |
+| `/search` | F6: does this coin exist at all |
 | `/coins/{id}/market_chart/range` | F6: real price range on the claimed date |
 | `/coins/{id}/history` | F6: a single-day check |
 | `/simple/price` (vs_currencies = the phone's local currency) | F4, F8: amounts in your currency |
-| `/onchain/simple/networks/solana/token_price/{addresses}` | F4: values every token in the wallet, long-tail included |
-| `/onchain/networks/solana/tokens/{address}/info` | F7: GT Score, mint and freeze authority, holders |
-| `/onchain/networks/solana/tokens/{address}/pools` | F7: liquidity, pool age |
-| `/onchain/networks/solana/tokens/{address}/top_holders` | F7: supply concentration |
-| `/onchain/search/pools` | F7: impostors that share the symbol |
-| `/coins/{id}` (platforms.solana) | F7, F9: canonical mint for named coins and for SKR |
+| `/onchain/wallets/{address}/balances` (networks=solana) | F4: every token the wallet holds, with price and value, long-tail included |
+| `/onchain/simple/networks/solana/token_price/{addresses}` | F4: prices tokens the balances call leaves unpriced (RPC fallback) |
+| `/coins/{id}` (platforms.solana) | F9: canonical mint for SKR |
 
 Attribution "Data by CoinGecko" with a link appears on every screen that shows CoinGecko data, following the attribution guide.
 
@@ -109,7 +104,7 @@ Attribution "Data by CoinGecko" with a link appears on every screen that shows C
 
 ### Privacy rules (in the README and in onboarding)
 - Message text, call state, contacts and screenshots never leave the phone.
-- Only the specific link, coin name, token address or wallet address being checked goes to our backend.
+- Only the specific link, coin name or wallet address being checked goes to our backend.
 - The chat pressure log keeps 24 hours on the device and can be wiped with one button.
 
 ## 3. Judge path (no second phone needed)
@@ -120,7 +115,7 @@ Judges install the APK and should see every feature in about 3 minutes:
    - "Simulate a call", or call the phone for real.
    - "Paste a sample scam chat": shows real pattern matching on a real sample message.
    - Then open any wallet to see the warning.
-3. Reality Check with ready-made samples: a fake exchange link, a fake-profit screenshot bundled in the app, and a real devnet or mainnet token. All results come from live CoinGecko data.
+3. Reality Check with ready-made samples: a fake exchange link and a fake-profit screenshot bundled in the app. All results come from live CoinGecko data.
 4. Vault on devnet with a 2-minute lock: create, deposit 0.1 SOL (devnet airdrop button), request a withdrawal, watch the countdown, execute.
 
 Demo mode never fakes results. Only the trigger is simulated, and it's labelled.
@@ -138,7 +133,7 @@ Demo mode never fakes results. Only the trigger is simulated, and it's labelled.
 |---|---|---|
 | Dec 10 | Toolchain, template build, backend skeleton with CoinGecko proxy + tests, app shell: connect, sign, Sign-In With Solana, wallet value | **C1** judge: baseline |
 | Dec 11 | F1, F3, F4 (call guard, remote-access, warning over wallet); F2 chat listener + pattern rules + unit tests | — |
-| Dec 12 | F5, F6, F7 Reality Check (backend + screens + OCR); share-sheet entry | **C2** judge: core features |
+| Dec 12 | F5, F6 Reality Check (backend + screens + OCR); share-sheet entry | **C2** judge: core features |
 | Dec 13 | F8 Cool-off Vault on Squads devnet; SKR, Seeker Genesis Token; demo panel | — |
 | Dec 14 | Landing page; polish, onboarding, attribution everywhere, release signing, GitHub release APK, README, screenshots, dApp Store prep | **C3** judge: full submission |
 | Dec 15 | Fix list from C3, demo video (you record), final judge pass, submit by 18:00 UTC with 6 h margin | **C4** judge: final |

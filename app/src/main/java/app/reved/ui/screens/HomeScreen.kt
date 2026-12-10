@@ -22,7 +22,6 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Toll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +47,7 @@ import app.reved.ui.rememberHaptics
 import app.reved.ui.theme.LocalForest
 import app.reved.ui.theme.Serif
 
-enum class CheckMode { Site, Token, Screenshot }
+enum class CheckMode { Site, Screenshot }
 
 @Composable
 fun HomeScreen(
@@ -120,7 +119,6 @@ fun HomeScreen(
         item {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CheckTile(Icons.Rounded.Language, "Is this trading site real?", "Compared with every exchange CoinGecko tracks") { onCheck(CheckMode.Site) }
-                CheckTile(Icons.Rounded.Toll, "Is this token what they say?", "Liquidity, holders and look-alikes") { onCheck(CheckMode.Token) }
                 CheckTile(Icons.Rounded.Screenshot, "Are these profits real?", "Screenshot prices against real history") { onCheck(CheckMode.Screenshot) }
             }
         }

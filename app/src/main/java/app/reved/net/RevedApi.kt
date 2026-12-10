@@ -22,7 +22,6 @@ class RevedApi(private val baseUrl: () -> String) {
 
     suspend fun platform(url: String): PlatformResult = PlatformResult.from(get("/v1/platform?url=${enc(url)}"))
 
-    suspend fun token(query: String): TokenResult = TokenResult.from(get("/v1/token?q=${enc(query)}"))
 
     suspend fun nonce(): String = get("/v1/auth/nonce").getString("nonce")
 
@@ -134,61 +133,3 @@ data class PlatformResult(
     }
 }
 
-data class Signal(val id: String, val severity: String, val text: String) {
-    val tone: Tone
-        get() = when (severity) {
-            "danger" -> Tone.Danger
-            "warning" -> Tone.Caution
-            else -> Tone.Safe
-        }
-}
-
-data class TokenResult(
-    val verdict: String,
-    val headline: String,
-    val name: String?,
-    val symbol: String?,
-    val address: String?,
-    val image: String?,
-    val listed: Boolean,
-    val liquidityUsd: Double?,
-    val holders: Long?,
-    val gtScore: Double?,
-    val realAddress: String?,
-    val realName: String?,
-    val signals: List<Signal>,
-) {
-    val tone: Tone
-        get() = when (verdict) {
-            "listed" -> Tone.Safe
-            "caution" -> Tone.Caution
-            "impostor", "high_risk" -> Tone.Danger
-            else -> Tone.Neutral
-        }
-
-    companion object {
-        fun from(j: JSONObject): TokenResult {
-            val t = j.optJSONObject("token")
-            val real = j.optJSONObject("real")
-            val sig = j.optJSONArray("signals")
-            return TokenResult(
-                verdict = j.getString("verdict"),
-                headline = j.getString("headline"),
-                name = t?.str("name"),
-                symbol = t?.str("symbol"),
-                address = t?.str("address"),
-                image = t?.str("image"),
-                listed = t?.str("coingeckoId") != null,
-                liquidityUsd = t?.dbl("liquidityUsd"),
-                holders = t?.takeIf { !it.isNull("holders") && it.has("holders") }?.optLong("holders"),
-                gtScore = t?.dbl("gtScore"),
-                realAddress = real?.str("address"),
-                realName = real?.str("name"),
-                signals = if (sig == null) emptyList() else List(sig.length()) {
-                    val s = sig.getJSONObject(it)
-                    Signal(s.getString("id"), s.getString("severity"), s.getString("text"))
-                },
-            )
-        }
-    }
-}

@@ -39,12 +39,9 @@ class PressureRulesTest {
         assertEquals(listOf(Kind.RemoteAccess), kinds("Install TeamViewer QuickSupport so I can help"))
     }
 
-    @Test fun findsTheLinkOrAddressToCheck() {
+    @Test fun findsTheLinkToCheck() {
         assertEquals("binance-support.net/verify", PressureRules.check("Binance security team: verify your wallet at binance-support.net/verify now")?.target)
-        assertEquals(
-            "EbVmaeDwiXbGrSgsEcTb84dfbVcJYGMtydFU2MYqcjgj",
-            PressureRules.check("Buy this token before it's too late, guaranteed 100x: EbVmaeDwiXbGrSgsEcTb84dfbVcJYGMtydFU2MYqcjgj")?.target,
-        )
+        assertNull(PressureRules.check("Guaranteed 100x on this SOL token, buy before it's too late")?.target)
     }
 
     @Test fun longMessagesAreQuotedShort() {

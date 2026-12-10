@@ -3,9 +3,8 @@ import { checkClaim } from "../src/claims.js";
 import { CoinGecko } from "../src/coingecko.js";
 import { imitates, parseSite } from "../src/domain.js";
 import { buildRegistry, checkPlatform, type CgExchange } from "../src/platform.js";
-import { checkToken } from "../src/token.js";
 import { walletValue } from "../src/wallet.js";
-import { BONK, coingeckoRoutes, fixture, mockFetch, RECORDED_AT, RISKY, type Route } from "./mock.js";
+import { BONK, coingeckoRoutes, fixture, mockFetch, RECORDED_AT, type Route } from "./mock.js";
 
 const exchanges: CgExchange[] = [1, 2, 3, 4].flatMap((p) => fixture(`exchanges_p${p}.json`));
 const registry = buildRegistry(exchanges);
@@ -103,47 +102,6 @@ describe("checkClaim (F6)", () => {
     const { cg: c } = cg();
     const r = await checkClaim(c, { asset: "QTMX", price: 4.2 }, RECORDED_AT);
     expect(r.verdict).toBe("unknown_asset");
-  });
-});
-
-describe("checkToken (F7)", () => {
-  it("recognises a listed token by address", async () => {
-    const { cg: c } = cg();
-    const r = await checkToken(c, BONK, RECORDED_AT);
-    expect(r.verdict).toBe("listed");
-    expect(r.token?.coingeckoId).toBe("bonk");
-    expect(r.token?.liquidityUsd).toBeGreaterThan(100_000);
-    expect(r.signals.map((s) => s.id)).toContain("authorities_ok");
-  });
-
-  it("finds the real mint from a name", async () => {
-    const { cg: c } = cg();
-    const r = await checkToken(c, "$BONK", RECORDED_AT);
-    expect(r.token?.address).toBe(BONK);
-    expect(r.matches?.[0].id).toBe("bonk");
-  });
-
-  it("rates a fresh, illiquid, unlisted token as high risk", async () => {
-    const { cg: c } = cg();
-    const r = await checkToken(c, RISKY, RECORDED_AT);
-    expect(r.verdict).toBe("high_risk");
-    const ids = r.signals.map((s) => s.id);
-    expect(ids).toEqual(expect.arrayContaining(["low_liquidity", "new_token", "unlisted", "low_score"]));
-  });
-
-  it("catches a token pretending to be BONK", async () => {
-    const info = fixture("gt_risky_info.json");
-    info.data.attributes.symbol = "BONK";
-    info.data.attributes.name = "Bonk";
-    const { cg: c } = cg([[new RegExp(`/tokens/${RISKY}/info`), () => info], ...coingeckoRoutes]);
-    const r = await checkToken(c, RISKY, RECORDED_AT);
-    expect(r.verdict).toBe("impostor");
-    expect(r.real?.address).toBe(BONK);
-  });
-
-  it("explains an unknown name", async () => {
-    const { cg: c } = cg();
-    expect((await checkToken(c, "QTMX", RECORDED_AT)).verdict).toBe("not_found");
   });
 });
 

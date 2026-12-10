@@ -55,14 +55,9 @@ describe("API", () => {
     expect(body.results).toHaveLength(2);
   });
 
-  it("checks a token", async () => {
-    const body = await (await app().app.request(`/v1/token?q=${BONK}`)).json();
-    expect(body.verdict).toBe("listed");
-  });
-
   it.each([
     ["/v1/platform", 400],
-    ["/v1/token", 400],
+    ["/v1/token?q=bonk", 404],
     ["/v1/wallet/value?owner=nope", 400],
     ["/nothing", 404],
   ])("answers %s with %i", async (path, code) => {
@@ -70,7 +65,7 @@ describe("API", () => {
   });
 
   it("turns CoinGecko rate limits into a retryable 503 without leaking details", async () => {
-    const res = await app([[/\/search\?/, status(429)], ...coingeckoRoutes]).app.request("/v1/token?q=bonk");
+    const res = await app([[/\/exchanges\?/, status(429)], ...coingeckoRoutes]).app.request("/v1/platform?url=kraken.com");
     expect(res.status).toBe(503);
     expect(JSON.stringify(await res.json())).not.toMatch(/key|pro-api/i);
   });
@@ -78,16 +73,16 @@ describe("API", () => {
   it("sends the key only to CoinGecko, as a header", async () => {
     const seen: RequestInit[] = [];
     const { app: a } = app(
-      [[/pro-api\.coingecko\.com\/api\/v3\/search/, (_u, init) => (seen.push(init!), { coins: [] })], ...coingeckoRoutes],
+      [[/pro-api\.coingecko\.com\/api\/v3\/exchanges\?/, (_u, init) => (seen.push(init!), [])], ...coingeckoRoutes],
       { apiKey: "test-key" },
     );
-    await a.request("/v1/token?q=nothingcoin");
+    await a.request("/v1/platform?url=kraken.com");
     expect((seen[0].headers as Record<string, string>)["x-cg-pro-api-key"]).toBe("test-key");
   });
 
   it("rate-limits each client", async () => {
     const { app: a } = app(coingeckoRoutes, { rateLimit: 2 });
-    const hit = () => a.request("/v1/token?q=QTMX", { headers: { "cf-connecting-ip": "1.2.3.4" } });
+    const hit = () => a.request("/v1/platform?url=kraken.com", { headers: { "cf-connecting-ip": "1.2.3.4" } });
     expect((await hit()).status).toBe(200);
     expect((await hit()).status).toBe(200);
     expect((await hit()).status).toBe(429);

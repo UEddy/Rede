@@ -12,7 +12,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import app.reved.net.PlatformResult
 import app.reved.net.RevedApi
-import app.reved.net.TokenResult
 import app.reved.net.WalletValue
 import app.reved.chat.ChatListener
 import app.reved.chat.PressureRules
@@ -66,14 +65,13 @@ data class AppState(
     val currency: String = "usd",
     val wallet: Load<WalletValue> = Load.Idle,
     val platform: Load<PlatformResult> = Load.Idle,
-    val token: Load<TokenResult> = Load.Idle,
     val apiBase: String = BuildConfig.API_BASE,
     val guard: GuardStatus = GuardStatus(),
     /** Something to check, handed over from the warning ("Check what they sent me"). */
     val checkPrefill: CheckPrefill? = null,
 )
 
-data class CheckPrefill(val site: Boolean, val text: String)
+data class CheckPrefill(val text: String)
 
 /** What the guard setup and the Home card show. */
 data class GuardStatus(
@@ -211,12 +209,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         refreshGuard()
     }
 
-    /** "Check what they sent me": opens Check with the link or token from the pushy message, and runs it. */
+    /** "Check what they sent me": opens Check with the link from the pushy message, and runs it. */
     fun checkFromChat() {
         val target = guardStore.chatTarget?.takeIf { System.currentTimeMillis() - guardStore.chatAt < GuardRules.CHAT_WINDOW_MS } ?: return
-        val site = '.' in target && !target.matches(Regex("[1-9A-HJ-NP-Za-km-z]{32,44}"))
-        _state.update { it.copy(checkPrefill = CheckPrefill(site, target)) }
-        if (site) checkPlatform(target) else checkToken(target)
+        _state.update { it.copy(checkPrefill = CheckPrefill(target)) }
+        checkPlatform(target)
     }
 
     fun previewWarning(context: Context) = GuardService.showWarning(context, "your wallet", preview = true)
@@ -403,14 +400,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { s -> s.copy(platform = r.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "Check failed.") })) }
     }
 
-    fun checkToken(query: String) = viewModelScope.launch {
-        if (query.isBlank()) return@launch
-        _state.update { it.copy(token = Load.Loading) }
-        val r = runCatching { api.token(query.trim()) }
-        _state.update { s -> s.copy(token = r.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "Check failed.") })) }
-    }
-
-    fun clearChecks() = _state.update { it.copy(platform = Load.Idle, token = Load.Idle) }
+    fun clearChecks() = _state.update { it.copy(platform = Load.Idle) }
 
     fun setApiBase(url: String) {
         prefs.edit().putString("apiBase", url.trim()).apply()

@@ -101,7 +101,7 @@ fun WelcomeScreen(busy: Boolean, message: String?, onGuest: () -> Unit = {}, onS
                 Column(verticalArrangement = Arrangement.spacedBy(if (short) 8.dp else 14.dp)) {
                     Point(Icons.Rounded.Call, "Opening your wallet during a call", short)
                     Point(Icons.Rounded.Chat, "Pushy \"urgent\" messages in your chats", short)
-                    Point(Icons.Rounded.AccountBalanceWallet, "Fake exchanges, fake profits, fake tokens", short)
+                    Point(Icons.Rounded.AccountBalanceWallet, "Fake exchanges and fake profit screenshots", short)
                     Point(Icons.Rounded.Timer, "A cool-off lock a trusted person can cancel", short)
                 }
                 Spacer(Modifier.height(gap))
@@ -116,7 +116,7 @@ fun WelcomeScreen(busy: Boolean, message: String?, onGuest: () -> Unit = {}, onS
                 } else {
                     PrimaryButton("Sign in with your wallet", onClick = onSignIn, icon = Icons.Rounded.AccountBalanceWallet)
                     TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth()) {
-                        Text("Just check a site or token first", style = MaterialTheme.typography.labelLarge)
+                        Text("Just check a website first", style = MaterialTheme.typography.labelLarge)
                     }
                 }
                 FlowRow(
