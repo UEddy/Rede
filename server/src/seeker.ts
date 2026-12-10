@@ -143,3 +143,28 @@ export async function seekerStatus(
     checkedAt: new Date().toISOString(),
   };
 }
+
+/** The wallet's Seeker Genesis Token, if it holds a real one. Reads Token-2022 accounts only. */
+export async function findGenesis(fetchImpl: FetchLike, rpcUrl: string, owner: string): Promise<{ mint: string; memberNumber: number | null } | null> {
+  if (!isSolanaAddress(owner)) return null;
+  const list = await rpc<{ value: TokenAccount[] }>(fetchImpl, rpcUrl, "getTokenAccountsByOwner", [
+    owner,
+    { programId: TOKEN_2022 },
+    { encoding: "jsonParsed", commitment: "confirmed" },
+  ]);
+  const candidates = list.value
+    .map((a) => a.account.data.parsed.info)
+    .filter((i) => i.tokenAmount.decimals === 0 && i.tokenAmount.amount === "1")
+    .map((i) => i.mint)
+    .slice(0, 100);
+  if (!candidates.length) return null;
+  const mints = await rpc<{ value: (MintAccount | null)[] }>(fetchImpl, rpcUrl, "getMultipleAccounts", [
+    candidates,
+    { encoding: "jsonParsed", commitment: "confirmed" },
+  ]);
+  for (let i = 0; i < mints.value.length; i++) {
+    const g = isGenesisMint(mints.value[i] ?? null);
+    if (g) return { mint: candidates[i]!, ...g };
+  }
+  return null;
+}

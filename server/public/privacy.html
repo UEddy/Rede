@@ -24,12 +24,13 @@ th, td { text-align: left; padding: 12px 14px; border-top: 1px solid #EDF2E8; ve
 <p>The server is the Reved API, which runs on Cloudflare Workers. It is the only server the app talks to. It forwards some requests to CoinGecko and to Solana.</p>
 <table><tr><th>What</th><th>When</th><th>Why</th></tr>
 <tr><td>A link's address</td><td>A link appears in a message, or you check one</td><td>To compare its domain with the exchanges CoinGecko tracks</td></tr>
-<tr><td>The coin, price, date and gain read from a screenshot</td><td>You check a screenshot, or one arrives in a chat</td><td>To compare them with CoinGecko's price history</td></tr>
+<tr><td>A token's address</td><td>A message pushes a Solana token, or you check one</td><td>To read its pools, holders and settings from CoinGecko's onchain data</td></tr>
+<tr><td>The coin, price, date and gain read from a screenshot or a message</td><td>You check a screenshot, or a chat message quotes profits</td><td>To compare them with CoinGecko's price history</td></tr>
 <tr><td>Your wallet address</td><td>You connect your wallet</td><td>To show what your wallet is worth, priced by CoinGecko</td></tr>
 <tr><td>A signed sign-in message</td><td>You sign in with your wallet</td><td>To prove the wallet is yours. Reved never sees your keys</td></tr>
 <tr><td>Vault keys and signed transactions</td><td>You use the Cool-off Vault</td><td>To build and send the vault's Solana transactions</td></tr>
 </table>
-<p>The server keeps no database. It caches CoinGecko answers for a few minutes and keeps nothing about you. There are no analytics, no ads, and no tracking.</p>
+<p>The server keeps no database of people. It caches CoinGecko answers for a few minutes. To stop abuse of the free test SOL, it keeps a few counters: whether a wallet (and a Seeker Genesis Token) already got its test SOL, for a year, and how many withdrawals a wallet started in the last hour. Wallet and token addresses in those counters are stored as keyed one-way hashes, never as addresses. Used sign-in codes are kept for 11 minutes so they can't be reused. There are no analytics, no ads, and no tracking.</p>
 <h2 class="serif">What Reved keeps on your phone</h2>
 <ul>
 <li>Your settings, your trusted person's name and number, and your sign-in session.</li>

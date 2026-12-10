@@ -98,6 +98,18 @@ describe("checkPlatform (F5)", () => {
     expect(r.imitates?.name).toBe(name);
   });
 
+  it("sees through an address hidden before an @", async () => {
+    const r = await checkPlatform("https://binance.com@evil-login.io/verify", registry, noAge);
+    expect(r.verdict).toBe("impersonation");
+    expect(r.domain).toBe("evil-login.io");
+    expect(r.imitates?.name).toBe("Binance");
+    expect(r.imitates?.reason).toBe("hidden-before-at");
+    expect(r.reasons[0]).toMatch(/really opens evil-login\.io/);
+    const plain = await checkPlatform("https://user@example.org", registry, noAge);
+    expect(plain.verdict).toBe("impersonation");
+    expect(plain.imitates).toBeUndefined();
+  });
+
   it.each(["pumpkin.com", "jump.com", "tensorflow.org", "orcas.org"])("leaves ordinary words like %s alone", async (url) => {
     expect((await checkPlatform(url, registry, noAge)).verdict).toBe("not_tracked");
   });

@@ -15,12 +15,13 @@ The server is the Reved API, which runs on Cloudflare Workers. It is the only se
 | What | When | Why |
 |---|---|---|
 | A link's address | A link appears in a message, or you check one | To compare its domain with the exchanges CoinGecko tracks |
-| The coin, price, date and gain read from a screenshot | You check a screenshot, or one arrives in a chat | To compare them with CoinGecko's price history |
+| A token's address | A message pushes a Solana token, or you check one | To read its pools, holders and settings from CoinGecko's onchain data |
+| The coin, price, date and gain read from a screenshot or a message | You check a screenshot, or a chat message quotes profits | To compare them with CoinGecko's price history |
 | Your wallet address | You connect your wallet | To show what your wallet is worth, priced by CoinGecko |
 | A signed sign-in message | You sign in with your wallet | To prove the wallet is yours. Reved never sees your keys |
 | Vault keys and signed transactions | You use the Cool-off Vault | To build and send the vault's Solana transactions |
 
-The server keeps no database. It caches CoinGecko answers for a few minutes and keeps nothing about you. There are no analytics, no ads, and no tracking.
+The server keeps no database of people. It caches CoinGecko answers for a few minutes. To stop abuse of the free test SOL, it keeps a few counters: whether a wallet (and a Seeker Genesis Token) already got its test SOL, for a year, and how many withdrawals a wallet started in the last hour. Wallet and token addresses in those counters are stored as keyed one-way hashes, never as addresses. Used sign-in codes are kept for 11 minutes so they can't be reused. There are no analytics, no ads, and no tracking.
 
 ## What Reved keeps on your phone
 

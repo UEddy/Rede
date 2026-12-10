@@ -11,12 +11,13 @@ import org.json.JSONArray
 enum class ProtectionEvent(val key: String) {
     LinkChecked("lc"), LinkCaught("lx"), ClaimsChecked("cc"), ClaimsCaught("cx"),
     PushyMessage("pm"), Warning("w"), CoolOff("co"), VaultCancel("vc"),
+    TokenChecked("tc"), TokenCaught("tx"),
 }
 
 data class WeekSummary(val counts: Map<ProtectionEvent, Int>) {
     operator fun get(e: ProtectionEvent) = counts[e] ?: 0
-    val checked get() = this[ProtectionEvent.LinkChecked] + this[ProtectionEvent.ClaimsChecked]
-    val caught get() = this[ProtectionEvent.LinkCaught] + this[ProtectionEvent.ClaimsCaught] + this[ProtectionEvent.PushyMessage]
+    val checked get() = this[ProtectionEvent.LinkChecked] + this[ProtectionEvent.ClaimsChecked] + this[ProtectionEvent.TokenChecked]
+    val caught get() = this[ProtectionEvent.LinkCaught] + this[ProtectionEvent.ClaimsCaught] + this[ProtectionEvent.PushyMessage] + this[ProtectionEvent.TokenCaught]
     val paused get() = this[ProtectionEvent.Warning] + this[ProtectionEvent.CoolOff] + this[ProtectionEvent.VaultCancel]
 
     val headline: String

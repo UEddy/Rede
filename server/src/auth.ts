@@ -92,7 +92,15 @@ export type SiwsResult = { ok: true; address: string; token: string; expiresAt: 
 
 export async function verifySiws(
   input: SiwsInput,
-  opts: { domains: string[]; secret: string; now?: number; maxAgeMs?: number; requireNonce?: boolean },
+  opts: {
+    domains: string[];
+    secret: string;
+    now?: number;
+    maxAgeMs?: number;
+    requireNonce?: boolean;
+    /** Marks the nonce used; false when it was used before, so a signed message can't be replayed. */
+    useNonce?: (nonce: string) => Promise<boolean>;
+  },
 ): Promise<SiwsResult> {
   const now = opts.now ?? Date.now();
   let message: Uint8Array<ArrayBuffer>, signature: Uint8Array<ArrayBuffer>, publicKey: Uint8Array<ArrayBuffer>;
@@ -123,6 +131,9 @@ export async function verifySiws(
   const key = await crypto.subtle.importKey("raw", publicKey, { name: "Ed25519" }, false, ["verify"]);
   const valid = await crypto.subtle.verify("Ed25519", key, signature, message);
   if (!valid) return { ok: false, reason: "The signature doesn't match." };
+  if (opts.useNonce && fields.nonce && !(await opts.useNonce(fields.nonce))) {
+    return { ok: false, reason: "That sign-in was already used. Try again." };
+  }
 
   return { ok: true, address: input.address, ...(await issueSession(input.address, opts.secret, now)) };
 }

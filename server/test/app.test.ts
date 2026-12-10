@@ -59,7 +59,7 @@ describe("API", () => {
 
   it.each([
     ["/v1/platform", 400],
-    ["/v1/token?q=bonk", 404],
+    ["/v1/token", 400],
     ["/v1/wallet/value?owner=nope", 401],
     ["/nothing", 404],
   ])("answers %s with %i", async (path, code) => {

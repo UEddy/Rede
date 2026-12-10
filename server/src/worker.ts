@@ -8,3 +8,6 @@ export default {
     return app.fetch(req, env, ctx as never);
   },
 };
+
+// The Durable Object behind nonces, limits and test SOL grants (wrangler.toml).
+export { LedgerObject as Ledger } from "./ledger.js";

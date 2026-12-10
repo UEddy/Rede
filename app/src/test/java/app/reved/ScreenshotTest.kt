@@ -20,6 +20,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import app.reved.check.ProfitClaim
+import app.reved.net.Tone
+import app.reved.net.TokenSignal
+import app.reved.net.TokenCheck
 import app.reved.net.ClaimCheck
 import app.reved.net.ClaimsResult
 import app.reved.guard.ProtectionEvent
@@ -242,6 +245,23 @@ class ScreenshotTest {
 
     @Test fun checkSite() = shot("03_check_site") {
         CheckScreen(signedIn.copy(platform = Load.Ready(fakeBinance)), CheckMode.Site, pad, {}, {})
+        Nav(1)
+    }
+
+    /** A token pushed in a chat: the real result for a pump.fun token, recorded 11 minutes after launch. */
+    @Test fun checkToken() = shot("17_check_token") {
+        val gro = TokenCheck(
+            mint = "4tiefphNHJ5yX42SL8sbXVtMK9y2VZ5F48QN7j6rpump",
+            verdict = "risky",
+            headline = "Risky: \$GRO is 11 minutes old, 170 USD in its pools.",
+            symbol = "GRO",
+            name = "Get Rich Once",
+            signals = listOf(
+                TokenSignal(Tone.Danger, "It started trading 11 minutes ago."),
+                TokenSignal(Tone.Danger, "Only 170 USD sits in its pools. A few sellers would crash the price."),
+            ),
+        )
+        CheckScreen(signedIn.copy(token = Load.Ready(gro)), CheckMode.Site, pad, {}, {})
         Nav(1)
     }
 

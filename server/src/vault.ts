@@ -79,7 +79,14 @@ async function loadMultisig(chain: Chain, address: PublicKey) {
   return multisig.accounts.Multisig.fromAccountInfo(info)[0];
 }
 
-export async function createVault(chain: Chain, payer: Keypair, ownerS: unknown, guardianS: unknown, timeLock = DEMO_TIME_LOCK) {
+export async function createVault(
+  chain: Chain,
+  payer: Keypair,
+  ownerS: unknown,
+  guardianS: unknown,
+  timeLock = DEMO_TIME_LOCK,
+  grantLamports = DEMO_SAVINGS_LAMPORTS,
+) {
   const owner = key(ownerS, "owner");
   const guardian = key(guardianS, "trusted person");
   if (owner.equals(guardian)) throw new VaultError(400, "Your trusted person needs their own key.");
@@ -109,11 +116,11 @@ export async function createVault(chain: Chain, payer: Keypair, ownerS: unknown,
       rentCollector: null,
       memo: "Reved cool-off vault",
     }),
-    // Demo savings, so the vault has something to protect.
-    SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: vaultPda, lamports: DEMO_SAVINGS_LAMPORTS }),
+    // Free test SOL, so the vault has something to protect. The route decides who gets it.
+    ...(grantLamports > 0 ? [SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: vaultPda, lamports: grantLamports })] : []),
   ], [createKey]);
   const signature = await chain.send(tx);
-  return { multisig: multisigPda.toBase58(), vault: vaultPda.toBase58(), signature };
+  return { multisig: multisigPda.toBase58(), vault: vaultPda.toBase58(), signature, granted: grantLamports };
 }
 
 export interface Withdrawal {

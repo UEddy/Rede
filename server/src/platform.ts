@@ -185,6 +185,29 @@ export async function checkPlatform(
     };
   }
 
+  // binance.com@evil.io opens evil.io: the browser treats the part before @ as a login name.
+  if (site.userinfo) {
+    const hidden = parseSite(site.userinfo.split(":")[0]!);
+    const named = hidden && (registry.apps.get(hidden.domain) ?? registry.byDomain.get(hidden.domain));
+    const brand = named ? { name: named.name, domain: hidden!.domain } : null;
+    const age = await ageLookup(site.domain);
+    const reasons = [
+      `The link starts with "${site.userinfo.split(":")[0]}", but everything before the @ is ignored. It really opens ${site.domain}.`,
+      "Real sites don't use links like this. It's a trick to make the address look familiar.",
+    ];
+    if (age != null && age < 180) reasons.push(`The domain was registered ${age} days ago.`);
+    return {
+      input: raw,
+      domain: site.domain,
+      verdict: "impersonation",
+      headline: brand ? `Fake: this pretends to be ${brand.name}.` : `This link hides where it goes. It opens ${site.domain}.`,
+      ...(brand ? { imitates: { ...brand, reason: "hidden-before-at" as const } } : {}),
+      domainAgeDays: age,
+      reasons,
+      exchangesTracked: registry.count,
+    };
+  }
+
   const app = registry.apps.get(site.domain);
   if (app) {
     const asks = app.kind === "wallet" ? "your recovery phrase" : "you to send crypto";

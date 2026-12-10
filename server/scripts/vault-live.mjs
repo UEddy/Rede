@@ -31,7 +31,11 @@ log("signed in", me.slice(0, 6));
 
 // 2. Create the vault: owner + Ada (vote only), 120 s time lock, 0.05 SOL demo savings.
 const v = await call("POST", "/v1/vault", { owner: me, trusted: ada.publicKey.toBase58() }, session.token);
-log("vault created", v.multisig, "tx", v.signature);
+log("vault created", v.multisig, "tx", v.signature, "test SOL:", v.grant);
+if (v.grant !== "allowance" && v.grant !== "genesis") {
+  log("This vault got no free test SOL (today's allowance is used up), so the withdrawal steps can't run. Try again tomorrow.");
+  process.exit(2);
+}
 let s = await call("GET", `/v1/vault/${v.multisig}?currency=usd`);
 log("balance", s.lamports / 1e9, "SOL =", s.value?.amount?.toFixed(2), "USD; members", s.members.map((m) => m.role).join(","));
 

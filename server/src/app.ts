@@ -1,8 +1,10 @@
 import { type Context, Hono } from "hono";
 import { issueNonce, readSession, verifySiws, type SiwsInput } from "./auth.js";
-import { seekerStatus } from "./seeker.js";
+import { findGenesis, seekerStatus } from "./seeker.js";
+import { durableLedger, memoryLedger, type DoNamespace, type Ledger } from "./ledger.js";
 import { latestAlerts } from "./alerts.js";
 import { checkClaim, type Claim } from "./claims.js";
+import { checkToken } from "./token.js";
 import { ICON_PNG_BASE64 } from "./icon.js";
 import { CoinGecko, CoinGeckoError, type FetchLike } from "./coingecko.js";
 import { checkPlatform, domainAgeDays, loadRegistry, type ExchangeRegistry } from "./platform.js";
@@ -10,6 +12,7 @@ import { RpcError, walletValue } from "./wallet.js";
 import {
   type Chain,
   createVault,
+  DEMO_SAVINGS_LAMPORTS,
   DEMO_TIME_LOCK,
   feePayer,
   prepareCancel,
@@ -37,6 +40,8 @@ export interface Config {
   SIWS_DOMAINS?: string;
   /** Set by Cloudflare on each deploy (wrangler.toml [version_metadata]). */
   CF_VERSION_METADATA?: { id: string; timestamp: string };
+  /** Durable Object holding nonces, limits and test SOL grants (wrangler.toml). */
+  LEDGER?: DoNamespace;
 }
 
 export interface Deps {
@@ -53,7 +58,18 @@ export interface Deps {
   version?: { id: string; deployedAt: string };
   /** Solana devnet for the vault (F8). Defaults to JSON-RPC at rpcDevnet. */
   vaultChain?: Chain;
+  /** Shared nonces and limits. Defaults to memory, which is per process. */
+  ledger?: Ledger;
+  /** Looks up the wallet's Seeker Genesis Token for the test SOL grant. Defaults to mainnet RPC. */
+  genesisOf?: (owner: string) => Promise<{ mint: string } | null>;
 }
+
+const DAY_MS = 86_400_000;
+const YEAR_MS = 365 * DAY_MS;
+/** Test SOL grants a day for wallets without a Seeker Genesis Token. */
+const GRANTS_PER_DAY = 15;
+/** Vaults a day for wallets without a Seeker Genesis Token (each costs the server rent). */
+const VAULTS_PER_DAY = 40;
 
 export const ATTRIBUTION = { text: "Data by CoinGecko", url: "https://www.coingecko.com" };
 
@@ -73,6 +89,7 @@ export function depsFromConfig(cfg: Config, fetchImpl: FetchLike = (i, init) => 
       : cfg.SOLANA_RPC_DEVNET || "https://api.devnet.solana.com",
     sessionSecret: sessionSecret(cfg),
     siwsDomains: (cfg.SIWS_DOMAINS || "reved-api.eddyudotong.workers.dev,reved.pages.dev").split(",").map((d) => d.trim()).filter(Boolean),
+    ledger: cfg.LEDGER ? durableLedger(cfg.LEDGER) : undefined,
     version: cfg.CF_VERSION_METADATA
       ? { id: cfg.CF_VERSION_METADATA.id, deployedAt: cfg.CF_VERSION_METADATA.timestamp }
       : undefined,
@@ -105,6 +122,14 @@ class Limiter {
 export function createApp(deps: Deps) {
   const now = deps.now ?? Date.now;
   const limiter = new Limiter(deps.rateLimit ?? 60, now);
+  const ledger = deps.ledger ?? memoryLedger(now);
+  // The ledger never holds a wallet address or token mint in the clear: only a keyed hash of it.
+  const tag = async (v: string) => {
+    const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(deps.sessionSecret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const sig = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(v)));
+    return [...sig.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  };
+  const genesisOf = deps.genesisOf ?? ((owner: string) => findGenesis(deps.fetch, deps.rpcMainnet, owner));
   let registry: { value: Promise<ExchangeRegistry>; at: number } | null = null;
   const getRegistry = () => {
     if (!registry || now() - registry.at > 24 * 3600_000) {
@@ -164,7 +189,12 @@ export function createApp(deps: Deps) {
     if (!body?.address || !body.signedMessage || !body.signature) {
       return c.json({ error: "Send {address, signedMessage, signature}" }, 400);
     }
-    const result = await verifySiws(body, { domains: deps.siwsDomains, secret: deps.sessionSecret, now: now() });
+    const result = await verifySiws(body, {
+      domains: deps.siwsDomains,
+      secret: deps.sessionSecret,
+      now: now(),
+      useNonce: (n) => ledger.once(`nonce:${n}`, 11 * 60_000),
+    });
     return result.ok ? c.json(result) : c.json({ error: result.reason }, 401);
   });
 
@@ -174,7 +204,6 @@ export function createApp(deps: Deps) {
    */
   const chain = deps.vaultChain ?? rpcChain(deps.rpcDevnet, deps.fetch as typeof fetch);
   const payer = feePayer(deps.sessionSecret);
-  const created = new Map<string, number>();
   const vaultRoute = (fn: (c: Context) => Promise<Response>) => async (c: Context) => {
     try {
       return await fn(c);
@@ -192,16 +221,32 @@ export function createApp(deps: Deps) {
     return c.json({ cluster: "devnet", feePayer: p.publicKey.toBase58(), lamports, timeLock: DEMO_TIME_LOCK });
   }));
 
-  // Creating a vault spends the server's devnet SOL, so it needs a signed-in wallet, once per 10 minutes.
+  /**
+   * Creating a vault spends the server's devnet SOL: rent for the vault, and 0.05 test SOL to put
+   * in it. New wallets cost nothing to make, so the test SOL goes once per wallet, and only while
+   * today's allowance lasts. A Seeker Genesis Token is one per phone, so its holder gets the test
+   * SOL whatever the allowance, once per token. Without a grant, you add devnet SOL yourself.
+   */
   app.post("/v1/vault", vaultRoute(async (c) => {
     const signedIn = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
     if (!signedIn) return c.json({ error: "Sign in with your wallet first." }, 401);
-    const last = created.get(signedIn);
-    if (last != null && now() - last < 600_000) return c.json({ error: "You just made a vault. Try again in 10 minutes." }, 429);
+    if (!(await ledger.take(`create:${await tag(signedIn)}`, 1, 10 * 60_000))) {
+      return c.json({ error: "You just made a vault. Try again in 10 minutes." }, 429);
+    }
+    const genesis = await genesisOf(signedIn).catch(() => null);
+    if (!genesis && !(await ledger.take("create:day", VAULTS_PER_DAY, DAY_MS))) {
+      return c.json({ error: "Reved has made all the test vaults it can today. Try again tomorrow." }, 429);
+    }
     const b = await body(c);
-    const v = await createVault(chain, await payer, b.owner, b.trusted);
-    created.set(signedIn, now());
-    return c.json(v);
+    let grant = 0;
+    let grantNote: "genesis" | "allowance" | "used" | "none_left" = "used";
+    if (await ledger.once(`grant:wallet:${await tag(signedIn)}`, YEAR_MS)) {
+      if (genesis && (await ledger.once(`grant:sgt:${await tag(genesis.mint)}`, YEAR_MS))) [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "genesis"];
+      else if (await ledger.take("grant:day", GRANTS_PER_DAY, DAY_MS)) [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "allowance"];
+      else grantNote = "none_left";
+    }
+    const v = await createVault(chain, await payer, b.owner, b.trusted, undefined, grant);
+    return c.json({ ...v, grant: grantNote, genesis: genesis != null });
   }));
 
   app.post("/v1/vault/submit", vaultRoute(async (c) => {
@@ -225,13 +270,12 @@ export function createApp(deps: Deps) {
 
   // A withdrawal makes the server pay rent for two accounts, so it needs a signed-in wallet,
   // and each wallet gets a few an hour.
-  const withdrawals = new Map<string, number[]>();
   app.post("/v1/vault/:multisig/withdraw", vaultRoute(async (c) => {
     const signedIn = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
     if (!signedIn) return c.json({ error: "Sign in with your wallet first." }, 401);
-    const recent = (withdrawals.get(signedIn) ?? []).filter((t) => now() - t < 3_600_000);
-    if (recent.length >= 12) return c.json({ error: "That's a lot of withdrawals. Try again in an hour." }, 429);
-    withdrawals.set(signedIn, [...recent, now()]);
+    if (!(await ledger.take(`withdraw:${await tag(signedIn)}`, 12, 3_600_000))) {
+      return c.json({ error: "That's a lot of withdrawals. Try again in an hour." }, 429);
+    }
     const b = await body(c);
     return c.json(await prepareWithdrawal(chain, await payer, c.req.param("multisig"), b.member, b.to, b.lamports));
   }));
@@ -263,6 +307,14 @@ export function createApp(deps: Deps) {
     if (!url) return c.json({ error: "Add ?url=" }, 400);
     const result = await checkPlatform(url, await getRegistry(), (d) => domainAgeDays(d, deps.fetch, now()));
     return c.json({ ...result, attribution: ATTRIBUTION });
+  });
+
+  /** F7: a Solana token someone is pushing. Is it safe to buy? */
+  app.get("/v1/token", async (c) => {
+    const mint = (c.req.query("mint") ?? "").trim();
+    if (!mint) return c.json({ error: "Add ?mint=" }, 400);
+    const currency = (c.req.query("currency") ?? "usd").slice(0, 8);
+    return c.json({ ...(await checkToken(deps.cg, mint, currency, now())), attribution: ATTRIBUTION });
   });
 
   /** F6: do the numbers on a profits screenshot match CoinGecko's price history? */

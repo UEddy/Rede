@@ -13,6 +13,7 @@ object PressureRules {
         GuaranteedReturns("promises guaranteed or impossible returns"),
         FakeSupport("claims to be support and asks you to verify your wallet"),
         UrgentSend("pushes you to send or buy right now"),
+        SeekerBait("offers an SKR or Seeker airdrop, or asks you to verify your Genesis Token"),
     }
 
     data class Match(val kinds: List<Kind>, val quote: String, val target: String?)
@@ -53,10 +54,16 @@ object PressureRules {
             """\b(presale|pre-sale|whitelist|allocation|private sale)\b.{0,40}\b(ends?|closes?|closing|last|only|left|spots?)\b""",
             """\b(urgent\w*|immediately|right now|last chance|before it'?s too late|expires? (today|soon|in))\b""",
         ),
+        // Real SKR rewards and Genesis Tokens show up in the Seeker's own wallet. Nobody needs you
+        // to claim or verify them through a link in a chat.
+        Kind.SeekerBait to listOf(
+            """\b(skr|seeker|genesis token|saga)\b.{0,40}\b(airdrop|claim\w*|reward\w*|allocation|verif\w*|validat\w*|eligib\w*|unlock\w*|bonus)\b""",
+            """\b(airdrop|claim\w*|reward\w*|allocation|verif\w*|validat\w*|eligib\w*|unlock\w*|bonus)\b.{0,40}\b(skr|seeker|genesis token)\b""",
+        ),
     ).map { (k, ps) -> k to ps.map { Regex(it, RegexOption.IGNORE_CASE) } }
 
     /** Kinds that are scams on their own; the others also need a crypto word in the message. */
-    private val standalone = setOf(Kind.SecretPhrase, Kind.RemoteAccess)
+    private val standalone = setOf(Kind.SecretPhrase, Kind.RemoteAccess, Kind.SeekerBait)
 
     private val url = Regex("""\b((https?://)?([a-z0-9-]+\.)+[a-z]{2,}(/\S*)?)""", RegexOption.IGNORE_CASE)
 
@@ -82,6 +89,28 @@ object PressureRules {
         .filter { '.' in it && !it.matches(Regex("""\d+(\.\d+)+""")) }.toList()
 
     fun isCrypto(text: String) = crypto.containsMatchIn(text)
+
+    private val base58 = Regex("""(?<![1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{32,44}(?![1-9A-HJ-NP-Za-km-z])""")
+
+    /** Tokens nobody needs checking: SOL, USDC, USDT and SKR. */
+    private val wellKnown = setOf(
+        "So11111111111111111111111111111111111111112",
+        "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3",
+    )
+
+    /**
+     * Solana token addresses in the message, at most two: "CA: 4tie…pump", or a pump.fun or
+     * Jupiter link with one in it. Only when the message talks about crypto or names a launch
+     * site, so a wallet address someone sends you for rent stays out of it.
+     */
+    fun mints(text: String): List<String> {
+        val launch = Regex("""pump\.fun|jup\.ag|dexscreener|birdeye|raydium|\bCA\b|contract""", RegexOption.IGNORE_CASE)
+        if (!crypto.containsMatchIn(text) && !launch.containsMatchIn(text)) return emptyList()
+        return base58.findAll(text).map { it.value }.filter { it !in wellKnown && it.any(Char::isDigit) && it.any(Char::isUpperCase) }
+            .distinct().take(2).toList()
+    }
 
     fun quote(t: String) = if (t.length <= 140) t else t.take(137).trimEnd() + "…"
 }

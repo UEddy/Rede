@@ -149,7 +149,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
         Text("Put savings where pressure can't reach", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Reved makes a Squads vault on Solana devnet, owned by your wallet, with 0.05 test SOL in it. Withdrawals wait 2 minutes here (24 hours for real savings), and Squads enforces the wait on-chain.",
+            "Reved makes a Squads vault on Solana devnet, owned by your wallet, and puts 0.05 free test SOL in it while today's allowance lasts. A Seeker Genesis Token always gets it. Withdrawals wait 2 minutes here (24 hours for real savings), and Squads enforces the wait on-chain.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

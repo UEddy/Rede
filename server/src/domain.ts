@@ -10,16 +10,21 @@ export interface ParsedSite {
   /** Everything before the domain, e.g. `binance.secure` for `binance.secure.verify-now.com`. */
   subdomain: string;
   punycode: boolean;
+  /** Text before an `@` in the address (`binance.com` in `binance.com@evil.io`). Browsers skip it. */
+  userinfo: string;
 }
 
 /** Accepts `binance.com`, `https://www.binance.com/en/login` or text with a URL inside. */
 export function parseSite(raw: string): ParsedSite | null {
   const input = raw.trim();
   let host: string | null = null;
+  let userinfo = "";
   // Whole input is an address: let URL turn Unicode look-alikes into punycode (xn--).
   if (!/\s/.test(input)) {
     try {
-      host = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(input) ? input : `https://${input}`).hostname;
+      const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(input) ? input : `https://${input}`);
+      host = url.hostname;
+      userinfo = decodeURIComponent([url.username, url.password].filter(Boolean).join(":")).toLowerCase();
     } catch {
       host = null;
     }
@@ -33,7 +38,7 @@ export function parseSite(raw: string): ParsedSite | null {
   const info = parse(host);
   if (!info.domain || !info.publicSuffix || !info.isIcann) return null;
   const label = info.domainWithoutSuffix ?? info.domain.split(".")[0];
-  return { input, host, domain: info.domain, label, subdomain: info.subdomain ?? "", punycode: host.includes("xn--") };
+  return { input, host, domain: info.domain, label, subdomain: info.subdomain ?? "", punycode: host.includes("xn--"), userinfo };
 }
 
 /** Decodes one punycode label (RFC 3492), e.g. `xn--bnance-pvf` → `bіnance`. Returns input on error. */
@@ -122,7 +127,7 @@ const BAIT_WORDS = [
 
 export interface LookalikeMatch {
   brand: string;
-  reason: "homoglyph" | "typo" | "brand-plus-words" | "other-domain" | "brand-in-subdomain";
+  reason: "homoglyph" | "typo" | "brand-plus-words" | "other-domain" | "brand-in-subdomain" | "hidden-before-at";
   distance: number;
 }
 

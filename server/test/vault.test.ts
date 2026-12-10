@@ -200,6 +200,56 @@ describe("vault signed by the user's wallet (Mobile Wallet Adapter)", () => {
 });
 
 describe("vault API", () => {
+  it("gives test SOL once per wallet, within a daily allowance, and always to a Seeker Genesis holder", async () => {
+    const svm = new LiteSVM();
+    svm.addProgramFromFile(addr(multisig.PROGRAM_ID), fixture("squads_v4.so"));
+    const cfg = JSON.parse(readFileSync(fixture("squads_program_config.json"), "utf8"));
+    const data = Buffer.from(cfg.data, "base64");
+    svm.setAccount({ address: cfg.address, data, executable: false, lamports: BigInt(cfg.lamports), programAddress: cfg.owner, space: BigInt(data.length) } as never);
+    const payer = await feePayer("test-secret");
+    svm.airdrop(addr(payer.publicKey), 10_000_000_000n as never);
+    const clockMs = () => Number(svm.getClock().unixTimestamp) * 1000;
+    const holder = Keypair.generate().publicKey.toBase58();
+    const secondHolder = Keypair.generate().publicKey.toBase58();
+    const sgt = "FmGvLp8Z611FkUcYHos4bC6Ze8THaqbzBkL18pRMbvbG";
+    const f = mockFetch([]);
+    const app = createApp({
+      cg: new CoinGecko({ allowPublicFallback: true, fetch: f }),
+      fetch: f,
+      rpcMainnet: "x",
+      rpcDevnet: "x",
+      sessionSecret: "test-secret",
+      siwsDomains: [],
+      now: clockMs,
+      vaultChain: liteChain(svm),
+      genesisOf: async (o) => (o === holder || o === secondHolder ? { mint: sgt } : null),
+    });
+    const make = async (wallet: string) => {
+      const { token } = await issueSession(wallet, "test-secret", clockMs());
+      const r = await app.request("/v1/vault", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+        body: JSON.stringify({ owner: Keypair.generate().publicKey.toBase58(), trusted: Keypair.generate().publicKey.toBase58() }),
+      });
+      expect(r.status).toBe(200);
+      const v = await r.json();
+      return { grant: v.grant, lamports: (await vaultState(liteChain(svm), v.multisig)).lamports };
+    };
+
+    for (let i = 0; i < 15; i++) expect(await make(Keypair.generate().publicKey.toBase58())).toEqual({ grant: "allowance", lamports: DEMO_SAVINGS_LAMPORTS });
+    // Today's allowance is gone: the vault is made empty, for the user to fill from their wallet.
+    expect(await make(Keypair.generate().publicKey.toBase58())).toEqual({ grant: "none_left", lamports: 0 });
+    // A Genesis Token holder still gets it, once per token.
+    expect(await make(holder)).toEqual({ grant: "genesis", lamports: DEMO_SAVINGS_LAMPORTS });
+    expect((await make(secondHolder)).grant).toBe("none_left");
+    // And once per wallet: ten minutes later, the same wallet's second vault starts empty.
+    svm.warpToSlot(svm.getClock().slot + 2_000n);
+    const c = svm.getClock();
+    c.unixTimestamp += 700n;
+    svm.setClock(c);
+    expect(await make(holder)).toEqual({ grant: "used", lamports: 0 });
+  });
+
   it("runs a withdrawal and a cancel over HTTP, with the value from CoinGecko", async () => {
     const svm = new LiteSVM();
     svm.addProgramFromFile(addr(multisig.PROGRAM_ID), fixture("squads_v4.so"));

@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import app.reved.ui.screens.CheckMode
 import app.reved.net.PlatformResult
+import app.reved.net.TokenCheck
 import app.reved.net.RevedApi
 import app.reved.net.SeekerStatus
 import app.reved.net.WalletValue
@@ -86,6 +87,7 @@ data class AppState(
     val wallet: Load<WalletValue> = Load.Idle,
     val seeker: Load<SeekerStatus> = Load.Idle,
     val platform: Load<PlatformResult> = Load.Idle,
+    val token: Load<TokenCheck> = Load.Idle,
     val screenshot: Load<ScreenshotCheck> = Load.Idle,
     val vault: VaultUi = VaultUi(),
     /** Breaches to know about, newest first, marked when they touch an app on this phone. */
@@ -203,6 +205,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             currency = prefs.getString("currency", null) ?: localCurrency(),
             apiBase = prefs.getString("apiBase", null) ?: BuildConfig.API_BASE,
             signedIn = prefs.getString("session", null) != null,
+            address = prefs.getString(K_SESSION_ADDRESS, null)?.takeIf { prefs.getString("session", null) != null },
         ),
     )
     val state: StateFlow<AppState> = _state.asStateFlow()
@@ -212,15 +215,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         guardStore.session = prefs.getString("session", null)
+        // The session belongs to the address that signed in, so that address wins while it lasts.
+        // Seeker Connect's authorization starts out empty after the app restarts; that isn't a
+        // sign-out. Only disconnect() or an expired session signs you out.
         seekerConnect.authorization
             .onEach { auth ->
-                val address = auth?.accounts?.firstOrNull()?.address ?: phantom.address
+                val address = (if (_state.value.signedIn) prefs.getString(K_SESSION_ADDRESS, null) else null)
+                    ?: auth?.accounts?.firstOrNull()?.address
+                    ?: phantom.address
+                    ?: _state.value.address
                 val changed = address != _state.value.address
-                _state.update { it.copy(address = address, signedIn = it.signedIn && address != null) }
+                _state.update { it.copy(address = address) }
                 if (address != null && changed) refreshWallet()
                 if (address == null) _state.update { it.copy(wallet = Load.Idle) }
             }
             .launchIn(viewModelScope)
+        if (_state.value.signedIn && _state.value.address != null) refreshWallet()
         viewModelScope.launch { runCatching { seekerConnect.restore() } }
         loadVault()
         loadAlerts()
@@ -370,7 +380,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val b64 = { b: ByteArray -> Base64.encodeToString(b, Base64.NO_WRAP) }
         val session = runCatching { api.signIn(result.address, b64(result.signedMessage), b64(result.signature)) }
         session.onSuccess { s ->
-            prefs.edit().putString("session", s.token).apply()
+            prefs.edit().putString("session", s.token).putString(K_SESSION_ADDRESS, result.address).apply()
             guardStore.session = s.token
             _state.update { it.copy(address = result.address, signedIn = true, guest = false) }
             refreshWallet()
@@ -466,7 +476,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun disconnect() = viewModelScope.launch {
         runCatching { seekerConnect.disconnect() }
         phantom.forget()
-        prefs.edit().remove("session").apply()
+        prefs.edit().remove("session").remove(K_SESSION_ADDRESS).apply()
         guardStore.session = null
         _state.update { it.copy(address = null, signedIn = false, wallet = Load.Idle, seeker = Load.Idle) }
     }
@@ -479,7 +489,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val r = runCatching { api.walletValue(address, _state.value.currency, prefs.getString("session", null)) }
             // An expired or missing session: ask for a fresh sign-in rather than showing a broken card.
             if ((r.exceptionOrNull() as? ApiException)?.status == 401) {
-                prefs.edit().remove("session").apply()
+                prefs.edit().remove("session").remove(K_SESSION_ADDRESS).apply()
                 guardStore.session = null
                 _state.update { it.copy(signedIn = false, wallet = Load.Idle, message = "Please sign in again.") }
                 return@launch
@@ -497,7 +507,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun checkPlatform(url: String) = viewModelScope.launch {
         if (url.isBlank()) return@launch
-        _state.update { it.copy(platform = Load.Loading) }
+        // A bare Solana address is a token someone wants you to buy, not a website.
+        val mint = url.trim().takeIf { it.matches(Regex("""[1-9A-HJ-NP-Za-km-z]{32,44}""")) }
+        if (mint != null) {
+            _state.update { it.copy(platform = Load.Idle, token = Load.Loading) }
+            val t = runCatching { api.token(mint, _state.value.currency) }
+            t.getOrNull()?.let {
+                protection.add(ProtectionEvent.TokenChecked)
+                if (it.risky) protection.add(ProtectionEvent.TokenCaught)
+            }
+            _state.update { s -> s.copy(token = t.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "Check failed.") })) }
+            return@launch
+        }
+        _state.update { it.copy(platform = Load.Loading, token = Load.Idle) }
         val r = runCatching { api.platform(url.trim()) }
         r.getOrNull()?.let {
             protection.add(ProtectionEvent.LinkChecked)
@@ -548,19 +570,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun checkShared(text: String) {
         val claims = ProfitClaims.parse(text)
         val link = PressureRules.target(text)
-        if (link == null && claims.isNotEmpty()) {
+        val mint = PressureRules.mints(text).firstOrNull()
+            ?: text.trim().takeIf { it.matches(Regex("""[1-9A-HJ-NP-Za-km-z]{32,44}""")) }
+        if (mint != null) {
+            _state.update { it.copy(checkPrefill = CheckPrefill(mint)) }
+            checkPlatform(mint)
+        } else if (link == null && claims.isNotEmpty()) {
             _state.update { it.copy(checkPrefill = CheckPrefill(text, CheckMode.Screenshot)) }
             checkClaimsText(text)
+        } else if (link != null) {
+            _state.update { it.copy(checkPrefill = CheckPrefill(link)) }
+            checkPlatform(link)
         } else {
-            val target = link ?: text.trim()
-            _state.update { it.copy(checkPrefill = CheckPrefill(target)) }
-            checkPlatform(target)
+            // No link and no prices: nothing to look up, and message text stays on the phone.
+            _state.update {
+                it.copy(
+                    checkPrefill = CheckPrefill(""),
+                    platform = Load.Failed("There's no link or price in that text. Share a link, a website or a profit screenshot."),
+                )
+            }
         }
     }
 
     fun showScreenshotMode() = _state.update { it.copy(checkPrefill = CheckPrefill("", CheckMode.Screenshot)) }
 
-    fun clearChecks() = _state.update { it.copy(platform = Load.Idle, screenshot = Load.Idle) }
+    fun clearChecks() = _state.update { it.copy(platform = Load.Idle, token = Load.Idle, screenshot = Load.Idle) }
 
     fun setApiBase(url: String) {
         prefs.edit().putString("apiBase", url.trim()).apply()
@@ -632,13 +666,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             auth.accounts.firstOrNull()?.address ?: throw IllegalStateException(DEVNET_HELP)
         }
-        val multisig = api.createVault(owner, trusted, prefs.getString("session", null))
+        val made = api.createVault(owner, trusted, prefs.getString("session", null))
+        val multisig = made.multisig
         prefs.edit()
             .putString(K_VAULT, multisig).putBoolean(K_VAULT_DEMO, trustedKey.isBlank())
             .putString(K_VAULT_OWNER, owner).putBoolean(K_VAULT_WALLET, !useRevedKey)
             .apply()
         updateVault { it.copy(multisig = multisig, demoTrusted = trustedKey.isBlank(), owner = owner, ownerIsWallet = !useRevedKey, walletNeedsDevnet = false) }
-        if (useRevedKey) "Your vault is ready, with 0.05 test SOL in it." else "Your vault is ready. Your wallet owns it, and there's 0.05 test SOL in it."
+        val who = if (useRevedKey) "Your vault is ready." else "Your vault is ready, and your wallet owns it."
+        when (made.grant) {
+            "genesis" -> "$who Your Seeker Genesis Token got it 0.05 test SOL."
+            "allowance" -> "$who There's 0.05 test SOL in it."
+            "used" -> "$who It starts empty: this wallet had its free test SOL already. Add devnet SOL from your wallet."
+            else -> "$who It starts empty: today's free test SOL is used up. Add devnet SOL from your wallet (free at faucet.solana.com)."
+        }
     }
 
     fun startWithdrawal(host: ComponentActivity, amountSol: String, to: String) = vaultAction {
@@ -752,6 +793,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private const val K_ROUTE = "wallet.route"
         private const val K_VAULT_OWNER = "vault.owner"
         private const val K_VAULT_WALLET = "vault.ownerIsWallet"
+        const val K_SESSION_ADDRESS = "session.address"
         const val DEVNET_HELP = "Your wallet didn't connect on devnet, where the vault runs. In Phantom, turn on Testnet mode " +
             "(Settings, Developer settings), then try again. Or make the vault with a Reved key on this phone."
         private const val ROUTE_PHANTOM = "phantom"

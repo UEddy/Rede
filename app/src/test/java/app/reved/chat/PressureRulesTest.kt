@@ -24,6 +24,23 @@ class PressureRulesTest {
         assertTrue(Kind.UrgentSend in kinds("Invest in this coin before the listing on Binance"))
     }
 
+    @Test fun findsTokensBeingPushed() {
+        val gro = "4tiefphNHJ5yX42SL8sbXVtMK9y2VZ5F48QN7j6rpump"
+        assertEquals(listOf(gro), PressureRules.mints("New gem launching, CA: $gro buy before it pumps"))
+        assertEquals(listOf(gro), PressureRules.mints("https://pump.fun/coin/$gro"))
+        // SOL, USDC and SKR need no check; a wallet address in a message about rent isn't a token tip.
+        assertEquals(emptyList<String>(), PressureRules.mints("Swap SOL So11111111111111111111111111111111111111112 for USDC EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"))
+        assertEquals(emptyList<String>(), PressureRules.mints("Send the rent to 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU please"))
+    }
+
+    @Test fun seekerAirdropBaitIsCaught() {
+        assertTrue(Kind.SeekerBait in kinds("Season 2 SKR airdrop is live! Claim your allocation at skr-claim.app"))
+        assertTrue(Kind.SeekerBait in kinds("Solana Mobile: verify your Genesis Token to stay eligible for rewards"))
+        assertTrue(Kind.SeekerBait in kinds("You are eligible for the Seeker bonus, connect your wallet here"))
+        assertNull(PressureRules.check("My Seeker arrived today, the screen is lovely"))
+        assertNull(PressureRules.check("He's a job seeker in Lagos, can you help?"))
+    }
+
     @Test fun ordinaryMessagesStayQuiet() {
         listOf(
             "Can you send me the photos now?",

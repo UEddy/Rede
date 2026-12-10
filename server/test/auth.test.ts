@@ -1,3 +1,4 @@
+import { memoryLedger } from "../src/ledger.js";
 import { describe, expect, it } from "vitest";
 import { base58Decode, checkNonce, issueNonce, parseSiwsMessage, readSession, verifySiws } from "../src/auth.js";
 
@@ -65,6 +66,14 @@ describe("Sign-In With Solana", () => {
     expect(await checkNonce(nonce, "s3cret", NOW + 11 * 60_000)).toBe(false);
     expect(await checkNonce(nonce, "other", NOW)).toBe(false);
     expect(await verifySiws(await signed(undefined, undefined, "madeUpNonce123"), opts)).toMatchObject({ ok: false });
+  });
+
+  it("accepts each signed sign-in once", async () => {
+    const ledger = memoryLedger(() => NOW);
+    const input = await signed();
+    const withLedger = { ...opts, useNonce: (n: string) => ledger.once(`nonce:${n}`, 11 * 60_000) };
+    expect((await verifySiws(input, withLedger)).ok).toBe(true);
+    expect(await verifySiws(input, withLedger)).toMatchObject({ ok: false, reason: "That sign-in was already used. Try again." });
   });
 
   it("rejects a forged signature", async () => {

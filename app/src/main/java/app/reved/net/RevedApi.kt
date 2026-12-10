@@ -48,8 +48,14 @@ class RevedApi(private val baseUrl: () -> String) {
     // F8: the Cool-off Vault (Squads v4, devnet). The API builds and pays for each transaction;
     // this phone signs it as a vault member.
 
-    suspend fun createVault(owner: String, trusted: String, session: String?): String =
-        request("POST", "/v1/vault", JSONObject().put("owner", owner).put("trusted", trusted), session).getString("multisig")
+    /** F7: a Solana token someone is pushing, checked with CoinGecko's onchain data. */
+    suspend fun token(mint: String, currency: String): TokenCheck =
+        TokenCheck.from(get("/v1/token?mint=${enc(mint)}&currency=${enc(currency)}"))
+
+    suspend fun createVault(owner: String, trusted: String, session: String?): NewVault =
+        request("POST", "/v1/vault", JSONObject().put("owner", owner).put("trusted", trusted), session).let {
+            NewVault(it.getString("multisig"), it.optString("grant", "allowance"))
+        }
 
     suspend fun vault(multisig: String, currency: String): VaultState = VaultState.from(get("/v1/vault/${enc(multisig)}?currency=${enc(currency)}"))
 
@@ -178,7 +184,57 @@ data class SeekerStatus(
     }
 }
 
+/**
+ * A vault the server just made. [grant] says whether it put free test SOL in: "genesis" (for a
+ * Seeker Genesis Token holder), "allowance" (today's free allowance), "used" (this wallet had
+ * its free SOL already) or "none_left" (today's allowance is gone).
+ */
+data class NewVault(val multisig: String, val grant: String) {
+    val funded get() = grant == "genesis" || grant == "allowance"
+}
+
 enum class Tone { Safe, Caution, Danger, Neutral }
+
+/** One finding about a token, e.g. "It started trading 12 minutes ago." */
+data class TokenSignal(val tone: Tone, val text: String)
+
+data class TokenCheck(
+    val mint: String,
+    val verdict: String,
+    val headline: String,
+    val symbol: String?,
+    val name: String?,
+    val signals: List<TokenSignal>,
+) {
+    val tone: Tone
+        get() = when (verdict) {
+            "risky", "no_pools" -> Tone.Danger
+            "caution" -> Tone.Caution
+            "established" -> Tone.Safe
+            else -> Tone.Neutral
+        }
+
+    /** Worth an alert when it came up in a chat. */
+    val risky get() = verdict == "risky" || verdict == "no_pools"
+
+    companion object {
+        fun from(j: JSONObject): TokenCheck {
+            val sig = j.optJSONArray("signals")
+            return TokenCheck(
+                mint = j.getString("mint"),
+                verdict = j.getString("verdict"),
+                headline = j.getString("headline"),
+                symbol = j.str("symbol"),
+                name = j.str("name"),
+                signals = if (sig == null) emptyList() else List(sig.length()) {
+                    val o = sig.getJSONObject(it)
+                    val tone = when (o.getString("level")) { "danger" -> Tone.Danger; "caution" -> Tone.Caution; else -> Tone.Safe }
+                    TokenSignal(tone, o.getString("text"))
+                },
+            )
+        }
+    }
+}
 
 data class PlatformResult(
     val verdict: String,

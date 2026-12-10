@@ -96,6 +96,20 @@ object ChatScanner {
             }
         }
 
+        // F7: a token pushed in the chat, checked with CoinGecko's onchain data.
+        for (mint in PressureRules.mints(text)) {
+            if (!force && now - prefs.getLong("seen.$mint", 0) < RECHECK_MS || !allowed()) continue
+            prefs.edit { putLong("seen.$mint", now) }
+            val r = runCatching { api.token(mint, store.currency ?: "usd") }.getOrNull() ?: continue
+            if (r.verdict == "not_a_token") continue
+            store.recordScan(app, r.symbol?.let { "$$it" } ?: mint.take(6), r.headline, now)
+            log.add(ProtectionEvent.TokenChecked, now)
+            if (r.risky) {
+                log.add(ProtectionEvent.TokenCaught, now)
+                alert(context, store, app, text, mint, r.headline, now)
+            }
+        }
+
         val claims = ProfitClaims.parse(text)
         if (claims.isNotEmpty() && allowed()) {
             val r = runCatching { api.claims(claims) }.getOrNull() ?: return

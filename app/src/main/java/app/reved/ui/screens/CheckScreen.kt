@@ -66,6 +66,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import app.reved.Load
 import app.reved.net.PlatformResult
+import app.reved.net.TokenCheck
 import app.reved.net.Tone
 import app.reved.ui.components.Attribution
 import app.reved.ui.components.Eyebrow
@@ -115,11 +116,15 @@ fun CheckScreen(
 
         when (mode) {
             CheckMode.Site -> {
-                InputField(site, { site = it }, "Paste the website address", KeyboardType.Uri) { keyboard?.hide(); onCheckSite(site) }
+                InputField(site, { site = it }, "Paste a website or token address", KeyboardType.Uri) { keyboard?.hide(); onCheckSite(site) }
                 Spacer(Modifier.height(12.dp))
-                PrimaryButton("Check this site", onClick = { keyboard?.hide(); onCheckSite(site) }, enabled = site.isNotBlank(), icon = Icons.Rounded.Search)
+                PrimaryButton("Check it", onClick = { keyboard?.hide(); onCheckSite(site) }, enabled = site.isNotBlank(), icon = Icons.Rounded.Search)
                 Spacer(Modifier.height(20.dp))
-                Result(state.platform, haptics::confirm, haptics::reject, { it.tone }) { PlatformCard(it) }
+                if (state.token !is Load.Idle) {
+                    Result(state.token, haptics::confirm, haptics::reject, { it.tone }) { TokenCard(it) }
+                } else {
+                    Result(state.platform, haptics::confirm, haptics::reject, { it.tone }) { PlatformCard(it) }
+                }
             }
             CheckMode.Screenshot -> {
                 // Once there's an answer it comes first; the picker moves under it for the next one.
@@ -147,7 +152,7 @@ private fun Segmented(mode: CheckMode, onMode: (CheckMode) -> Unit) {
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        listOf(CheckMode.Site to "Website", CheckMode.Screenshot to "Profits screenshot").forEach { (m, label) ->
+        listOf(CheckMode.Site to "Website or token", CheckMode.Screenshot to "Profits screenshot").forEach { (m, label) ->
             val sel = m == mode
             Text(
                 label,
@@ -254,6 +259,27 @@ private fun PlatformCard(r: PlatformResult) {
     }
 }
 
+
+/** F7: a token someone is pushing, read from CoinGecko's onchain data. */
+@Composable
+internal fun TokenCard(r: TokenCheck) {
+    val chip = when (r.verdict) {
+        "risky", "no_pools" -> "Risky token"
+        "caution" -> "Young token"
+        "established" -> "Established token"
+        else -> "Not a token"
+    }
+    VerdictCard(r.tone, chip, r.headline, null, onchain = true) {
+        Text(
+            listOfNotNull(r.name, r.mint.take(4) + "…" + r.mint.takeLast(4)).joinToString(" · "),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(6.dp))
+        r.signals.forEach { ReasonRow(it.tone, it.text) }
+        if (r.risky) ReasonRow(Tone.Caution, "Someone rushing you to buy a token like this is the scam. Don't send anything.")
+    }
+}
 
 @Composable
 private fun ScreenshotPicker(onScreenshot: (Uri) -> Unit, onSample: () -> Unit, compact: Boolean) {
