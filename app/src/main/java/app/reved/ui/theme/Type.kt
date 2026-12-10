@@ -28,6 +28,27 @@ val Serif = FontFamily(
     Font(R.font.instrument_serif_italic, FontWeight.Normal, FontStyle.Italic),
 )
 
+/**
+ * Typography fitted to the phone. Big serif moments scale with screen width (a 360 dp phone gets
+ * smaller headlines than a 411 dp Seeker) and stop growing past 115% system font size, so they
+ * never push a screen off the edge. Body text keeps the user's font size for accessibility.
+ */
+fun fittedTypography(screenWidthDp: Int, fontScale: Float): Typography {
+    val width = (screenWidthDp / 411f).coerceIn(0.78f, 1.12f)
+    val cap = if (fontScale > 1.15f) 1.15f / fontScale else 1f
+    fun TextStyle.fit() = copy(
+        fontSize = (fontSize.value * width * cap).sp,
+        lineHeight = (lineHeight.value * width * cap).sp,
+    )
+    return Typography.copy(
+        displayLarge = Typography.displayLarge.fit(),
+        displayMedium = Typography.displayMedium.fit(),
+        displaySmall = Typography.displaySmall.fit(),
+        headlineLarge = Typography.headlineLarge.fit(),
+        headlineMedium = Typography.headlineMedium.fit(),
+    )
+}
+
 val Typography = Typography(
     displayLarge = TextStyle(fontFamily = Serif, fontSize = 64.sp, lineHeight = 64.sp, letterSpacing = (-0.02).em),
     displayMedium = TextStyle(fontFamily = Serif, fontSize = 52.sp, lineHeight = 54.sp, letterSpacing = (-0.02).em),

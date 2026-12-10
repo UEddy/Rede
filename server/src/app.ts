@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { issueNonce, verifySiws, type SiwsInput } from "./auth.js";
 import { checkClaim, type Claim } from "./claims.js";
+import { ICON_PNG_BASE64 } from "./icon.js";
 import { CoinGecko, CoinGeckoError, type FetchLike } from "./coingecko.js";
 import { checkPlatform, domainAgeDays, loadRegistry, type ExchangeRegistry } from "./platform.js";
 import { checkToken } from "./token.js";
@@ -43,7 +44,7 @@ export function depsFromConfig(cfg: Config, fetchImpl: FetchLike = (i, init) => 
     rpcMainnet: cfg.SOLANA_RPC_MAINNET || "https://api.mainnet-beta.solana.com",
     rpcDevnet: cfg.SOLANA_RPC_DEVNET || "https://api.devnet.solana.com",
     sessionSecret: sessionSecret(cfg),
-    siwsDomains: (cfg.SIWS_DOMAINS || "reved.pages.dev").split(",").map((d) => d.trim()).filter(Boolean),
+    siwsDomains: (cfg.SIWS_DOMAINS || "reved-api.eddyudotong.workers.dev,reved.pages.dev").split(",").map((d) => d.trim()).filter(Boolean),
   };
 }
 
@@ -90,6 +91,20 @@ export function createApp(deps: Deps) {
     if (!limiter.allow(ip)) return c.json({ error: "Too many requests. Try again in a minute." }, 429);
     await next();
   });
+
+  // The app's identity for Mobile Wallet Adapter points here, so wallets can show its icon.
+  const icon = Uint8Array.from(atob(ICON_PNG_BASE64), (ch) => ch.charCodeAt(0));
+  const serveIcon = () =>
+    new Response(icon, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
+  app.get("/favicon.png", serveIcon);
+  app.get("/favicon.ico", serveIcon);
+  app.get("/", (c) =>
+    c.html(
+      `<!doctype html><meta charset="utf-8"><title>Reved</title><link rel="icon" href="/favicon.png">` +
+        `<body style="font-family:sans-serif;background:#F6F9F3;color:#13201A;padding:40px">` +
+        `<h1>Reved</h1><p>The API behind the Reved app. Data provided by <a href="https://www.coingecko.com">CoinGecko</a>.</p>`,
+    ),
+  );
 
   app.get("/health", (c) => c.json({ ok: true, coingecko: deps.cg.mode }));
 

@@ -79,6 +79,28 @@ class ScreenshotTest {
         }
     }
 
+    // The same screens on other phones: a small 5" phone, a Galaxy S10, and an S10 with large text.
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun welcomeSmallPhone() = shot("sizes/welcome_360x640") { WelcomeScreen(busy = false, message = null) {} }
+
+    @Test @Config(qualifiers = "w360dp-h760dp-xxxhdpi")
+    fun welcomeS10() = shot("sizes/welcome_s10") { WelcomeScreen(busy = false, message = null) {} }
+
+    @Test @Config(qualifiers = "w360dp-h760dp-xxxhdpi", fontScale = 1.3f)
+    fun welcomeS10LargeText() = shot("sizes/welcome_s10_large_text") { WelcomeScreen(busy = false, message = null) {} }
+
+    @Test @Config(qualifiers = "w360dp-h760dp-xxxhdpi", fontScale = 1.3f)
+    fun homeS10LargeText() = shot("sizes/home_s10_large_text") {
+        HomeScreen(signedIn, pad, {}, {})
+        Nav(0)
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun checkSmallPhone() = shot("sizes/check_token_360x640") {
+        CheckScreen(signedIn.copy(token = Load.Ready(impostor)), CheckMode.Token, pad, {}, {}, {})
+        Nav(1)
+    }
+
     @Test fun welcome() = shot("01_welcome") { WelcomeScreen(busy = false, message = null) {} }
 
     @Test fun welcomeDark() = shot("01_welcome_dark", dark = true) { WelcomeScreen(busy = false, message = null) {} }
@@ -104,7 +126,11 @@ class ScreenshotTest {
     }
 
     @Test fun checkToken() = shot("04_check_token") {
-        val r = TokenResult(
+        CheckScreen(signedIn.copy(token = Load.Ready(impostor)), CheckMode.Token, pad, {}, {}, {})
+        Nav(1)
+    }
+
+    private val impostor = TokenResult(
             "impostor", "Fake BONK. This token copies the name of Bonk, but the real one has a different address.",
             "Bonk", "BONK", "EbVmaeDwiXbGrSgsEcTb84dfbVcJYGMtydFU2MYqcjgj", null, false, 4.97, null, 20.8,
             "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", "Bonk",
@@ -115,7 +141,4 @@ class ScreenshotTest {
                 Signal("unlisted", "warning", "Not listed on CoinGecko."),
             ),
         )
-        CheckScreen(signedIn.copy(token = Load.Ready(r)), CheckMode.Token, pad, {}, {}, {})
-        Nav(1)
-    }
 }

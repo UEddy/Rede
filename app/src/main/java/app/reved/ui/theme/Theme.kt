@@ -11,6 +11,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 
 private val Light = lightColorScheme(
@@ -100,7 +102,7 @@ fun RevedTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable 
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) Dark else Light,
-            typography = Typography,
+            typography = fittedTypography(LocalConfiguration.current.screenWidthDp, LocalDensity.current.fontScale),
             shapes = RevedShapes,
             content = content,
         )

@@ -1,3 +1,4 @@
+import java.net.URI
 import java.util.Properties
 
 fun localProp(key: String): String? {
@@ -30,7 +31,9 @@ android {
             ?: localProp("reved.apiBase")
             ?: "https://reved-api.eddyudotong.workers.dev"
         buildConfigField("String", "API_BASE", "\"$apiBase\"")
-        buildConfigField("String", "SIWS_DOMAIN", "\"reved.pages.dev\"")
+        // The app's identity for wallets and the Sign-In With Solana domain: the API's own host,
+        // which serves the app icon.
+        buildConfigField("String", "SIWS_DOMAIN", "\"${URI(apiBase).host}\"")
     }
 
     buildTypes {

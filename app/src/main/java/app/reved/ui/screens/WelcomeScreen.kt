@@ -3,6 +3,10 @@ package app.reved.ui.screens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -47,81 +51,102 @@ import app.reved.ui.theme.Verde60
 import app.reved.ui.theme.Verde80
 import app.reved.ui.theme.Verde90
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WelcomeScreen(busy: Boolean, message: String?, onGuest: () -> Unit = {}, onSignIn: () -> Unit) {
-    Column(
+    // Fits any phone: the art shrinks on short screens, and the page scrolls only if it must
+    // (very small screens or very large font sizes).
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 24.dp),
+            .navigationBarsPadding(),
     ) {
-        Spacer(Modifier.height(12.dp))
-        Leaves(
-            Modifier
-                .fillMaxWidth()
-                .height(220.dp),
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            buildAnnotatedString {
-                append("Breathe.\n")
-                withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.primary)) { append("Then decide.") }
-            },
-            style = MaterialTheme.typography.displayLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(Modifier.height(16.dp))
-        Text(
-            "Scammers win by rushing you. Reved notices when someone is pushing you to move crypto and gives you a moment to check.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(24.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Point(Icons.Rounded.Call, "Opening your wallet during a call")
-            Point(Icons.Rounded.Chat, "Pushy \"urgent\" messages in your chats")
-            Point(Icons.Rounded.AccountBalanceWallet, "Fake exchanges, fake profits, fake tokens")
-            Point(Icons.Rounded.Timer, "A cool-off lock a trusted person can cancel")
-        }
-        Spacer(Modifier.weight(1f))
-        Spacer(Modifier.height(28.dp))
-        if (message != null) {
-            Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-            Spacer(Modifier.height(12.dp))
-        }
-        if (busy) {
-            WavyProgress(Modifier.padding(vertical = 25.dp))
-        } else {
-            PrimaryButton("Sign in with your wallet", onClick = onSignIn, icon = Icons.Rounded.AccountBalanceWallet)
-            TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                Text("Just check a site or token first", style = MaterialTheme.typography.labelLarge)
+        val viewport = maxHeight
+        val short = viewport < 800.dp
+        val artHeight = (viewport * if (short) 0.17f else 0.24f).coerceIn(72.dp, 220.dp)
+        val gap = if (short) 10.dp else 14.dp
+        // Buttons are pinned to the bottom so they're always on screen; only the story above them
+        // scrolls, and only when a phone is small or uses very large text.
+        Column(Modifier.fillMaxSize()) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp),
+            ) {
+                Spacer(Modifier.height(if (short) 4.dp else 12.dp))
+                Leaves(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(artHeight),
+                )
+                Spacer(Modifier.height(if (short) 2.dp else 8.dp))
+                Text(
+                    buildAnnotatedString {
+                        append("Breathe.\n")
+                        withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.primary)) { append("Then decide.") }
+                    },
+                    style = if (short) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displayLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Spacer(Modifier.height(gap))
+                Text(
+                    "Scammers win by rushing you. Reved notices when someone is pushing you to move crypto and gives you a moment to check.",
+                    style = if (short) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(gap + 4.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(if (short) 8.dp else 14.dp)) {
+                    Point(Icons.Rounded.Call, "Opening your wallet during a call", short)
+                    Point(Icons.Rounded.Chat, "Pushy \"urgent\" messages in your chats", short)
+                    Point(Icons.Rounded.AccountBalanceWallet, "Fake exchanges, fake profits, fake tokens", short)
+                    Point(Icons.Rounded.Timer, "A cool-off lock a trusted person can cancel", short)
+                }
+                Spacer(Modifier.height(gap))
+            }
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp)) {
+                if (message != null) {
+                    Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.height(8.dp))
+                }
+                if (busy) {
+                    WavyProgress(Modifier.padding(vertical = 25.dp))
+                } else {
+                    PrimaryButton("Sign in with your wallet", onClick = onSignIn, icon = Icons.Rounded.AccountBalanceWallet)
+                    TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth()) {
+                        Text("Just check a site or token first", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text("Free. Nothing leaves your wallet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Attribution()
+                }
+                Spacer(Modifier.height(8.dp))
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Free. Nothing leaves your wallet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Attribution()
-        }
-        Spacer(Modifier.height(20.dp))
     }
 }
 
 @Composable
-private fun Point(icon: ImageVector, text: String) {
+private fun Point(icon: ImageVector, text: String, short: Boolean = false) {
+    val size = if (short) 30.dp else 36.dp
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier
-                .size(36.dp)
-                .padding(0.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.size(36.dp)) { drawCircle(Verde90.copy(alpha = 0.7f)) }
-            Icon(icon, null, tint = Verde40, modifier = Modifier.size(19.dp))
+        Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(size)) { drawCircle(Verde90.copy(alpha = 0.7f)) }
+            Icon(icon, null, tint = Verde40, modifier = Modifier.size(size * 0.53f))
         }
         Spacer(Modifier.width(14.dp))
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
+        Text(
+            text,
+            style = if (short) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
     }
 }
 

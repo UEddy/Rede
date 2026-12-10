@@ -93,3 +93,14 @@ describe("API", () => {
     expect((await hit()).status).toBe(429);
   });
 });
+
+describe("identity for wallets", () => {
+  it("serves the app icon and a small home page", async () => {
+    const { app: a } = app();
+    const icon = await a.request("/favicon.png");
+    expect(icon.headers.get("content-type")).toBe("image/png");
+    const bytes = new Uint8Array(await icon.arrayBuffer());
+    expect([...bytes.slice(1, 4)].map((b) => String.fromCharCode(b)).join("")).toBe("PNG");
+    expect(await (await a.request("/")).text()).toMatch(/CoinGecko/);
+  });
+});

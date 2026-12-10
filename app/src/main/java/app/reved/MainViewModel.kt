@@ -19,6 +19,7 @@ import com.solanamobile.seekerconnect.SeekerSignInPayload
 import com.solanamobile.seekerconnect.android.MwaSeekerLink
 import com.solanamobile.seekerconnect.android.SharedPreferencesAuthorizationCache
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,7 +62,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val seekerConnect = SeekerConnect(
         SeekerConnectConfig(
-            identity = DappIdentity("Reved", "https://${BuildConfig.SIWS_DOMAIN}", "favicon.ico"),
+            identity = DappIdentity("Reved", "https://${BuildConfig.SIWS_DOMAIN}", "favicon.png"),
             chain = "solana:devnet",
         ),
         MwaSeekerLink(application),
@@ -100,6 +101,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun signIn(host: ComponentActivity) = host.lifecycleScope.launch {
         _state.update { it.copy(busy = true, message = null) }
+        var firstError: String? = null
         try {
             // The server issues the nonce, so a signed message can't be replayed later or made elsewhere.
             val nonce = try {
@@ -109,19 +111,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
             val now = Instant.now()
-            val result = seekerConnect.signIn(
-                host,
-                SeekerSignInPayload(
-                    domain = BuildConfig.SIWS_DOMAIN,
-                    statement = "Sign in to Reved. This doesn't cost anything and can't move your funds.",
-                    uri = "https://${BuildConfig.SIWS_DOMAIN}",
-                    version = "1",
-                    chainId = "devnet",
-                    nonce = nonce,
-                    issuedAt = now.toString(),
-                    expirationTime = now.plus(10, ChronoUnit.MINUTES).toString(),
-                ),
+            val payload = SeekerSignInPayload(
+                domain = BuildConfig.SIWS_DOMAIN,
+                statement = STATEMENT,
+                uri = "https://${BuildConfig.SIWS_DOMAIN}",
+                version = "1",
+                chainId = "devnet",
+                nonce = nonce,
+                issuedAt = now.toString(),
+                expirationTime = now.plus(10, ChronoUnit.MINUTES).toString(),
             )
+            val result = try {
+                val r = seekerConnect.signIn(host, payload)
+                Signed(r.address, r.signedMessage, r.signature)
+            } catch (e: SeekerConnectException) {
+                if (e.code in USER_STOPPED) throw e
+                firstError = "[${e.code}] ${e.message ?: ""}"
+                // Some wallets connect but don't support one-step sign-in. Connect, then sign the
+                // same standard Sign-In With Solana text as a plain message.
+                signInByMessage(host, payload)
+            }
             val b64 = { b: ByteArray -> Base64.encodeToString(b, Base64.NO_WRAP) }
             val session = runCatching { api.signIn(result.address, b64(result.signedMessage), b64(result.signature)) }
             session.onSuccess { s ->
@@ -132,10 +141,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // Fail closed: no verified sign-in, no session.
             session.onFailure { e -> _state.update { it.copy(message = e.message ?: "Sign-in couldn't be verified.") } }
         } catch (e: SeekerConnectException) {
-            _state.update { it.copy(message = describe(e)) }
+            val extra = if (BuildConfig.DEBUG && firstError != null) "\nFirst attempt: $firstError" else ""
+            _state.update { it.copy(message = describe(e)?.plus(extra)) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _state.update { it.copy(message = if (BuildConfig.DEBUG) "Sign-in failed: $e" else "Sign-in failed. Try again.") }
         } finally {
             _state.update { it.copy(busy = false) }
         }
+    }
+
+    private data class Signed(val address: String, val signedMessage: ByteArray, val signature: ByteArray)
+
+    private suspend fun signInByMessage(host: ComponentActivity, p: SeekerSignInPayload): Signed {
+        val auth = seekerConnect.connect(host)
+        val address = checkNotNull(auth.accounts.firstOrNull()?.address) { "No account" }
+        val text = buildString {
+            append("${p.domain} wants you to sign in with your Solana account:\n$address\n\n${p.statement}\n\n")
+            append("URI: ${p.uri}\nVersion: ${p.version}\nChain ID: ${p.chainId}\nNonce: ${p.nonce}\n")
+            append("Issued At: ${p.issuedAt}\nExpiration Time: ${p.expirationTime}")
+        }
+        val bytes = text.encodeToByteArray()
+        val signature = seekerConnect.signMessages(host, listOf(address), listOf(bytes)).single()
+        return Signed(address, bytes, signature)
     }
 
     fun browseAsGuest() = _state.update { it.copy(guest = true, message = null) }
@@ -188,14 +217,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
-    private fun describe(e: SeekerConnectException) = when (e.code) {
-        SeekerConnectException.Code.NO_WALLET_FOUND -> "No Solana wallet found on this phone."
-        SeekerConnectException.Code.AUTHORIZATION_DECLINED, SeekerConnectException.Code.REQUEST_DECLINED -> "You declined in your wallet."
-        SeekerConnectException.Code.CANCELLED -> null
-        else -> "Your wallet didn't respond. Try again."
+    private fun describe(e: SeekerConnectException): String? {
+        val text = when (e.code) {
+            SeekerConnectException.Code.NO_WALLET_FOUND -> "No Solana wallet found on this phone."
+            SeekerConnectException.Code.AUTHORIZATION_DECLINED, SeekerConnectException.Code.REQUEST_DECLINED -> "You declined in your wallet."
+            SeekerConnectException.Code.CANCELLED -> return null
+            else -> "Your wallet didn't respond. Try again."
+        }
+        // Debug builds show the exact failure, so wallet problems can be diagnosed on a real phone.
+        return if (BuildConfig.DEBUG) "$text\n[${e.code}] ${e.message ?: ""} ${e.cause?.javaClass?.simpleName ?: ""}: ${e.cause?.message ?: ""}" else text
     }
 
     companion object {
+        private const val STATEMENT = "Sign in to Reved. This doesn't cost anything and can't move your funds."
+        private val USER_STOPPED = setOf(
+            SeekerConnectException.Code.CANCELLED,
+            SeekerConnectException.Code.AUTHORIZATION_DECLINED,
+            SeekerConnectException.Code.REQUEST_DECLINED,
+            SeekerConnectException.Code.NO_WALLET_FOUND,
+        )
         private val SUPPORTED = setOf(
             "usd", "eur", "gbp", "ngn", "inr", "brl", "idr", "php", "vnd", "try", "jpy", "krw", "cad", "aud", "mxn",
             "zar", "kes", "aed", "sgd", "thb", "myr", "pkr", "uah", "pln", "chf", "hkd", "twd", "ars", "clp", "cny",
