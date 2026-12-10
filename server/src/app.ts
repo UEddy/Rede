@@ -1,5 +1,5 @@
 import { type Context, Hono } from "hono";
-import { issueNonce, readSession, verifySiws, type SiwsInput } from "./auth.js";
+import { issueNonce, ownerAgreed, readSession, verifySiws, type SiwsInput } from "./auth.js";
 import { findGenesis, seekerStatus } from "./seeker.js";
 import { durableLedger, memoryLedger, type DoNamespace, type Ledger } from "./ledger.js";
 import { latestAlerts } from "./alerts.js";
@@ -252,6 +252,12 @@ export function createApp(deps: Deps) {
   app.post("/v1/vault", vaultRoute(async (c) => {
     const signedIn = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
     if (!signedIn) return c.json({ error: "Sign in with your wallet first." }, 401);
+    const b = await body(c);
+    // The owner is the signed-in wallet, or a reved key on the phone that proves it agreed. So nobody
+    // can make a vault "owned" by someone else's wallet with themselves as the trusted person.
+    if (b.owner !== signedIn && !(await ownerAgreed(b.owner, signedIn, b.ownerProof))) {
+      return c.json({ error: "The vault's owner has to be the wallet you signed in with." }, 403);
+    }
     if (!(await ledger.take(`create:${await tag(signedIn)}`, 1, 10 * 60_000))) {
       return c.json({ error: "You just made a vault. Try again in 10 minutes." }, 429);
     }
@@ -263,7 +269,6 @@ export function createApp(deps: Deps) {
     if (!genesis && !(await ledger.take("create:day", VAULTS_PER_DAY, DAY_MS))) {
       return c.json({ error: "reved has made all the test vaults it can today. Try again tomorrow." }, 429);
     }
-    const b = await body(c);
     let grant = 0;
     let grantNote: "genesis" | "allowance" | "used" | "none_left" = "used";
     if (await ledger.once(`grant:wallet:${await tag(signedIn)}`, YEAR_MS)) {

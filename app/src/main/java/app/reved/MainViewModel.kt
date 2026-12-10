@@ -426,6 +426,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             guardStore.session = s.token
             _state.update { it.copy(address = result.address, signedIn = true, guest = false) }
             refreshWallet()
+            // A new phone: the wallet that just signed in may already own a vault.
+            if (_state.value.vault.multisig == null) viewModelScope.launch { findOwnedVault(); refreshVault() }
         }
         session.onFailure { e -> _state.update { it.copy(message = e.message ?: "Sign-in couldn't be verified.") } }
     }
@@ -718,7 +720,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             auth.accounts.firstOrNull()?.address ?: throw IllegalStateException(DEVNET_HELP)
         }
-        val made = api.createVault(owner, trusted, prefs.getString("session", null), waitSeconds)
+        // reved's own key agrees, in a signature, to own a vault made by the signed-in wallet.
+        val signedIn = prefs.getString(K_SESSION_ADDRESS, null)
+        val proof = if (useRevedKey && signedIn != null) {
+            Base64.encodeToString(myKey.sign("reved: $owner owns a vault for $signedIn".toByteArray()), Base64.NO_WRAP)
+        } else {
+            null
+        }
+        val made = api.createVault(owner, trusted, prefs.getString("session", null), waitSeconds, proof)
         val multisig = made.multisig
         prefs.edit()
             .putString(K_VAULT, multisig).putBoolean(K_VAULT_DEMO, trustedKey.isBlank())

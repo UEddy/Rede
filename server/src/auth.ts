@@ -158,3 +158,18 @@ export async function readSession(token: string | undefined, secret: string, now
   for (let i = 0; i < mac.length; i++) diff |= expected.charCodeAt(i) ^ mac.charCodeAt(i);
   return diff === 0 ? address : null;
 }
+
+/** What a reved key on the phone signs to agree to own a vault made by a signed-in wallet. */
+export const ownerMessage = (owner: string, signedIn: string) => `reved: ${owner} owns a vault for ${signedIn}`;
+
+/** Whether [owner] signed [ownerMessage] for this signed-in wallet. */
+export async function ownerAgreed(owner: unknown, signedIn: string, proof: unknown): Promise<boolean> {
+  if (typeof owner !== "string" || typeof proof !== "string") return false;
+  try {
+    const key = await crypto.subtle.importKey("raw", base58Decode(owner), { name: "Ed25519" }, false, ["verify"]);
+    const sig = Uint8Array.from(atob(proof), (ch) => ch.charCodeAt(0));
+    return await crypto.subtle.verify("Ed25519", key, sig, new TextEncoder().encode(ownerMessage(owner, signedIn)));
+  } catch {
+    return false;
+  }
+}

@@ -6,7 +6,7 @@ import { LiteSVM } from "litesvm";
 import { ed25519 } from "@noble/curves/ed25519";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
-import { issueSession } from "../src/auth.js";
+import { issueSession, ownerMessage } from "../src/auth.js";
 import { CoinGecko } from "../src/coingecko.js";
 import { mockFetch } from "./mock.js";
 import {
@@ -230,7 +230,7 @@ describe("vault API", () => {
       return app.request("/v1/vault", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "x-forwarded-for": ip },
-        body: JSON.stringify({ owner: Keypair.generate().publicKey.toBase58(), trusted: Keypair.generate().publicKey.toBase58() }),
+        body: JSON.stringify({ owner: wallet, trusted: Keypair.generate().publicKey.toBase58() }),
       });
     };
     const make = async (wallet: string, ip?: string) => {
@@ -260,12 +260,13 @@ describe("vault API", () => {
     expect(await make(holder)).toEqual({ grant: "used", lamports: 0 });
 
     // The wait is chosen when the vault is made: 24 hours for savings, the 2-minute demo otherwise.
-    const { token } = await issueSession(random(), "test-secret", clockMs());
+    const chooser = random();
+    const { token } = await issueSession(chooser, "test-secret", clockMs());
     const made = async (timeLock: unknown) => {
       const r = await app.request("/v1/vault", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "x-forwarded-for": `10.1.0.${++ips}` },
-        body: JSON.stringify({ owner: random(), trusted: random(), timeLock }),
+        body: JSON.stringify({ owner: chooser, trusted: random(), timeLock }),
       });
       return (await vaultState(liteChain(svm), (await r.json()).multisig, 0)).timeLock;
     };
@@ -305,12 +306,20 @@ describe("vault API", () => {
     const anon = await post("/v1/vault", { owner: owner.publicKey.toBase58(), trusted: trusted.publicKey.toBase58() });
     expect(anon.status).toBe(401);
 
-    const { token } = await issueSession(Keypair.generate().publicKey.toBase58(), "test-secret", clockMs());
+    const signedIn = Keypair.generate().publicKey.toBase58();
+    const { token } = await issueSession(signedIn, "test-secret", clockMs());
     const auth = { authorization: `Bearer ${token}` };
-    const created = await post("/v1/vault", { owner: owner.publicKey.toBase58(), trusted: trusted.publicKey.toBase58() }, auth);
+    // A reved key on the phone owns this vault, so it has to agree; someone else's key can't be named owner.
+    const ownerKey = owner.publicKey.toBase58();
+    const stranger = await post("/v1/vault", { owner: ownerKey, trusted: trusted.publicKey.toBase58() }, auth);
+    expect(stranger.status).toBe(403);
+    const forged = Buffer.from(ed25519.sign(new TextEncoder().encode(ownerMessage(ownerKey, signedIn)), trusted.secretKey.slice(0, 32))).toString("base64");
+    expect((await post("/v1/vault", { owner: ownerKey, trusted: trusted.publicKey.toBase58(), ownerProof: forged }, auth)).status).toBe(403);
+    const ownerProof = Buffer.from(ed25519.sign(new TextEncoder().encode(ownerMessage(ownerKey, signedIn)), owner.secretKey.slice(0, 32))).toString("base64");
+    const created = await post("/v1/vault", { owner: ownerKey, trusted: trusted.publicKey.toBase58(), ownerProof }, auth);
     expect(created.status).toBe(200);
     const v = await created.json();
-    expect((await post("/v1/vault", { owner: owner.publicKey.toBase58(), trusted: trusted.publicKey.toBase58() }, auth)).status).toBe(429);
+    expect((await post("/v1/vault", { owner: ownerKey, trusted: trusted.publicKey.toBase58(), ownerProof }, auth)).status).toBe(429);
 
     const wBody = { member: owner.publicKey.toBase58(), to: trusted.publicKey.toBase58(), lamports: 10_000_000 };
     expect((await post(`/v1/vault/${v.multisig}/withdraw`, wBody)).status).toBe(401);

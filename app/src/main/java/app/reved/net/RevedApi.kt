@@ -52,8 +52,8 @@ class RevedApi(private val baseUrl: () -> String) {
     suspend fun token(mint: String, currency: String): TokenCheck =
         TokenCheck.from(get("/v1/token?mint=${enc(mint)}&currency=${enc(currency)}"))
 
-    suspend fun createVault(owner: String, trusted: String, session: String?, waitSeconds: Int = 120): NewVault =
-        request("POST", "/v1/vault", JSONObject().put("owner", owner).put("trusted", trusted).put("timeLock", waitSeconds), session).let {
+    suspend fun createVault(owner: String, trusted: String, session: String?, waitSeconds: Int = 120, ownerProof: String? = null): NewVault =
+        request("POST", "/v1/vault", JSONObject().put("owner", owner).put("trusted", trusted).put("timeLock", waitSeconds).put("ownerProof", ownerProof), session).let {
             NewVault(it.getString("multisig"), it.optString("grant", "allowance"))
         }
 
