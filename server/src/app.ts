@@ -25,6 +25,8 @@ export interface Config {
   ALLOW_PUBLIC_FALLBACK?: string;
   SOLANA_RPC_MAINNET?: string;
   SOLANA_RPC_DEVNET?: string;
+  /** Secret. Solana's public RPC blocks Cloudflare, so production reads the chain through Helius. */
+  HELIUS_API_KEY?: string;
   /** Signs session tokens after Sign-In With Solana. Secret. */
   SESSION_SECRET?: string;
   /** Comma-separated domains a SIWS message may name. */
@@ -59,8 +61,12 @@ export function depsFromConfig(cfg: Config, fetchImpl: FetchLike = (i, init) => 
       fetch: fetchImpl,
     }),
     fetch: fetchImpl,
-    rpcMainnet: cfg.SOLANA_RPC_MAINNET || "https://api.mainnet-beta.solana.com",
-    rpcDevnet: cfg.SOLANA_RPC_DEVNET || "https://api.devnet.solana.com",
+    rpcMainnet: cfg.HELIUS_API_KEY
+      ? `https://mainnet.helius-rpc.com/?api-key=${cfg.HELIUS_API_KEY}`
+      : cfg.SOLANA_RPC_MAINNET || "https://api.mainnet-beta.solana.com",
+    rpcDevnet: cfg.HELIUS_API_KEY
+      ? `https://devnet.helius-rpc.com/?api-key=${cfg.HELIUS_API_KEY}`
+      : cfg.SOLANA_RPC_DEVNET || "https://api.devnet.solana.com",
     sessionSecret: sessionSecret(cfg),
     siwsDomains: (cfg.SIWS_DOMAINS || "reved-api.eddyudotong.workers.dev,reved.pages.dev").split(",").map((d) => d.trim()).filter(Boolean),
     version: cfg.CF_VERSION_METADATA
@@ -177,7 +183,9 @@ export function createApp(deps: Deps) {
 
   app.get("/v1/vault/info", vaultRoute(async (c) => {
     const p = await payer;
-    return c.json({ cluster: "devnet", feePayer: p.publicKey.toBase58(), lamports: await chain.balance(p.publicKey), timeLock: DEMO_TIME_LOCK });
+    // The address shows even when devnet can't be reached, so it can be funded.
+    const lamports = await chain.balance(p.publicKey).catch(() => null);
+    return c.json({ cluster: "devnet", feePayer: p.publicKey.toBase58(), lamports, timeLock: DEMO_TIME_LOCK });
   }));
 
   // Creating a vault spends the server's devnet SOL, so it needs a signed-in wallet, once per 10 minutes.

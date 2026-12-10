@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import app.reved.guard.Packages
 
 /**
- * F2: reads notifications from chat apps only, runs [PressureRules] on the phone, and keeps the
+ * F2: reads notifications from chat and email apps only, runs [PressureRules] on the phone, and keeps the
  * latest match for an hour so opening a wallet shows the warning. [ChatScanner] checks links and
  * quoted profits automatically; only a link's domain or a coin's price and date leave the phone,
  * never the message.
@@ -63,7 +63,7 @@ class ChatListener : NotificationListenerService() {
     }
 
     companion object {
-        /** The only apps whose notifications Reved reads. */
+        /** The only apps whose notifications Reved reads: chat and email. */
         val CHAT_APPS = mapOf(
             "com.whatsapp" to "WhatsApp",
             "com.whatsapp.w4b" to "WhatsApp Business",
@@ -75,6 +75,13 @@ class ChatListener : NotificationListenerService() {
             "com.discord" to "Discord",
             "com.google.android.apps.messaging" to "Messages",
             "com.samsung.android.messaging" to "Messages",
+            // Email: the notification carries the subject and the first lines, which is where the
+            // fake "account frozen" notices and their links usually are.
+            "com.google.android.gm" to "Gmail",
+            "com.microsoft.office.outlook" to "Outlook",
+            "com.samsung.android.email.provider" to "Samsung Email",
+            "com.yahoo.mobile.client.android.mail" to "Yahoo Mail",
+            "ch.protonmail.android" to "Proton Mail",
         )
 
         fun enabled(context: Context) = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)

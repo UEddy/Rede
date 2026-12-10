@@ -107,7 +107,7 @@ fun GuardScreen(
                 Step(3, "Keep the guard running", "A quiet notification shows while it's on.", guard.notifications) {
                     if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                Step(4, "Check your chats automatically", "Notification access. Reved reads chat apps only, spots pushy messages on this phone, and checks every link and quoted profit against CoinGecko by itself. Only a site's name, or a coin with its price, leaves the phone. Never the message.", guard.chats) {
+                Step(4, "Check your chats and email automatically", "Notification access. Reved reads chat and email apps only, spots pushy messages on this phone, and checks every link and quoted profit against CoinGecko by itself. Only a site's name, or a coin with its price, leaves the phone. Never the message.", guard.chats) {
                     open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 }
                 Step(5, "Spot every phone call (optional)", "Reved already notices calls from the phone's sound mode. This also catches held calls.", guard.phone) {
