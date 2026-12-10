@@ -63,6 +63,9 @@ object PressureRules {
         EmergencyAsk("asks for money for a sudden problem and promises to pay it back"),
         BossFavor("claims to be your boss and asks for a quiet favour"),
         Rental("a landlord who can't show the place and wants the deposit first"),
+        Drainer("asks you to sign an approval or permit that can empty your wallet"),
+        BankChange("says someone's bank details changed and asks you to pay the new ones"),
+        PaidListing("sells a listing, trending spot or promotion for your token, paid upfront"),
 
         // Cues: weak alone, telling together. See ChatMemory.
         StrangerOpener("a wrong-number or out-of-the-blue opener", alone = false),
@@ -83,13 +86,13 @@ object PressureRules {
     data class Match(val kinds: List<Kind>, val quote: String, val target: String?)
 
     private val crypto = Regex(
-        """\b(crypto|bitcoin|btc|eth|ethereum|sol|solana|usdt|usdc|tether|wallets?|tokens?|coins?|airdrops?|exchanges?|binance|coinbase|kraken|okx|bybit|phantom|solflare|ledger|trezor|trust ?wallet|metamask|blockchain|nfts?|defi|dapps?|staking|trading (account|platform)|memecoins?|altcoins?|presale|ico|ape in|\d{2,4}x|mcap|market ?cap|stealth launch|fair launch|whales?|degens?|rug\w*|pump|memes?coin|jeets?|exit liquidity|dex|ca)\b|\$[a-z]{2,10}\d?\b""",
+        """\b(crypto|bitcoin|btc|eth|ethereum|sol|solana|usdt|usdc|tether|wallets?|tokens?|coins?|airdrops?|exchanges?|binance|coinbase|kraken|okx|bybit|phantom|solflare|ledger|trezor|trust ?wallet|metamask|blockchain|nfts?|weth|opensea|magic ?eden|tensor|defi|dapps?|staking|trading (account|platform)|memecoins?|altcoins?|presale|ico|ape in|\d{2,4}x|mcap|market ?cap|stealth launch|fair launch|whales?|degens?|rug\w*|pump|memes?coin|jeets?|exit liquidity|dex|ca)\b|\$[a-z]{2,10}\d?\b""",
         RegexOption.IGNORE_CASE,
     )
 
     /** Money, investing or account words: the context several tactics need. */
     private val money = Regex(
-        """\b(invest\w*|trading|trade|platform|profit\w*|arbitrage|returns?|interest|deposit\w*|withdraw\w*|account|funds?|usd|dollars?|naira|rupees?|payment|pay|transfer|balance|bank|loan|vip|savings|fine|fee|penalty|money|cash|minimum)\b|[\$€£₦₹₱]""",
+        """\b(invest\w*|trading|trade|platform|profit\w*|arbitrage|returns?|interest|deposit\w*|withdraw\w*|account|funds?|usd|dollars?|naira|rupees?|payment|pay|paid|transfer|balance|bank|bills?|loan|vip|savings|fine|fee|penalty|money|cash|minimum)\b|[\$€£₦₹₱]""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -112,12 +115,16 @@ object PressureRules {
             """\bshare your screen\b""",
         ),
         Kind.UnlockFee to r(
-            """\b(fee|tax|taxes|charge|deposit|commission|gas|clearance|bond|margin|recharge)\b.{0,60}\b(withdraw\w*|unlock\w*|release\w*|unfreeze|activate|claim|restore)\b""",
-            """\b(withdraw\w*|unlock\w*|release\w*|unfreeze|activate)\b.{0,80}\b(fee|tax|taxes|charge|deposit|commission|clearance|bond)\b""",
+            """\b(fee|tax|taxes|charge|deposit|commission|gas|clearance|bond|margin|recharge)\b.{0,60}\b(withdraw\w*|unlock\w*|release\w*|unfreeze|activate|claim|restore|take out|cash out)\b""",
+            """\b(withdraw\w*|unlock\w*|release\w*|unfreeze|activate|take out|cash out)\b.{0,80}\b(fee|tax|taxes|charge|deposit|commission|clearance|bond|margin)\b""",
+            """\b(send|pay|deposit)\b.{0,40}\b(as|for) (a )?(security|margin|insurance|verification|guarantee|collateral)\b""",
+            """\b(release|payout|withdraw\w*|paid out)\b.{0,60}\byour (side|part|share|portion)\b""",
+            """\bonce yours is in\b""",
+            """\b(level|account)\b.{0,20}\btoo low\b.{0,30}\b(withdraw\w*|cash out)\b""",
             """\b(account|funds|profits?|balance|withdrawal|usdt)\b.{0,30}\b(frozen|locked|suspended|on hold|restricted|under review|flagged)\b""",
             """\bcredit score\b.{0,60}\b(withdraw\w*|recharge|restore|deposit)\b""",
             """\bvip ?\d?\b.{0,40}\b(withdraw\w*|upgrade|unlock)\b""",
-            """\bwithdraw\w*\b.{0,40}\bvip\b""",
+            """\bwithdraw\w*\b.{0,40}\bvip ?\d?\b""",
             """\bhandling fee\b""",
             """\bupfront fee\b""",
         ),
@@ -167,6 +174,7 @@ object PressureRules {
             """\b(contract|token) (is )?deprecated\b""",
             """\bunclaimed\b.{0,30}\b(reward\w*|airdrop|tokens?)\b""",
             """\bwhitelist your (address|wallet)\b""",
+            """\b(offer|bid) of\b.{0,60}\bon your\b.{0,80}\baccept\b""",
         ),
         Kind.MiningPool to r(
             """\bliquidity (mining|pool)\b""",
@@ -192,7 +200,8 @@ object PressureRules {
             """\brecovered\b.{0,30}\b(millions|\$|funds|crypto|bitcoin|money)\b.{0,30}\b(clients|victims|people|customers)\b""",
             """\b(lost|losing|lose) (money|funds|crypto|bitcoin|\$?\d[\d,.]*k?)\b.{0,30}\b(fake|scam\w*|fraud\w*)\b""",
             """\b(hackers?|investigators?|experts?|agents?)\b.{0,40}\b(cyber ?police|cyber ?crime|fbi|interpol|police)\b""",
-            """\b(got|get|gets|getting) (all |most |some )?(of )?(his|her|their|my|your) (money |funds |crypto |coins )?back\b.{0,80}\b(fee|hacker|expert|agent|link you|contact|introduce)\b""",
+            """\b(ethical|certified|white[- ]hat) hackers?\b.{0,80}\b(back|recover\w*|charges?|fee|upfront)\b""",
+            """\b(got|get|gets|getting) (all |most |some )?(of )?(his|her|their|my|your) (money |funds |crypto |coins |\$?\d[\d,.]*k? )?back\b.{0,80}\b(fee|hacker|expert|agent|link you|contact|introduce)\b""",
             """\brecovered (part|some|all|most) of your\b""",
             """\b(trace|reverse|recover)\b.{0,30}\b(scam )?losses\b""",
         ),
@@ -225,9 +234,15 @@ object PressureRules {
             """\b(safe|secure|secured|protected|holding|safety|cold)\s*(wallet|account|address|vault)\b.{0,60}\b(i gave|i sent|we (created|made|gave)|below|this|hackers?|now)\b""",
             """\b(move|transfer|send)\b.{0,40}\b(safe|secure|secured|protected|holding|safety)\s*(wallet|account|address|vault)\b""",
             """\b(move|transfer|send)\b.{0,30}\bto the new wallet\b""",
+            """\b(move|moved|send|sent|transfer\w*)\b.{0,30}\b(balance|funds|money|savings)\b.{0,30}\bto the new (platform |wallet |account )?(address|wallet|account)\b""",
         ),
         Kind.Authority to r(
-            """\b(arrest\w*|warrant|police|court|lawsuit|legal action|money laundering|illegal activity|tax office|irs|efcc|customs)\b.{0,100}\b(pay|fine|settle|penalty|bitcoin|btc|usdt|crypto|gift cards?|clearance)\b""",
+            """\b(arrest\w*|warrant|police|court|lawsuit|legal action|money laundering|illegal activity|tax office|irs|efcc|customs|uscis|immigration|deport\w*|removal proceedings)\b.{0,100}\b(pay|paid|fine|fee|settle|penalty|bitcoin|btc|usdt|crypto|gift cards?|clearance)\b""",
+            """\b(uscis|immigration)\b.{0,100}\b(fee|fine|pay)\b.{0,100}\b(ice|removal|deport\w*|arrest)\b""",
+            """\bunpaid (toll|tolls|parking|ticket|fine|bill)s?\b""",
+            """\b(toll|parking) (balance|fine|charge|violation)\b.{0,80}\b(pay|late fee|avoid)\b""",
+            """\b(electricity|power|light|gas|water) (supply )?(will be |is being )?(disconnect\w*|cut off)\b""",
+            """\bdisconnect\w*\b.{0,60}\b(tonight|today|\d+(\.\d+)? ?pm|\d+ ?am|immediately)\b.{0,80}\b(bill|contact|call|officer)\b""",
             """\b(pay|fine|settle|penalty|fees?)\b.{0,80}\b(avoid arrest|legal action|warrant|arrest|tax evasion|file a complaint|lawsuit|sue you)\b""",
         ),
         Kind.Giveaway to r(
@@ -240,6 +255,7 @@ object PressureRules {
             """\b(you'?ve|you have)?\s*(won(?!')|been selected)\b.{0,60}\b(fee|claim|pay|connect|wallet)\b""",
             """\b(selected|approved|eligible|qualif\w+|chosen)\b.{0,20}\bfor (a |an )?[\$€£₹₦₱]?\s?[\d,.]+k?\s*(\w+ ){0,3}(grant|prize|award|compensation|payout|refund|stimulus)\b""",
             """\b(grant|stimulus|compensation)\b.{0,60}\b(not a loan|no repayment|text yes|reply yes|processing fee)\b""",
+            """\b(loan forgiveness|debt relief|full discharge)\b.{0,150}\b(fee|call)\b""",
         ),
         Kind.Sextortion to r(
             """\b(webcam|recorded you|your (video|photos|pictures|nudes))\b.{0,120}\b(contacts|family|friends|everyone|send them|goes to)\b""",
@@ -249,7 +265,7 @@ object PressureRules {
             """\bor (i|we)('?ll| will)? (post|share|send|leak|release|expose|show)\b.{0,40}\b(everything|them|it|your|to your)\b""",
         ),
         Kind.Secrecy to r(
-            """\b(don'?t|do not|never)\s+(tell|mention|say|inform)\b.{0,30}\b(bank|family|wife|husband|kids|children|friends|anyone|anybody|police)\b""",
+            """\b(don'?t|do not|never)\s+(tell|mention|say|inform)\b.{0,30}\b(bank|family|wife|husband|kids|children|friends|anyone|anybody|police|mom|mum|dad|mother|father|parents)\b""",
             """\bkeep (this|it|the \w+)\b.{0,20}\b(between us|secret|confidential|private)\b""",
             """\b(bank|family|wife|husband)\b.{0,20}\b(won'?t|will not|wouldn'?t)\s+understand\b""",
             """\bif (the |your )?bank asks\b""",
@@ -279,6 +295,7 @@ object PressureRules {
             """\b(buy|pay with|purchase|by|send)\b.{0,30}\bgift ?cards?\b""",
             """\b(green dot|moneypak|money pak|prepaid (debit )?card|reloadable card|vanilla (gift|reload))\b""",
             """\b(bitcoin|crypto|btc) atm\b""",
+            """\b(recharge|airtime|scratch) card (pins?|codes?)\b""",
             """\b(can you|could you|would you|please|i need you to)\b.{0,20}\b(send|lend|transfer|wire)\b.{0,40}\b(by|in|via|through|with|as|using) (bitcoin|btc|crypto|usdt|usdc)\b""",
         ),
         Kind.NewNumber to r(
@@ -308,6 +325,8 @@ object PressureRules {
             """\bcodes? (you|u) (just )?(got|received)\b""",
             """\b(sent|texted)\b.{0,15}\bcodes?\b.{0,10}\bto (you|your)\b""",
             """\bscreenshot (what|the (text|message|sms)) (you|u) (just )?(got|received)\b""",
+            """\b(sending|sent|send|texting) (you )?a code\b""",
+            """\bthe (\d|six|four) digits\b""",
         ),
         Kind.Delivery to r(
             """\b(parcel|package|shipment|delivery)\b.{0,100}\b(confirm|update|verify) (your )?(info\w*|address|details)\b""",
@@ -315,6 +334,7 @@ object PressureRules {
         ),
         Kind.JobFee to r(
             """\b(registration|application|processing|training|onboarding|interview|joining|security|uniform|equipment|refundable|visa) (fee|deposit|charges?)\b""",
+            """\b(background|screening|verification) (check|screening)\b.{0,60}([\$€£₦₹₱]\s?\d|\bfee\b)""",
         ),
         Kind.ArrestScam to r(
             """\bdigital arrest\b""",
@@ -336,8 +356,10 @@ object PressureRules {
             """\bkeep (your )?(current )?password\b""",
             """\baccount (is |has been |will be )?(suspended|locked|on hold|limited|disabled|deactivated|closed)\b""",
             """\b(verify|confirm|update) your (account|identity|billing|payment|card|details|info\w*)\b""",
+            """\baccept (your|the) (deposit|transfer|payment|funds)\b""",
         ),
         Kind.Callback to r(
+            """\bdid you (attempt|make|authori[sz]e)\b.{0,60}\b(purchase|transaction|payment|transfer|charge)\b.{0,100}\b(fraud|security) (team|department|dept)\b.{0,20}\bwill call\b""",
             """\b(charged|ordered|order|purchase|subscription|renew\w*|invoice|debited)\b.{0,120}\b(did not|didn'?t|not you|wasn'?t you|to cancel|not authori[sz]e)\b""",
         ),
         Kind.Marketplace to r(
@@ -345,11 +367,13 @@ object PressureRules {
             """\b(my|our) (courier|mover|movers|agent|driver|shipper|shipping agent|cousin)\b.{0,30}\b(will )?(collect|pick( it)? up|come for)\b""",
             """\b(verify|confirm|enter|add)\b.{0,25}\b(your )?(card|bank|account) (details|info\w*)?\b.{0,60}\b(receive|get|release) (the )?(money|funds|payment)\b""",
             """\b(click|tap|accept)\b.{0,50}\b(receive|release|claim) (the )?(funds|money|payment)\b""",
+            """\b(business account|upgrade (your|the) account)\b.{0,80}\b(send\w*|pay\w*|[\$€£])""",
             """\b(protected|safe|secure)[ -]?pay(ment)?\b.{0,60}\b(click|link|accept|verify|email)\b""",
         ),
         Kind.Rental to r(
             """\b(first month|deposit|rent)\b.{0,80}\b(other (applicants|people|tenants|interested)|before (you )?(see|view|visit)|i'?m (away|abroad|overseas|out of the country)|missionary|(airbnb|booking) (escrow|payment)|keys? (by|through|via) (post|mail|courier))\b""",
             """\b(airbnb|booking\.com) escrow\b""",
+            """\b(i'?m (away|abroad|overseas|out of the country)|missionary|can'?t show (it|you))\b.{0,120}\b(first month|deposit|rent)\b""",
         ),
         Kind.FakeCheck to r(
             """\b(check|cheque)\b.{0,100}\bdeposit\b.{0,100}\b(send|pay|zelle|wire|vendor|refund|cash ?app|venmo|forward)\b""",
@@ -357,9 +381,11 @@ object PressureRules {
         ),
         Kind.Inheritance to r(
             """\b(next of kin|dear beneficiary|unclaimed (funds|estate|inheritance)|inheritance (fund|claim)|consignment box|foreign beneficiary)\b""",
-            """\blate (client|engr\.?|mr\.?|mrs\.?|dr\.?)\b""",
+            """\blate (client|engr\.?|engineer|businessman|mr\.?|mrs\.?|dr\.?)\b""",
+            """\bshared your (sur|last ?)name\b""",
         ),
         Kind.Charity to r(
+            """\b(donat\w+|relief|charity|fundrais\w+)\b.{0,80}\b(payid|paypal|upi|m-?pesa|gcash|[a-z0-9.]+@gmail\.com)\b""",
             """\b(donat\w+|relief|charity|fundrais\w+)\b.{0,80}(\b(cash ?app|zelle|venmo|gift ?cards?|bitcoin|btc|crypto|usdt)\b|\$[a-z])""",
         ),
         Kind.LinkBait to r(
@@ -369,18 +395,22 @@ object PressureRules {
             """\bcheck (it )?before (they|it gets?|it'?s) delete""",
         ),
         Kind.FakeReport to r(
+            """\b(reported|flagged)\b.{0,40}\b(copyright|infringement|violation)\b.{0,120}\b(appeal|deleted|disabled|removed)\b""",
             """\baccidentally (reported|banned|flagged|mass reported)\b""",
             """\b(reported|flagged|banned) your account\b.{0,100}\b(message|contact|add|talk to|reach|mod|moderator|support)\b""",
         ),
         Kind.GameTest to r(
             """\b(test|try|beta|playtest)\w*\b.{0,30}\b(my|our) (new |indie )?(game|app|launcher)\b""",
             """\b(game|app)\b.{0,60}\b(download|install)\b.{0,60}\bfeedback\b""",
+            """\b(download|open|run|extract)\b.{0,60}\b[\w-]+\.(zip|exe|rar|scr|apk|dmg|msi|bat)\b.{0,60}\b(run|open|install|viewer|preview)\b""",
         ),
         Kind.FakeRecruiter to r(
             """@(gmail|outlook|hotmail|yahoo|proton\w*)\.(com|me)\b""",
             """\binterview\w*\b.{0,40}\b(via|on|over|through) (teams chat|telegram|whatsapp|google chat|signal|text|chat|wire)\b""",
             """\bpay(s|ing)?\b.{0,20}\b(in|with) (usdt|crypto|bitcoin|btc)\b""",
             """\bsend you a (check|cheque)\b.{0,60}\b(equipment|laptop|office|vendor|supplies)\b""",
+            """\b(install|download)\b.{0,40}\b(app|software|client|workspace)\b.{0,80}\bbefore (the|our) (call|interview|meeting)\b""",
+            """\bwallet (open )?for payroll\b""",
         ),
         Kind.IdentityAsk to r(
             """\b(medicare|social security|ssn|national insurance|bvn|nin|aadhaar|tax id|passport)\b.{0,50}\b(date of birth|dob|selfie|mother'?s maiden)\b""",
@@ -390,6 +420,29 @@ object PressureRules {
             """\b(are you|r you|you) (at|on) your desk\b""",
             """\b(quickly|quick) and (discreetly|quietly|confidentially)\b""",
             """\bin a meeting\b.{0,30}\bcan'?t (talk|call|answer)\b.{0,80}\b(gift ?cards?|favou?r|discreet\w*|confidential|need you to)\b""",
+        ),
+        Kind.Drainer to r(
+            """\bsetapprovalforall\b""",
+            """\b(sign|approve|signing)\b.{0,30}\bpermit\b""",
+            """\bpermit (request|signature)\b""",
+            """\bapprove the migration\b""",
+            """\bapprove both tokens\b""",
+            """\bescrow (bot|contract)\b.{0,60}\bapprove\b""",
+            """\bgasless\b.{0,40}\bsign\w*\b|\bsign\w*\b.{0,60}\bgasless\b""",
+        ),
+        Kind.BankChange to r(
+            """\b(changed|moved|switched|new|updated|changing)\b.{0,15}\b(banks?|bank details|bank account|account details|payid|routing)\b.{0,120}\b(invoice|payroll|direct deposit|send|pay|transfer|payment)\b""",
+            """\b(update|change)\b.{0,20}\b(my|our|the) (direct deposit|payroll|bank details|payment details)\b""",
+        ),
+        Kind.PaidListing to r(
+            """\b(trending|listing) (slot|spot|fee|package|placement)\b""",
+            """\b(your )?(token|project|coin)\b.{0,60}\b(trending|listed|listing)\b.{0,80}\b(send|pay|fee)\b""",
+        ),
+        Kind.EmergencyAsk to r(
+            """\b(ticket|flight|visa|passport)\b.{0,80}\b(cover|help|send|lend|pay)\b.{0,60}\b(see you|meet you|come to you|be with you|land)\b""",
+            """\b(see you|meet you|come see you|be with you)\b.{0,80}\b(ticket|flight|visa)\b.{0,60}([\$€£₦₹₱]\s?\d|\b\d{3,}\b|\b(cover|help|send|lend|pay)\b)""",
+            """\b(friend|colleague|classmate) (here|of)\b.{0,100}\b(hospital|accident|arrested|jail|stranded)\b.{0,100}\b(send|pay|transfer)\b""",
+            """\b(grandma|grandpa|nan|nana|granny|grandmother|grandfather)\b.{0,40}\bit'?s me\b.{0,120}\b(jail|bail|arrested|accident|hospital)\b""",
         ),
         Kind.StrangerOpener to r(
             """^\s*((hi|hello|hey)[,!. ]+)?(is this|are you)\s+[a-z]+\s*\?""",
@@ -445,6 +498,9 @@ object PressureRules {
             """\bfollowed (yesterday'?s|today'?s|the|his|her|our|my) (signal|advice|picks?|tips?|calls?)\b""",
             """\b(with|from|under) a (mentor|coach|pro trader|trading coach)\b""",
             """\b(my|our) platform\b""",
+            """\b(teacher|mentor|professor|coach)\b.{0,40}\b(session|signal|window)\b""",
+            """\b(put|invest|start) (in )?(whatever|what) you('?re| are) comfortable\b""",
+            """\bshow you (exactly )?what i did\b""",
             """\b(works|work|worked) (at|for) a\b.{0,20}\b(fund|hedge fund|bank|trading firm|investment firm)\b""",
         ),
         Kind.Exclusive to r(
@@ -454,6 +510,8 @@ object PressureRules {
             """\bonly (accepts|takes|admits|picks) (a few|\d+|some)\b""",
             """\bbefore (i|we|they) close (it|the group|signups?|entry|registration)\b""",
             """\bprivate (group|channel|club|community)\b""",
+            """\bwho (join|invest|deposit|put in)\w* (with )?[\$€£₦₹₱]?\d[\d,.]*k? or more\b""",
+            """\b(hold|save|reserve) a (spot|place|seat) for you\b""",
             """\bvip\b.{0,20}\b(club|group|channel|members?|room)\b""",
         ),
         Kind.ProfitShow to r(
@@ -478,6 +536,8 @@ object PressureRules {
             """\b(deposit|top up|recharge)\b.{0,15}\b(into|on|to)\b.{0,10}\b(the|your|this) (platform|account)\b""",
             """\bguide you step by step\b""",
             """\buse my (code|referral|link)\b""",
+            """\b(invite|invitation|referral) code\b""",
+            """\b(the|this) (app|link|platform) i sent\b""",
             """\b(platform|exchange|app|broker) is (regulated|licensed|registered)\b""",
         ),
         Kind.MoveChat to r(
@@ -509,6 +569,10 @@ object PressureRules {
             """\b(send|transfer)\b.{0,20}\b(money|\d{3,})\b""",
             """\b(pay|cover|settle)\b.{0,30}\b(invoice|bill|rent|fee)\b.{0,20}\bfor me\b""",
             """\b(could|can) you (possibly )?(pay|cover|lend|send)\b""",
+            """\bshort\b.{0,20}\bfor\b.{0,20}\b(ticket|flight|rent|bill|fees?)\b""",
+            """\bif you could (cover|send|lend|help)\b""",
+            """\b(bills?|rent|invoices?)\b.{0,20}\bto pay\b""",
+            """\b(can|could) you do me a (quick )?favou?r\b""",
         ),
         Kind.NewContact to r(
             """\bnew (number|phone)\b""",
@@ -529,7 +593,7 @@ object PressureRules {
 
     /** "Never share your seed phrase" is advice, not a request. */
     private val advice = Regex(
-        """\b(never|don'?t|do not|won'?t|will never|nobody|no one|keep)\b.{0,40}\b(share|give|send|type|enter|ask\w*|tell|safe|move)\b|\b(back ?up|backed up|write( down)?|wrote|written|store|stored|keep|kept|save|saved|moved?)\b.{0,30}\b(phrase|words|seed|key)\b.{0,40}\b(offline|paper|safe|never|steel|metal|plate|somewhere)\b|\b(it was a scam|be careful|watch out|heads up|beware|i hung up|i reported|don'?t fall for|nearly fell for|almost fell for|got scammed|tried to scam)\b""",
+        """\b(never|don'?t|do not|won'?t|will never|nobody|no one|keep)\b.{0,40}\b(share|give|send|type|enter|ask\w*|tell|safe|move|gets?|sees?)\b|\b(back ?up|backed up|write( down)?|writing|wrote|written|store|stored|keep|kept|save|saved|moved?)\b.{0,30}\b(phrase|words|seed|key)\b.{0,40}\b(offline|paper|safe|never|steel|metal|plate|somewhere)\b|\b(it was a scam|be careful|watch out|heads up|beware|i hung up|i reported|don'?t fall for|nearly fell for|almost fell for|got scammed|tried to scam)\b""",
         RegexOption.IGNORE_CASE,
     )
     private val request = Regex(
@@ -548,11 +612,12 @@ object PressureRules {
     private val act = Regex("""\b(connect|verify|validate|link|click|tap|visit|message|dm|here|sign)\b""", RegexOption.IGNORE_CASE)
     private val selfTalk = Regex("""\bmy (\w+ )?(seed|recovery|secret|backup|wallet)\s*(phrase|words|key)\b""", RegexOption.IGNORE_CASE)
     private val phone = Regex("""\+?\d[\d ().-]{7,}\d""")
-    private val callBack = Regex("""\b(press 1|reply (to )?cancel|reply cancel|call (us|support|billing|our)|call\b.{0,20}\d{3})""", RegexOption.IGNORE_CASE)
+    private val callBack = Regex("""\b(press 1|reply (to )?cancel|reply cancel|call (us|support|billing|our)|call\b.{0,20}\d{3}|will call you)""", RegexOption.IGNORE_CASE)
+    private val bankAlert = Regex("""\b(sms|text) block\b|\ba/c (no\.? )?x+\d{2,4}\b""", RegexOption.IGNORE_CASE)
     private val asksToDo = Regex("""\b(confirm|verify|provide|send|need|update|share|enter|submit|give)\b""", RegexOption.IGNORE_CASE)
 
     /** "I'll pay you back tomorrow" next to a sudden problem: the family-emergency and romance script. */
-    private val payBack = Regex("""\b(i'?ll|i will|i go|i promise|will)\b.{0,25}\b(pay|send|give|return|refund)\b.{0,20}\b(back|tomorrow|first thing|friday|monday|tonight|asap)\b""", RegexOption.IGNORE_CASE)
+    private val payBack = Regex("""\b(i'?ll|i will|i go|i promise|will)\b.{0,25}\b(pay|send|give|return|refund)\b.{0,20}\b(back|tomorrow|first thing|friday|monday|tonight|asap)\b|\bexplain later\b""", RegexOption.IGNORE_CASE)
     private val emergency = Regex("""\b(hospital|clearance|customs|airport|board|boarding|stranded|stuck|bail|locked out|new (phone|number)|banking app|online banking|card (is |got |was )?(blocked|declined|frozen)|account (is |don |got |has been )?block\w*|can'?t (access|log ?in|get into)|isn'?t working|won'?t let me|mic is broken|flight|accident|emergency|in a pickle|in trouble)\b""", RegexOption.IGNORE_CASE)
     private val moneyRequest = Regex("""\b(send|transfer|pay|lend|borrow|cover|wire|help)\b.{0,100}([\$€£₦₹₱]\s?\d|\b\d+k\b|\b\d{3,}\b|\b(bill|invoice|fee|money|cash)\b)""", RegexOption.IGNORE_CASE)
 
@@ -645,7 +710,8 @@ object PressureRules {
                 warns && k in setOf(Kind.FakeSupport, Kind.UrgentSend, Kind.Giveaway, Kind.SafeAccount, Kind.Threat, Kind.Bait, Kind.AccountLink, Kind.LinkBait, Kind.Authority) -> false
                 k == Kind.TechSupport -> hasPhone || link
                 k == Kind.AccountLink -> link
-                k == Kind.Callback -> hasPhone || callBack.containsMatchIn(t)
+                // A bank's own debit alert names the masked account and a way to block the card.
+                k == Kind.Callback -> (hasPhone || callBack.containsMatchIn(t)) && !bankAlert.containsMatchIn(t)
                 k == Kind.Marketplace -> isMoney
                 k == Kind.Inheritance -> isMoney
                 k == Kind.LinkBait -> link
@@ -654,6 +720,9 @@ object PressureRules {
                 k == Kind.IdentityAsk -> asksToDo.containsMatchIn(t)
                 k == Kind.CodeTheft -> handOver.containsMatchIn(t)
                 k == Kind.Delivery -> link
+                k == Kind.BankChange -> isMoney && asksToDo.containsMatchIn(t) || Regex("""\b(use|send|pay)\b""", RegexOption.IGNORE_CASE).containsMatchIn(t)
+                k == Kind.PaidListing -> isCrypto
+                k == Kind.Charity -> true
                 k == Kind.JobFee -> job.containsMatchIn(t) && asksForMoney.containsMatchIn(t)
                 k == Kind.SeekerBait -> link || act.containsMatchIn(t)
                 k == Kind.SecretPhrase -> !(selfTalk.containsMatchIn(t) && !Regex("""\byour\b""", RegexOption.IGNORE_CASE).containsMatchIn(t) && !request.containsMatchIn(t))

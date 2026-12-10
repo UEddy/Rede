@@ -30,7 +30,9 @@ reved works at the moments that matter: when the pressure arrives, when your wal
 
 ### 1. Pressure guard
 - **Calls.** Open your wallet while a call is active and a full-screen pause appears over it (F1).
-- **Chats and email.** reved reads notifications from WhatsApp, Telegram, Signal, Messenger, Instagram, X, Discord, SMS, Gmail, Outlook, Samsung Email, Yahoo Mail and Proton Mail. On-device rules spot guaranteed returns, fees to withdraw, fake support asking for your phrase, urgent requests to send, and requests to install AnyDesk. Opening a wallet in the next hour shows the warning and quotes the message (F2).
+- **Chats and email.** reved reads notifications from WhatsApp, Telegram, Signal, Messenger, Instagram, X, Discord, SMS, Gmail, Outlook, Samsung Email, Yahoo Mail and Proton Mail, on the phone, as each message arrives. A scam message raises a heads-up notification at once, and opening a wallet in the next hour shows the warning and quotes the message (F2). The rules cover the tactics regulators and researchers document: guaranteed returns, fees to withdraw, fake support asking for your phrase or a code, urgent requests to send, remote-access installs, gift cards and crypto ATMs, fake jobs and task scams, recovery scams, fake arrests and parcels, "hi mum, new number", tech support, giveaways and fake SKR airdrops.
+- **Slow scams.** Pig-butchering scammers chat for months before money comes up, and each message looks harmless. reved remembers which quiet tactics each chat has used (a wrong-number opener, affection, a trading mentor, a platform, a request for money), as labels and times only, under a one-way hash of the chat's name, and warns when they line up into a known playbook. The Guard tab's "Try a slow scam" shows it with three messages.
+- **Measured, not guessed.** The rules were tuned by scam family, then tested on sets written by an independent agent that never saw the code. First run on the first blind set: 43 of 60 scams caught, 4 of 60 ordinary messages flagged. On the second, after the first round of fixes: 40 of 80 caught, 5 of 80 flagged; most misses were friendly openers that only count across a conversation. On the third, after the second round: 58 of 100 caught, 2 of 100 flagged; the misses were families with no rule yet, such as wallet-drainer approvals and changed bank details. On 4,827 real ordinary texts (the UCI SMS corpus), 5 are flagged (0.10%). Each set was then added to the tests, which now pass on all of them, so those later numbers are no longer blind.
 - **Remote access.** reved warns if AnyDesk, TeamViewer, RustDesk or a similar app is installed or was recently open (F3).
 - **The warning screen** shows what's in the wallet right now, priced by CoinGecko, and why reved stepped in. It offers three choices: call your trusted person, check what they sent you, or lock your wallets for 10 minutes (F4).
 
@@ -165,7 +167,7 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 
 ## Tests
 
-- **API: 90 tests.**
+- **API: 91 tests.**
   - Fake-site scoring, including wallets, Solana apps, short brands and plain words that must not be flagged.
   - Profit-claim checks, including dateless entries, dated gains, old dates and leverage.
   - Seeker Genesis Token checks and fake SKR, from recorded mainnet data.
@@ -175,8 +177,9 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
   - Wallet pricing.
   - The breach feed.
   - The vault, run against the real Squads v4 program in LiteSVM: create, wait, early send refused, cancel by the trusted person, send after the wait, refusals for non-members and foreign signers, a wallet-signed vault that refuses changed or unsigned transactions, and deposits.
-- **App: 67 tests.**
-  - Pressure rules.
+- **App: 83 tests.**
+  - Pressure rules, against tuned, holdout and blind scam sets, real ordinary SMS, and whole conversations.
+  - Conversation memory and the slow-scam demo.
   - Screenshot parsing.
   - Chat scanning.
   - Guard rules.

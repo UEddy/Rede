@@ -119,6 +119,16 @@ class ScamCorpusTest {
      */
     @Test fun secondBlindMessages() = blind("blind2", "BLIND2")
 
+    /**
+     * A third blind set, 100 and 100 with 12 chats, from a fresh agent, written after the rules for
+     * the first two. First measurement, before any change: 58 of 100 caught (58%), 2 of 100
+     * ordinary messages flagged (2%); 5 of 6 scam chats caught, 1 of 6 ordinary chats flagged.
+     * Misses were mostly families the rules had no words for yet: wallet-drainer approvals,
+     * recovery scams, bank-detail changes, toll and utility texts, fees to release money.
+     * Prints only.
+     */
+    @Test fun thirdBlindMessages() = blind("blind3", "BLIND3")
+
     private fun blind(prefix: String, tag: String) {
         val scams = lines("${prefix}_scam.txt")
         val benign = lines("${prefix}_benign.txt")
