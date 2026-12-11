@@ -20,6 +20,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import app.reved.guard.AutoScan
 import app.reved.check.ProfitClaim
@@ -217,7 +219,11 @@ class ScreenshotTest {
         )
     }
 
-    @Test fun warning() = shot("07_warning", dark = true) {
+    // Scrolled so the wallet card sits whole above the buttons.
+    @Test fun warning() = shot("07_warning", dark = true, before = {
+        compose.onNodeWithText("nobody can reverse it", substring = true).performScrollTo()
+        compose.mainClock.advanceTimeBy(1_000)
+    }) {
         WarningScreen(
             "Phantom", listOf(Reason.Call, Reason.RemoteAccess("AnyDesk")), stake, "Ada", clock - 3_000,
             {}, {}, {}, {}, clock = { clock },
@@ -284,16 +290,22 @@ class ScreenshotTest {
     }
 
     /** A token pushed in a chat: the real result for a pump.fun token, recorded 11 minutes after launch. */
-    @Test fun checkToken() = shot("17_check_token") {
+    // Scrolled down to the verdict, as after tapping "Check it".
+    @Test fun checkToken() = shot("17_check_token", before = {
+        compose.onRoot().performTouchInput { swipeUp() }
+        compose.mainClock.advanceTimeBy(1_000)
+    }) {
         val gro = TokenCheck(
             mint = "4tiefphNHJ5yX42SL8sbXVtMK9y2VZ5F48QN7j6rpump",
             verdict = "risky",
-            headline = "Risky: \$GRO is 11 minutes old, 170 USD in its pools.",
+            headline = "Risky: \$GRO is 11 minutes old and has 170 USD in its pools.",
             symbol = "GRO",
             name = "Get Rich Once",
             signals = listOf(
                 TokenSignal(Tone.Danger, "It started trading 11 minutes ago."),
                 TokenSignal(Tone.Danger, "Only 170 USD sits in its pools. A few sellers would crash the price."),
+                TokenSignal(Tone.Caution, "Only 16 wallets made 232 trades in the last day. That looks like a few wallets trading with each other to fake interest."),
+                TokenSignal(Tone.Caution, "It fell 75% in the last day."),
             ),
         )
         CheckScreen(signedIn.copy(token = Load.Ready(gro)), CheckMode.Site, pad, {}, {})

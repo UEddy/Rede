@@ -86,8 +86,9 @@ class RevedApi(private val baseUrl: () -> String) {
         post("/v1/vault/${enc(multisig)}/deposit", JSONObject().put("from", from).put("lamports", lamports)).getString("tx")
 
     /** A transaction the wallet signed whole (Seeker Connect signTransactions). */
-    suspend fun submitSigned(signedTx: String): String =
-        post("/v1/vault/submit", JSONObject().put("signedTx", signedTx)).getString("signature")
+    /** [seal] lets the server accept a priority fee the wallet added. */
+    suspend fun submitSigned(signedTx: String, seal: String? = null): String =
+        post("/v1/vault/submit", JSONObject().put("signedTx", signedTx).put("seal", seal)).getString("signature")
 
     suspend fun prepareCancel(multisig: String, member: String, index: Int): Prepared =
         Prepared.from(post("/v1/vault/${enc(multisig)}/cancel", JSONObject().put("member", member).put("index", index)))
@@ -355,10 +356,11 @@ private fun verdictTone(v: String) = when (v) {
 }
 
 /** A transaction the API built: sign [message] with [signer]'s key and hand [tx] back. */
-data class Prepared(val index: Int, val tx: String, val message: ByteArray, val signer: String) {
+data class Prepared(val index: Int, val tx: String, val message: ByteArray, val signer: String, val seal: String? = null) {
     companion object {
         fun from(j: JSONObject) = Prepared(
             j.getInt("index"), j.getString("tx"), android.util.Base64.decode(j.getString("message"), android.util.Base64.DEFAULT), j.getString("signer"),
+            j.optString("seal").ifEmpty { null },
         )
     }
 }

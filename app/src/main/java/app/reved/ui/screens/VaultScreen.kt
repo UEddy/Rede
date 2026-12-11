@@ -345,6 +345,10 @@ private fun WithdrawalCard(
                     }
                     TextButton(onClick = { onCancel(w.index, false) }, modifier = Modifier.weight(1f)) { Text("Cancel it myself") }
                 }
+                // Lets you see for yourself that the wait is enforced on-chain, not by this app.
+                if (w.isTransfer) {
+                    TextButton(onClick = { onSend(w.index) }, modifier = Modifier.fillMaxWidth()) { Text("Try to send it now") }
+                }
             }
             "ready" -> {
                 Spacer(Modifier.height(8.dp))

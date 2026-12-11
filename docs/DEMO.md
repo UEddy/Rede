@@ -49,7 +49,7 @@ Each shot gives what to do, then what to say over it.
 
 **Better, with a second phone:** install reved on it, copy its reved key from the bottom of its Vault tab, and paste it as Ada's key before "Make my vault". Keep reved's guard on there so it checks every minute. Then film both phones: the alert lands on Ada's phone and she cancels there.
 
-**Do:** Start a withdrawal and approve it in your wallet. Within a few seconds, the "A withdrawal is waiting" alert arrives. Tap "Send" early: Solana refuses. Then tap "Cancel as Ada".
+**Do:** Start a withdrawal and approve it in your wallet. Within a few seconds, the "A withdrawal is waiting" alert arrives. Tap "Try to send it now": Solana refuses, and the app shows why. Then tap "Cancel as Ada".
 
 **Say:** "I start a withdrawal, and Ada's phone is told by itself. Here the stand-in for Ada lives on my phone so I can show it, but on her own phone she gets the same alert without me sending anything. I try to send early, and Solana refuses. One tap from Ada and it's cancelled. If I lose this phone, my wallet still owns the vault, and signing in on a new phone finds it again."
 

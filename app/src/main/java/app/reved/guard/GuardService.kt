@@ -106,6 +106,7 @@ class GuardService : Service() {
         }
         val wallet = foreground.poll(now)?.let { wallets[it] } ?: return true
         if (now - lastShownAt < 4_000) return true
+        if (store.selfRequestUntil > now) return true
         if (!GuardRules.shouldWarn(reasons, store.passUntil, now)) return true
         lastShownAt = now
         showWarning(this, wallet)

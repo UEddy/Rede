@@ -79,15 +79,20 @@ const VAULTS_PER_DAY = 120;
 /** Several judges or friends can share one office network. */
 const VAULTS_PER_IP_DAY = 6;
 const GRANTS_PER_IP_DAY = 3;
-/** SKR on mainnet that puts a wallet with the Seeker owners, ahead of the shared daily limits. */
-const SKR_FOR_PRIORITY = 1;
+/**
+ * SKR on mainnet that puts a wallet with the Seeker owners, ahead of the shared daily limits: about
+ * what a Seeker owner holds, and enough that passing it between fresh wallets costs real money.
+ * SKR moves, unlike a Genesis Token, so these vaults and grants also have their own daily cap.
+ */
+const SKR_FOR_PRIORITY = 1_000;
+const SKR_PER_DAY = 25;
 /** SHA-256 of the certificate that signs the release APK (apksigner verify --print-certs). */
 const RELEASE_CERT_SHA256 = "29:32:23:FD:30:1E:F5:3A:9B:FD:A7:8B:2C:53:97:B1:D6:51:6A:6E:ED:80:AF:4D:78:CE:61:43:0C:AE:E3:B0";
 /** The fee payer stops giving test SOL below this, so it can still pay fees. */
 const FEE_RESERVE_LAMPORTS = 1_000_000_000;
 /** Token and profit checks call CoinGecko: a shared limit per address, kept across server instances. */
 const CHECKS_PER_IP_10_MIN = 60;
-/** Waits a vault can be made with, in seconds: the 2-minute demo, an hour, or a day. */
+/** Waits a vault can be made with, in seconds: the 2-minute demo or a day. */
 const WAITS = [DEMO_TIME_LOCK, 86_400];
 
 export const ATTRIBUTION = { text: "Data provided by CoinGecko", url: "https://www.coingecko.com" };
@@ -281,7 +286,7 @@ export function createApp(deps: Deps) {
     const genesis = await genesisOf(signedIn).catch(() => null);
     // Seeker owners skip the shared daily limits: a Genesis Token, or SKR in the signed-in wallet.
     const skr = genesis ? 0 : await skrOf(signedIn).catch(() => 0);
-    const seeker = genesis != null || skr >= SKR_FOR_PRIORITY;
+    const seeker = genesis != null || (skr >= SKR_FOR_PRIORITY && (await ledger.take("create:skr:day", SKR_PER_DAY, DAY_MS)));
     const ipTag = await tag(ipOf(c));
     if (!seeker && !(await ledger.take(`create:ip:${ipTag}`, VAULTS_PER_IP_DAY, DAY_MS))) {
       return c.json({ error: "This network has made the test vaults it can today. Try again tomorrow." }, 429);
@@ -304,7 +309,7 @@ export function createApp(deps: Deps) {
       const walletKey = `granted:${await tag(signedIn)}`;
       if ((await ledger.members(walletKey)).length > 0) grantNote = "used";
       else if (genesis && (await ledger.once(`grant:sgt:${await tag(genesis.mint)}`, YEAR_MS))) [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "genesis"];
-      else if (!genesis && skr >= SKR_FOR_PRIORITY) [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "skr"];
+      else if (!genesis && seeker && (await ledger.take("grant:skr:day", SKR_PER_DAY, DAY_MS))) [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "skr"];
       else if ((await ledger.take(`grant:ip:${ipTag}`, GRANTS_PER_IP_DAY, DAY_MS)) && (await ledger.take("grant:day", GRANTS_PER_DAY, DAY_MS))) {
         [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "allowance"];
       } else grantNote = "none_left";
@@ -323,7 +328,7 @@ export function createApp(deps: Deps) {
   app.post("/v1/vault/submit", vaultRoute(async (c) => {
     const b = await body(c);
     // Either the whole transaction, signed by the wallet, or a member key's signature to add.
-    if (b.signedTx != null) return c.json(await submitSigned(chain, await payer, b.signedTx));
+    if (b.signedTx != null) return c.json(await submitSigned(chain, await payer, b.signedTx, b.seal));
     return c.json(await submit(chain, await payer, b.tx, b.signer, b.signature));
   }));
 

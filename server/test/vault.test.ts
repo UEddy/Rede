@@ -1,4 +1,4 @@
-import { Keypair, PublicKey, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
+import { ComputeBudgetProgram, Keypair, PublicKey, SystemProgram, TransactionMessage, VersionedTransaction, type TransactionInstruction } from "@solana/web3.js";
 import * as multisig from "@sqds/multisig";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -113,7 +113,7 @@ describe("cool-off vault on Squads v4 (F8)", () => {
 
     // Squads itself refuses before the wait is over: the app can't skip it.
     const early = await prepareExecute(chain, payer, v.multisig, owner.publicKey.toBase58(), 1);
-    await expect(submit(chain, payer, early.tx, early.signer, phoneSigns(early, owner))).rejects.toThrow("The wait isn't over yet");
+    await expect(submit(chain, payer, early.tx, early.signer, phoneSigns(early, owner))).rejects.toThrow("the wait isn't over yet");
 
     advance(DEMO_TIME_LOCK + 1);
     s = await vaultState(chain, v.multisig, now());
@@ -218,6 +218,27 @@ describe("vault signed by the user's wallet (Mobile Wallet Adapter)", () => {
     expect(s.withdrawals[0].status).toBe("waiting");
   });
 
+  it("still sends it when the wallet adds a priority fee, but nothing else", async () => {
+    const v = await createVault(chain, payer, wallet.publicKey.toBase58(), trusted.publicKey.toBase58());
+    const w = await prepareWithdrawal(chain, payer, v.multisig, wallet.publicKey.toBase58(), Keypair.generate().publicKey.toBase58(), 10_000_000);
+    // What a wallet that sets priority fees does: rebuild the message with compute budget instructions in front.
+    const walletAdds = (extra: TransactionInstruction[]) => {
+      const original = VersionedTransaction.deserialize(Buffer.from(w.tx, "base64"));
+      const m = TransactionMessage.decompile(original.message);
+      const tx = new VersionedTransaction(new TransactionMessage({ ...m, instructions: [...extra, ...m.instructions] }).compileToV0Message());
+      tx.sign([wallet]);
+      return Buffer.from(tx.serialize()).toString("base64");
+    };
+    const fee = [ComputeBudgetProgram.setComputeUnitLimit({ units: 300_000 }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 5_000 })];
+    await expect(submitSigned(chain, payer, walletAdds(fee))).rejects.toThrow("changed the transaction");
+    await expect(submitSigned(chain, payer, walletAdds([ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 10_000_000 })]), w.seal)).rejects.toThrow("changed the transaction");
+    const drain = SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: wallet.publicKey, lamports: 1_000_000 });
+    await expect(submitSigned(chain, payer, walletAdds([drain]), w.seal)).rejects.toThrow("changed the transaction");
+    await submitSigned(chain, payer, walletAdds(fee), w.seal);
+    const s = await vaultState(chain, v.multisig, Number(svm.getClock().unixTimestamp));
+    expect(s.withdrawals[0].status).toBe("waiting");
+  });
+
   it("lets the wallet add SOL to its vault", async () => {
     const v = await createVault(chain, payer, wallet.publicKey.toBase58(), trusted.publicKey.toBase58());
     const d = await prepareDeposit(chain, v.multisig, wallet.publicKey.toBase58(), 250_000_000);
@@ -240,6 +261,7 @@ describe("vault API", () => {
     const holder = Keypair.generate().publicKey.toBase58();
     const secondHolder = Keypair.generate().publicKey.toBase58();
     const skrHolder = Keypair.generate().publicKey.toBase58();
+    const pocketSkr = Keypair.generate().publicKey.toBase58();
     const sgt = "FmGvLp8Z611FkUcYHos4bC6Ze8THaqbzBkL18pRMbvbG";
     const f = mockFetch([]);
     const app = createApp({
@@ -252,7 +274,7 @@ describe("vault API", () => {
       now: clockMs,
       vaultChain: liteChain(svm),
       genesisOf: async (o) => (o === holder || o === secondHolder ? { mint: sgt } : null),
-      skrOf: async (o) => (o === skrHolder ? 250 : 0),
+      skrOf: async (o) => (o === skrHolder ? 2_500 : o === pocketSkr ? 5 : 0),
     });
     let ips = 0;
     const post = async (wallet: string, ip = `10.0.0.${++ips}`) => {
@@ -284,6 +306,8 @@ describe("vault API", () => {
     expect((await make(secondHolder)).grant).toBe("none_left");
     // So does a wallet holding SKR, once, and on a network that has used up its vaults.
     expect(await make(skrHolder, "192.0.2.1")).toEqual({ grant: "skr", lamports: DEMO_SAVINGS_LAMPORTS });
+    // A few SKR passed to a fresh wallet doesn't count.
+    expect((await post(pocketSkr, "192.0.2.1")).status).toBe(429);
     // And once per wallet: ten minutes later, the same wallet's second vault starts empty.
     svm.warpToSlot(svm.getClock().slot + 2_000n);
     const c = svm.getClock();

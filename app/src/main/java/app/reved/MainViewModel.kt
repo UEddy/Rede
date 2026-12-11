@@ -213,6 +213,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val phantom = PhantomLink(prefs)
     private val guardStore = GuardStore(application)
 
+    /** reved itself is opening the wallet: the guard shouldn't pause its own request, even during a call. */
+    private fun ownRequest() { guardStore.selfRequestUntil = System.currentTimeMillis() + 120_000 }
+
     /** A message checked in the background shows up on the Check tab while the app is open. */
     private val scanListener = guardStore.listenScans {
         _state.update { it.copy(guard = it.guard.copy(lastScan = guardStore.lastScan, scanCount = guardStore.scanCount, scans = guardStore.scans)) }
@@ -396,6 +399,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
             val result = try {
+                ownRequest()
                 val r = seekerConnect.signIn(host, payload)
                 Signed(r.address, r.signedMessage, r.signature)
             } catch (e: SeekerConnectException) {
@@ -443,9 +447,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private data class Signed(val address: String, val signedMessage: ByteArray, val signature: ByteArray)
 
     private suspend fun signInByMessage(host: ComponentActivity, p: SeekerSignInPayload): Signed {
+        ownRequest()
         val auth = seekerConnect.connect(host)
         val address = checkNotNull(auth.accounts.firstOrNull()?.address) { "No account" }
         val bytes = siwsText(address, p).encodeToByteArray()
+        ownRequest()
         val signature = seekerConnect.signMessages(host, listOf(address), listOf(bytes)).single()
         return Signed(address, bytes, signature)
     }
@@ -720,6 +726,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             myKey.address
         } else {
             val auth = try {
+                ownRequest()
                 vaultWallet.connect(host)
             } catch (e: SeekerConnectException) {
                 if (e.code == SeekerConnectException.Code.CANCELLED) return@vaultAction null
@@ -788,10 +795,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deposit(host: ComponentActivity, amountSol: String) = vaultAction {
         val multisig = _state.value.vault.multisig ?: return@vaultAction null
         val sol = amountSol.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 } ?: throw IllegalArgumentException("Enter an amount of SOL.")
+        ownRequest()
         val from = vaultWallet.connect(host).accounts.firstOrNull()?.address ?: throw IllegalStateException(DEVNET_HELP)
         val lamports = Math.round(sol * 1e9)
         val before = runCatching { api.vault(multisig, _state.value.currency).lamports }.getOrNull()
+            ?: (_state.value.vault.state as? Load.Ready)?.value?.lamports
         val tx = api.prepareDeposit(multisig, from, lamports)
+        ownRequest()
         vaultWallet.signAndSendTransactions(host, listOf(android.util.Base64.decode(tx, android.util.Base64.NO_WRAP)))
         // The wallet only says it sent it. Wait until the vault's balance shows it on devnet.
         repeat(20) {
@@ -834,11 +844,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun walletSigns(host: ComponentActivity, p: Prepared): String {
         val signed = try {
+            ownRequest()
             vaultWallet.signTransactions(host, listOf(android.util.Base64.decode(p.tx, android.util.Base64.NO_WRAP))).single()
         } catch (e: SeekerConnectException) {
             throw IllegalStateException(describe(e) ?: "You cancelled in your wallet.")
         }
-        return api.submitSigned(android.util.Base64.encodeToString(signed, android.util.Base64.NO_WRAP))
+        return api.submitSigned(android.util.Base64.encodeToString(signed, android.util.Base64.NO_WRAP), p.seal)
     }
 
     private suspend fun signAndSend(p: Prepared, key: DeviceKey): String {

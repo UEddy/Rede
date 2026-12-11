@@ -24,6 +24,11 @@ class GuardStore(context: Context) {
         get() = prefs.getLong("passUntil", 0)
         set(v) = prefs.edit { putLong("passUntil", v) }
 
+    /** Until when the wallet in front is answering reved's own request (sign-in or a vault step). */
+    var selfRequestUntil: Long
+        get() = prefs.getLong("selfRequestUntil", 0)
+        set(v) = prefs.edit { putLong("selfRequestUntil", v) }
+
     var trustedName: String
         get() = prefs.getString("trustedName", "") ?: ""
         set(v) = prefs.edit { putString("trustedName", v.trim()) }

@@ -1,5 +1,6 @@
 import {
   type AccountInfo,
+  ComputeBudgetProgram,
   Keypair,
   PublicKey,
   SystemProgram,
@@ -68,9 +69,48 @@ async function build(chain: Chain, payer: Keypair, ixs: TransactionInstruction[]
   return tx;
 }
 
-/** A transaction the phone must sign: the message bytes to sign and the transaction to return. */
-function forPhone(tx: VersionedTransaction, signer: PublicKey) {
-  return { tx: b64(tx.serialize()), message: b64(tx.message.serialize()), signer: signer.toBase58() };
+/**
+ * A transaction the phone must sign: the message bytes to sign, the transaction to return, and a
+ * seal over reved's own instructions. With the seal, a wallet may add a priority fee (or Lighthouse
+ * checks) and reved still sends it, signing again as fee payer; any other change is refused.
+ */
+async function forPhone(tx: VersionedTransaction, signer: PublicKey, payer: Keypair) {
+  return { tx: b64(tx.serialize()), message: b64(tx.message.serialize()), signer: signer.toBase58(), seal: await seal(payer, tx) };
+}
+
+const COMPUTE_BUDGET = ComputeBudgetProgram.programId.toBase58();
+const LIGHTHOUSE = "L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95";
+/** The most a wallet may bid per compute unit, in micro-lamports: 1.4M units then cost at most 0.0014 SOL. */
+const MAX_UNIT_PRICE = 1_000_000n;
+
+/** reved's own instructions in [tx], as text: what the seal covers. */
+function ownInstructions(tx: VersionedTransaction): string {
+  const keys = tx.message.staticAccountKeys.map((k) => k.toBase58());
+  return tx.message.compiledInstructions
+    .filter((ix) => ![COMPUTE_BUDGET, LIGHTHOUSE].includes(keys[ix.programIdIndex]))
+    .map((ix) => `${keys[ix.programIdIndex]}|${ix.accountKeyIndexes.map((i) => keys[i]).join(",")}|${b64(ix.data)}`)
+    .join("\n");
+}
+
+async function seal(payer: Keypair, tx: VersionedTransaction): Promise<string> {
+  const k = await crypto.subtle.importKey("raw", new Uint8Array(payer.secretKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(ownInstructions(tx)))));
+}
+
+/** Whether the wallet only added a priority fee or Lighthouse checks to a transaction reved sealed. */
+async function onlyFeesAdded(payer: Keypair, tx: VersionedTransaction, sealS: unknown): Promise<boolean> {
+  if (typeof sealS !== "string" || tx.message.addressTableLookups.length > 0) return false;
+  const keys = tx.message.staticAccountKeys.map((k) => k.toBase58());
+  for (const ix of tx.message.compiledInstructions) {
+    const program = keys[ix.programIdIndex];
+    if (program === COMPUTE_BUDGET) {
+      // 2: unit limit (u32), 3: unit price (u64). Others ask for heap or data size, which cost nothing.
+      if (ix.data[0] === 3 && Buffer.from(ix.data).readBigUInt64LE(1) > MAX_UNIT_PRICE) return false;
+      if (ix.data[0] === 2 && Buffer.from(ix.data).readUInt32LE(1) > 1_400_000) return false;
+      if (![1, 2, 3, 4].includes(ix.data[0])) return false;
+    } else if (program !== LIGHTHOUSE && program !== multisig.PROGRAM_ID.toBase58()) return false;
+  }
+  return (await seal(payer, tx)) === sealS;
 }
 
 async function loadMultisig(chain: Chain, address: PublicKey) {
@@ -265,7 +305,7 @@ export async function prepareWithdrawal(chain: Chain, payer: Keypair, multisigS:
     // Approving starts the wait; nothing can make it shorter.
     multisig.instructions.proposalApprove({ multisigPda, transactionIndex, member }),
   ]);
-  return { index: Number(transactionIndex), ...forPhone(tx, member) };
+  return { index: Number(transactionIndex), ...(await forPhone(tx, member, payer)) };
 }
 
 export async function prepareCancel(chain: Chain, payer: Keypair, multisigS: unknown, memberS: unknown, index: unknown) {
@@ -277,7 +317,7 @@ export async function prepareCancel(chain: Chain, payer: Keypair, multisigS: unk
   const tx = await build(chain, payer, [
     multisig.instructions.proposalCancel({ multisigPda, transactionIndex: BigInt(index), member, memo: "reved: cancelled" }),
   ]);
-  return { index, ...forPhone(tx, member) };
+  return { index, ...(await forPhone(tx, member, payer)) };
 }
 
 export async function prepareExecute(chain: Chain, payer: Keypair, multisigS: unknown, memberS: unknown, index: unknown) {
@@ -291,7 +331,7 @@ export async function prepareExecute(chain: Chain, payer: Keypair, multisigS: un
   } as unknown as Parameters<typeof multisig.instructions.vaultTransactionExecute>[0]["connection"];
   const { instruction } = await multisig.instructions.vaultTransactionExecute({ connection, multisigPda, transactionIndex: BigInt(index), member });
   const tx = await build(chain, payer, [instruction]);
-  return { index, ...forPhone(tx, member) };
+  return { index, ...(await forPhone(tx, member, payer)) };
 }
 
 /** Adds the phone's signature to a transaction the server prepared, and sends it. */
@@ -319,7 +359,7 @@ export async function submit(chain: Chain, payer: Keypair, txS: unknown, signerS
  * A transaction the phone's wallet signed whole, through Mobile Wallet Adapter. reved's own
  * fee-payer signature must still verify: that proves reved built it and the wallet changed nothing.
  */
-export async function submitSigned(chain: Chain, payer: Keypair, signedS: unknown) {
+export async function submitSigned(chain: Chain, payer: Keypair, signedS: unknown, sealS?: unknown) {
   if (typeof signedS !== "string") throw new VaultError(400, "Send {signedTx}.");
   let tx: VersionedTransaction;
   try {
@@ -332,7 +372,9 @@ export async function submitSigned(chain: Chain, payer: Keypair, signedS: unknow
   const message = bytes(tx.message.serialize());
   const verifier = await crypto.subtle.importKey("raw", bytes(payer.publicKey.toBytes()), { name: "Ed25519" }, false, ["verify"]);
   if (!(await crypto.subtle.verify("Ed25519", verifier, bytes(tx.signatures[0]), message))) {
-    throw new VaultError(400, "Your wallet changed the transaction, so reved won't send it.");
+    if (!(await onlyFeesAdded(payer, tx, sealS))) throw new VaultError(400, "Your wallet changed the transaction, so reved won't send it.");
+    // The wallet added a priority fee: reved's instructions are as sealed, so pay for it again.
+    tx.sign([payer]);
   }
   for (let i = 1; i < tx.message.header.numRequiredSignatures; i++) {
     if (tx.signatures[i].every((b) => b === 0)) throw new VaultError(400, "Your wallet didn't sign the transaction.");
@@ -368,7 +410,7 @@ export async function prepareDeposit(chain: Chain, multisigS: unknown, fromS: un
 
 /** Squads errors in words people understand. */
 export function explain(raw: string): string {
-  if (/TimeLockNotReleased|0x1781|6017/.test(raw)) return "The wait isn't over yet. Try again when the countdown ends.";
+  if (/TimeLockNotReleased|0x1781|6017/.test(raw)) return "Solana refused: the wait isn't over yet. Squads won't release it before the countdown ends.";
   if (/InvalidProposalStatus|0x177[0-9a-f]|already/i.test(raw)) return "That withdrawal was already sent or cancelled.";
   if (/insufficient|0x1\b/i.test(raw)) return "Not enough devnet SOL for that.";
   if (/Blockhash not found|block height exceeded/i.test(raw)) return "That took too long. Try again.";
