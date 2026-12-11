@@ -746,6 +746,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val who = if (useRevedKey) "Your vault is ready." else "Your vault is ready, and your wallet owns it."
         when (made.grant) {
             "genesis" -> "$who Your Seeker Genesis Token got it 0.05 test SOL."
+            "skr" -> "$who The SKR in your wallet got it 0.05 test SOL."
             "allowance" -> "$who There's 0.05 test SOL in it."
             "used" -> "$who It starts empty: this wallet had its free test SOL already. Add devnet SOL from your wallet."
             else -> "$who It starts empty: today's free test SOL is used up. Add devnet SOL from your wallet (free at faucet.solana.com)."
@@ -788,10 +789,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val multisig = _state.value.vault.multisig ?: return@vaultAction null
         val sol = amountSol.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 } ?: throw IllegalArgumentException("Enter an amount of SOL.")
         val from = vaultWallet.connect(host).accounts.firstOrNull()?.address ?: throw IllegalStateException(DEVNET_HELP)
-        val tx = api.prepareDeposit(multisig, from, Math.round(sol * 1e9))
+        val lamports = Math.round(sol * 1e9)
+        val before = runCatching { api.vault(multisig, _state.value.currency).lamports }.getOrNull()
+        val tx = api.prepareDeposit(multisig, from, lamports)
         vaultWallet.signAndSendTransactions(host, listOf(android.util.Base64.decode(tx, android.util.Base64.NO_WRAP)))
-        delay(1500)
-        "Added $sol SOL. It can only leave through a withdrawal that waits."
+        // The wallet only says it sent it. Wait until the vault's balance shows it on devnet.
+        repeat(20) {
+            delay(1500)
+            val now = runCatching { api.vault(multisig, _state.value.currency).lamports }.getOrNull()
+            if (before != null && now != null && now >= before + lamports) {
+                return@vaultAction "Added $sol SOL. It can only leave through a withdrawal that waits."
+            }
+        }
+        "Your wallet sent $sol SOL, but the vault doesn't show it yet. Devnet can be slow: check back in a minute."
     }
 
     /** A friend's "please check this withdrawal" link: you're their trusted person. */

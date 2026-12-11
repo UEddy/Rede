@@ -18,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import app.reved.guard.AutoScan
 import app.reved.check.ProfitClaim
@@ -147,7 +149,7 @@ class ScreenshotTest {
     )
     private val pad = PaddingValues(top = 40.dp, bottom = 120.dp)
 
-    private fun shot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
+    private fun shot(name: String, dark: Boolean = false, before: () -> Unit = {}, content: @Composable () -> Unit) {
         compose.setContent {
             RevedTheme(darkTheme = dark) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
@@ -155,6 +157,7 @@ class ScreenshotTest {
         }
         // Let entrance motion finish (screens with a ticking clock never go idle on their own).
         compose.mainClock.advanceTimeBy(1_500)
+        before()
         compose.onRoot().captureRoboImage("../docs/screens/$name.png")
     }
 
@@ -221,11 +224,16 @@ class ScreenshotTest {
         )
     }
 
-    @Test fun warningChat() = shot("08_warning_chat", dark = true) {
+    // Scrolled to the coin card, the part this screen adds.
+    @Test fun warningChat() = shot("08_warning_chat", dark = true, before = {
+        compose.onNodeWithText("It fell 75%", substring = true).performScrollTo()
+        compose.mainClock.advanceTimeBy(500)
+    }) {
         WarningScreen(
             "Solflare", listOf(Reason.Chat("Telegram", "Last chance, buy \$GRO before it lists on Binance tonight. CA: 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "rushes you to buy a coin before a deadline")), stake, "", clock - 12_000,
             {}, {}, {}, {}, clock = { clock },
-            sent = Load.Ready(SentCheck("The coin in that message", "\$GRO", "Risky: \$GRO is 5 minutes old and has 170 USD in its pools. Don't buy it because someone is rushing you.", Tone.Danger, onchain = true)),
+            sent = Load.Ready(SentCheck("The coin in that message", "\$GRO", "Risky: \$GRO is 5 minutes old and has 170 USD in its pools. Don't buy it because someone is rushing you.", Tone.Danger, onchain = true,
+                also = listOf("Only 16 wallets made 232 trades in the last day. That looks like a few wallets trading with each other to fake interest.", "It fell 75% in the last day."))),
         )
     }
 

@@ -239,6 +239,7 @@ describe("vault API", () => {
     const clockMs = () => Number(svm.getClock().unixTimestamp) * 1000;
     const holder = Keypair.generate().publicKey.toBase58();
     const secondHolder = Keypair.generate().publicKey.toBase58();
+    const skrHolder = Keypair.generate().publicKey.toBase58();
     const sgt = "FmGvLp8Z611FkUcYHos4bC6Ze8THaqbzBkL18pRMbvbG";
     const f = mockFetch([]);
     const app = createApp({
@@ -251,6 +252,7 @@ describe("vault API", () => {
       now: clockMs,
       vaultChain: liteChain(svm),
       genesisOf: async (o) => (o === holder || o === secondHolder ? { mint: sgt } : null),
+      skrOf: async (o) => (o === skrHolder ? 250 : 0),
     });
     let ips = 0;
     const post = async (wallet: string, ip = `10.0.0.${++ips}`) => {
@@ -280,6 +282,8 @@ describe("vault API", () => {
     // A Genesis Token holder still gets it, once per token.
     expect(await make(holder)).toEqual({ grant: "genesis", lamports: DEMO_SAVINGS_LAMPORTS });
     expect((await make(secondHolder)).grant).toBe("none_left");
+    // So does a wallet holding SKR, once, and on a network that has used up its vaults.
+    expect(await make(skrHolder, "192.0.2.1")).toEqual({ grant: "skr", lamports: DEMO_SAVINGS_LAMPORTS });
     // And once per wallet: ten minutes later, the same wallet's second vault starts empty.
     svm.warpToSlot(svm.getClock().slot + 2_000n);
     const c = svm.getClock();
@@ -381,7 +385,7 @@ describe("vault API", () => {
     const state = await (await app.request(`/v1/vault/${v.multisig}?currency=ngn`)).json();
     expect(state.withdrawals[0].status).toBe("cancelled");
     expect(state.value).toEqual({ amount: 5_000, currency: "ngn", solPrice: 100_000 });
-    expect(state.attribution.text).toBe("Data by CoinGecko");
+    expect(state.attribution.text).toBe("Data provided by CoinGecko");
     expect((await app.request("/v1/vault/not-an-address")).status).toBe(400);
   });
 });

@@ -74,7 +74,7 @@ Every CoinGecko call goes through the reved API, so the key never ships in the a
 - **Seeker Connect (Mobile Wallet Adapter)** to connect, with a Phantom deeplink fallback.
 - **Sign-In With Solana.** The server checks the signed message and issues a session. There are no accounts and no passwords.
 - **Seeker Genesis Token.** Home shows your Seeker Genesis Token and its member number when your wallet holds a real one. reved checks all three things that make one real: the Token-2022 mint authority, the metadata pointer and the token group (`GT22s89n…`). A copy with the right name but the wrong group fails.
-- **Free test SOL, once per Genesis Token.** A new vault gets 0.05 devnet SOL once per wallet, while a daily allowance of 25 lasts, up to 3 per network address a day (6 vaults), so a room of judges on one Wi-Fi can each try it. A wallet holding a Seeker Genesis Token always gets it, once per token. A Genesis Token is one per phone, so it stops one person from draining the fee payer with fresh wallets.
+- **Seeker owners go first.** A new vault gets 0.05 devnet SOL once per wallet, while a daily allowance of 25 lasts, up to 3 per network address a day (6 vaults), so a room of judges on one Wi-Fi can each try it. A wallet holding a Seeker Genesis Token always gets it, once per token. A Genesis Token is one per phone, so it stops one person from draining the fee payer with fresh wallets. A wallet holding SKR on mainnet gets it too, once per wallet, and like a Genesis Token holder it skips the daily vault limits, so Seeker owners can try the vault on a busy day. Fresh wallets would have to buy SKR on mainnet first.
 - **Seeker scam messages.** Messages offering an SKR or Seeker airdrop, or asking you to "verify" your Genesis Token, count as pressure. Real rewards arrive in the Seeker's own wallet, not through a chat link.
 - **SKR.** Home shows your SKR and its value from CoinGecko. Any other token in your wallet that calls itself SKR or "Seeker" is flagged as fake. There is one indexed on GeckoTerminal right now (`ExQRYF7h…pump`).
 - **Squads v4** (`SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf`) for the Cool-off Vault:
@@ -173,7 +173,7 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
   - Profit-claim checks, including dateless entries, dated gains, old dates and leverage.
   - Seeker Genesis Token checks and fake SKR, from recorded mainnet data.
   - Token checks, from CoinGecko onchain data recorded for a pump.fun token 11 minutes after launch, a new Meteora pool, and BONK.
-  - Sign-in replay, test SOL grants (once per wallet, the daily allowance, Genesis Token holders) and the withdrawal limit.
+  - Sign-in replay, test SOL grants (once per wallet, the daily allowance, Genesis Token and SKR holders) and the withdrawal limit.
   - Sign-In With Solana.
   - Wallet pricing.
   - The breach feed.
@@ -201,6 +201,7 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 - A lost phone doesn't lose a wallet-owned vault: sign in with the same wallet on a new phone and reved finds the vault again. If the wallet couldn't connect and reved's own key owns the vault instead, that key lives only on the phone, so this fallback is for trying the vault, not for real savings.
 - Locking your wallets for 10 minutes keeps the guard switch on, but Android still lets you take reved's usage or overlay access away in Settings, or force-stop it. The lock is a speed bump against being rushed, not a wall.
 - If Seeker Connect can't reach a wallet at sign-in, reved falls back to Phantom's deeplinks. The vault needs Seeker Connect, so in that case it offers a reved key on the phone as the owner instead of your wallet.
+- The APK is built for arm64, like Seeker and current phones, which keeps it under the 25 MB the server can host. To try it in an emulator, use an arm64 image (Apple silicon) or an x86_64 image of Android 11 or later, which runs arm64 apps.
 - Android only, by design: iOS doesn't let an app read notifications or see which app is open.
 
 ## Credits

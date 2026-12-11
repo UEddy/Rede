@@ -24,7 +24,7 @@ Cool-off Vault. Move savings into a Squads v4 vault that your own wallet owns. E
 
 Breach alerts and your week. After a hack or leak, reved says what happened, what to do and which fake messages to expect. Once a week it shows what it checked and caught.
 
-Made for Seeker. reved checks your Seeker Genesis Token on-chain, prices your SKR with CoinGecko, and marks any token in your wallet that pretends to be SKR.
+Made for Seeker. reved checks your Seeker Genesis Token on-chain, prices your SKR with CoinGecko, and marks any token in your wallet that pretends to be SKR. A Genesis Token or SKR in your wallet also gets you a Cool-off Vault with test SOL in it, even on a busy day.
 
 Message text, email text and screenshots stay on your phone. There are no accounts, ads or analytics.
 

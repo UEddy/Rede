@@ -113,7 +113,10 @@ class WarningActivity : ComponentActivity() {
                     sent = runCatching {
                         if (mint != null) {
                             val t = api.token(mint, store.currency)
-                            SentCheck("The coin in that message", t.symbol?.let { "$$it" } ?: "Token", t.headline, t.tone, onchain = true)
+                            SentCheck(
+                                "The coin in that message", t.symbol?.let { "$$it" } ?: "Token", t.headline, t.tone, onchain = true,
+                                also = if (t.tone == Tone.Danger) t.signals.filter { it.tone == Tone.Caution }.map { it.text }.take(2) else emptyList(),
+                            )
                         } else {
                             val r = api.platform(link!!)
                             SentCheck("The link in that message", r.domain ?: link, r.headline, r.tone, onchain = false)
@@ -168,7 +171,8 @@ class WarningActivity : ComponentActivity() {
 }
 
 /** The coin or link from the message that set off the pause, checked with CoinGecko. */
-data class SentCheck(val eyebrow: String, val label: String, val headline: String, val tone: Tone, val onchain: Boolean)
+/** [also] holds CoinGecko's other warnings, the ones a "Risky" headline doesn't name. */
+data class SentCheck(val eyebrow: String, val label: String, val headline: String, val tone: Tone, val onchain: Boolean, val also: List<String> = emptyList())
 
 @Composable
 fun WarningScreen(
@@ -255,6 +259,10 @@ fun WarningScreen(
                                 Attribution(onchain = sent.value.onchain)
                                 Spacer(Modifier.height(6.dp))
                                 Text(sent.value.headline, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                                sent.value.also.forEach {
+                                    Spacer(Modifier.height(6.dp))
+                                    Text("\u2022 $it", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                             is Load.Failed -> Text(sent.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             else -> WavyProgress(Modifier.padding(vertical = 14.dp))

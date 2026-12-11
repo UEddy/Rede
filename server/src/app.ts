@@ -1,6 +1,6 @@
 import { type Context, Hono } from "hono";
 import { issueNonce, memberAsked, ownerAgreed, readSession, verifySiws, type SiwsInput } from "./auth.js";
-import { findGenesis, seekerStatus } from "./seeker.js";
+import { findGenesis, seekerStatus, skrHeld } from "./seeker.js";
 import { durableLedger, memoryLedger, type DoNamespace, type Ledger } from "./ledger.js";
 import { latestAlerts } from "./alerts.js";
 import { checkClaim, type Claim } from "./claims.js";
@@ -62,6 +62,8 @@ export interface Deps {
   ledger?: Ledger;
   /** Looks up the wallet's Seeker Genesis Token for the test SOL grant. Defaults to mainnet RPC. */
   genesisOf?: (owner: string) => Promise<{ mint: string } | null>;
+  /** How much SKR the wallet holds. Defaults to mainnet RPC. */
+  skrOf?: (owner: string) => Promise<number>;
 }
 
 const DAY_MS = 86_400_000;
@@ -77,6 +79,8 @@ const VAULTS_PER_DAY = 120;
 /** Several judges or friends can share one office network. */
 const VAULTS_PER_IP_DAY = 6;
 const GRANTS_PER_IP_DAY = 3;
+/** SKR on mainnet that puts a wallet with the Seeker owners, ahead of the shared daily limits. */
+const SKR_FOR_PRIORITY = 1;
 /** SHA-256 of the certificate that signs the release APK (apksigner verify --print-certs). */
 const RELEASE_CERT_SHA256 = "29:32:23:FD:30:1E:F5:3A:9B:FD:A7:8B:2C:53:97:B1:D6:51:6A:6E:ED:80:AF:4D:78:CE:61:43:0C:AE:E3:B0";
 /** The fee payer stops giving test SOL below this, so it can still pay fees. */
@@ -84,9 +88,9 @@ const FEE_RESERVE_LAMPORTS = 1_000_000_000;
 /** Token and profit checks call CoinGecko: a shared limit per address, kept across server instances. */
 const CHECKS_PER_IP_10_MIN = 60;
 /** Waits a vault can be made with, in seconds: the 2-minute demo, an hour, or a day. */
-const WAITS = [DEMO_TIME_LOCK, 3_600, 86_400];
+const WAITS = [DEMO_TIME_LOCK, 86_400];
 
-export const ATTRIBUTION = { text: "Data by CoinGecko", url: "https://www.coingecko.com" };
+export const ATTRIBUTION = { text: "Data provided by CoinGecko", url: "https://www.coingecko.com" };
 
 export function depsFromConfig(cfg: Config, fetchImpl: FetchLike = (i, init) => fetch(i, init)): Deps {
   return {
@@ -145,6 +149,7 @@ export function createApp(deps: Deps) {
     return [...sig.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
   };
   const genesisOf = deps.genesisOf ?? ((owner: string) => findGenesis(deps.fetch, deps.rpcMainnet, owner));
+  const skrOf = deps.skrOf ?? ((owner: string) => skrHeld(deps.fetch, deps.rpcMainnet, owner));
   let registry: { value: Promise<ExchangeRegistry>; at: number } | null = null;
   const getRegistry = () => {
     if (!registry || now() - registry.at > 24 * 3600_000) {
@@ -274,11 +279,14 @@ export function createApp(deps: Deps) {
       return c.json({ error: "The vault's owner has to be the wallet you signed in with." }, 403);
     }
     const genesis = await genesisOf(signedIn).catch(() => null);
+    // Seeker owners skip the shared daily limits: a Genesis Token, or SKR in the signed-in wallet.
+    const skr = genesis ? 0 : await skrOf(signedIn).catch(() => 0);
+    const seeker = genesis != null || skr >= SKR_FOR_PRIORITY;
     const ipTag = await tag(ipOf(c));
-    if (!genesis && !(await ledger.take(`create:ip:${ipTag}`, VAULTS_PER_IP_DAY, DAY_MS))) {
+    if (!seeker && !(await ledger.take(`create:ip:${ipTag}`, VAULTS_PER_IP_DAY, DAY_MS))) {
       return c.json({ error: "This network has made the test vaults it can today. Try again tomorrow." }, 429);
     }
-    if (!genesis && !(await ledger.take("create:day", VAULTS_PER_DAY, DAY_MS))) {
+    if (!seeker && !(await ledger.take("create:day", VAULTS_PER_DAY, DAY_MS))) {
       return c.json({ error: "reved has made all the test vaults it can today. Try again tomorrow." }, 429);
     }
     // Checked after the daily limits, so a "try tomorrow" doesn't also start a 10 minute wait.
@@ -286,7 +294,7 @@ export function createApp(deps: Deps) {
       return c.json({ error: "You just made a vault. Try again in 10 minutes." }, 429);
     }
     let grant = 0;
-    let grantNote: "genesis" | "allowance" | "used" | "none_left" = "used";
+    let grantNote: "genesis" | "skr" | "allowance" | "used" | "none_left" = "used";
     // Keep enough test SOL to pay fees for vaults and withdrawals even when the gifts run out.
     const payerLamports = await chain.balance((await payer).publicKey).catch(() => null);
     if (payerLamports != null && payerLamports < FEE_RESERVE_LAMPORTS + DEMO_SAVINGS_LAMPORTS) grantNote = "none_left";
@@ -296,6 +304,7 @@ export function createApp(deps: Deps) {
       const walletKey = `granted:${await tag(signedIn)}`;
       if ((await ledger.members(walletKey)).length > 0) grantNote = "used";
       else if (genesis && (await ledger.once(`grant:sgt:${await tag(genesis.mint)}`, YEAR_MS))) [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "genesis"];
+      else if (!genesis && skr >= SKR_FOR_PRIORITY) [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "skr"];
       else if ((await ledger.take(`grant:ip:${ipTag}`, GRANTS_PER_IP_DAY, DAY_MS)) && (await ledger.take("grant:day", GRANTS_PER_DAY, DAY_MS))) {
         [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "allowance"];
       } else grantNote = "none_left";
@@ -308,7 +317,7 @@ export function createApp(deps: Deps) {
     if (typeof b.trusted === "string") await ledger.add(`guarding:${await tag(b.trusted)}`, v.multisig, YEAR_MS);
     // So a new phone can find the vault again from the wallet that owns it.
     if (typeof b.owner === "string") await ledger.add(`owning:${await tag(b.owner)}`, v.multisig, YEAR_MS);
-    return c.json({ ...v, grant: grantNote, genesis: genesis != null });
+    return c.json({ ...v, grant: grantNote, genesis: genesis != null, skr });
   }));
 
   app.post("/v1/vault/submit", vaultRoute(async (c) => {

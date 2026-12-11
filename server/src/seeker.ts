@@ -145,6 +145,17 @@ export async function seekerStatus(
 }
 
 /** The wallet's Seeker Genesis Token, if it holds a real one. Reads Token-2022 accounts only. */
+/** How much SKR [owner] holds on mainnet, whichever token program its accounts use. */
+export async function skrHeld(fetchImpl: FetchLike, rpcUrl: string, owner: string): Promise<number> {
+  if (!isSolanaAddress(owner)) return 0;
+  const list = await rpc<{ value: TokenAccount[] }>(fetchImpl, rpcUrl, "getTokenAccountsByOwner", [
+    owner,
+    { mint: SKR_MINT },
+    { encoding: "jsonParsed", commitment: "confirmed" },
+  ]);
+  return list.value.reduce((n, a) => n + (a.account.data.parsed.info.tokenAmount.uiAmount ?? 0), 0);
+}
+
 export async function findGenesis(fetchImpl: FetchLike, rpcUrl: string, owner: string): Promise<{ mint: string; memberNumber: number | null } | null> {
   if (!isSolanaAddress(owner)) return null;
   const list = await rpc<{ value: TokenAccount[] }>(fetchImpl, rpcUrl, "getTokenAccountsByOwner", [

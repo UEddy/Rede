@@ -96,7 +96,7 @@ describe("checkToken (F7)", () => {
     const app = createApp({ cg: new CoinGecko({ allowPublicFallback: true, fetch: f }), fetch: f, rpcMainnet: "x", rpcDevnet: "x", sessionSecret: "s", siwsDomains: [], now: () => AT });
     const r = await (await app.request(`/v1/token?mint=${FRESH}`)).json();
     expect(r.verdict).toBe("risky");
-    expect(r.attribution.text).toBe("Data by CoinGecko");
+    expect(r.attribution.text).toBe("Data provided by CoinGecko");
     expect((await app.request("/v1/token")).status).toBe(400);
   });
 });

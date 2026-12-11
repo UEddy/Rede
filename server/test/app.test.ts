@@ -42,7 +42,7 @@ describe("API", () => {
     expect(res.status).toBe(200);
     expect(body.verdict).toBe("impersonation");
     expect(body.domainAgeDays).toBe(9);
-    expect(body.attribution.text).toBe("Data by CoinGecko");
+    expect(body.attribution.text).toBe("Data provided by CoinGecko");
   });
 
   it("loads the exchange list once", async () => {
