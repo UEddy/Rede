@@ -25,6 +25,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import app.reved.guard.AutoScan
 import app.reved.check.ProfitClaim
+import app.reved.check.ProfitClaims
 import app.reved.net.Tone
 import app.reved.net.TokenSignal
 import app.reved.net.TokenCheck
@@ -77,12 +78,12 @@ class ScreenshotTest {
     private val signedIn = AppState(
         address = address,
         signedIn = true,
-        currency = "ngn",
-        wallet = Load.Ready(WalletValue(6_332_738.0, 4638.87, "ngn", 72.043, 6, 1)),
+        currency = "usd",
+        wallet = Load.Ready(WalletValue(4638.87, 4638.87, "usd", 72.043, 6, 1)),
         guard = GuardStatus(on = true, usageAccess = true, overlay = true, notifications = true, wallets = listOf("Phantom", "Solflare")),
     )
     private val clock = 1_800_000_000_000L
-    private val stake: Load<WalletValue> = Load.Ready(WalletValue(6_332_738.0, 4638.87, "ngn", 72.043, 6, 1))
+    private val stake: Load<WalletValue> = Load.Ready(WalletValue(4638.87, 4638.87, "usd", 72.043, 6, 1))
     private val fakeBinance = PlatformResult(
         "impersonation", "Fake: this imitates Binance.", "binance-support.net",
         // The live API's answer for binance-support.net on 10 Dec 2026.
@@ -117,8 +118,8 @@ class ScreenshotTest {
         owner = "FYJAsn9TGJmA3WDBYfchsV6pj39rJSsB4JCm95NcVhy3",
         trusted = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
         withdrawals = listOf(Withdrawal(1, "waiting", 30_000_000, "3Xz9kQf1vJcY9wN2T8Gm6bVq7HcRk5PdLs4eMaU1nZwy", vaultNow + 83)),
-        value = 4_095.0,
-        currency = "ngn",
+        value = 2.97,
+        currency = "usd",
         serverNow = vaultNow,
     )
     // Two of the API's alerts (server/src/alerts.ts), SafePal marked as installed.
@@ -230,16 +231,21 @@ class ScreenshotTest {
         )
     }
 
-    // Scrolled to the coin card, the part this screen adds.
+    // Scrolled to the coin card, the part this screen adds: the message quotes 0.012 USDT, and
+    // CoinGecko's pools price $GRO at 0.0041.
     @Test fun warningChat() = shot("08_warning_chat", dark = true, before = {
-        compose.onNodeWithText("It fell 75%", substring = true).performScrollTo()
-        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("times higher than the real price", substring = true).performScrollTo()
+        // A little further, so the cut falls cleanly above the headline rather than through "Wait."
+        compose.onNodeWithText("times higher than the real price", substring = true)
+            .performTouchInput { swipeUp(startY = centerY, endY = centerY - 60f, durationMillis = 600) }
+        compose.mainClock.advanceTimeBy(1_000)
     }) {
         WarningScreen(
-            "Solflare", listOf(Reason.Chat("Telegram", "Last chance, buy \$GRO before it lists on Binance tonight. CA: 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "rushes you to buy a coin before a deadline")), stake, "", clock - 12_000,
+            "Solflare", listOf(Reason.Chat("Telegram", "Last chance, \$GRO at 0.012 USDT before it lists on Binance tonight. CA: 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "rushes you to buy a coin before a deadline")), stake, "", clock - 12_000,
             {}, {}, {}, {}, clock = { clock },
             sent = Load.Ready(SentCheck("The coin in that message", "\$GRO", "Risky: \$GRO is 5 minutes old and has 170 USD in its pools. Don't buy it because someone is rushing you.", Tone.Danger, onchain = true,
-                also = listOf("Only 16 wallets made 232 trades in the last day. That looks like a few wallets trading with each other to fake interest.", "It fell 75% in the last day."))),
+                // ChatScanner.tokenPriceGap for that message, with the pool price below.
+                also = listOfNotNull(ProfitClaims.priceGap(0.012, 0.0041, "GRO")))),
         )
     }
 
@@ -356,7 +362,7 @@ class ScreenshotTest {
     }
 
     // A real Seeker owner's Genesis Token (member #122027), and the "Seeker | Solana Mobile" look-alike.
-    private val seeker = SeekerStatus("FmGvLp8Z611FkUcYHos4bC6Ze8THaqbzBkL18pRMbvbG", 122027, 2500.0, 28_825.0, "ngn", emptyList())
+    private val seeker = SeekerStatus("FmGvLp8Z611FkUcYHos4bC6Ze8THaqbzBkL18pRMbvbG", 122027, 2500.0, 21.12, "usd", emptyList())
 
     @Test fun homeSeeker() = shot("15_home_seeker") {
         HomeScreen(signedIn.copy(seeker = Load.Ready(seeker)), pad, {}, {})
