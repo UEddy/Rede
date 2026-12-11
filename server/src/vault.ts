@@ -83,8 +83,13 @@ async function forPhone(tx: VersionedTransaction, signer: PublicKey, payer: Keyp
 
 const COMPUTE_BUDGET = ComputeBudgetProgram.programId.toBase58();
 const LIGHTHOUSE = "L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95";
-/** The most a wallet may bid per compute unit, in micro-lamports: 1.4M units then cost at most 0.0014 SOL. */
-const MAX_UNIT_PRICE = 1_000_000n;
+/**
+ * The most priority fee a wallet may add to a transaction reved pays for: 100,000 lamports
+ * (0.0001 SOL), counted as unit price times unit limit. Without a limit, a transaction may use 1.4M units.
+ */
+const MAX_PRIORITY_LAMPORTS = 100_000n;
+/** The smallest deposit: below this, the fee reved pays is most of what moves. */
+export const MIN_DEPOSIT_LAMPORTS = 1_000_000;
 
 /** reved's own instructions in [tx], as text: what the seal covers. */
 function ownInstructions(tx: VersionedTransaction): string {
@@ -104,15 +109,19 @@ async function seal(payer: Keypair, tx: VersionedTransaction): Promise<string> {
 async function onlyFeesAdded(payer: Keypair, tx: VersionedTransaction, sealS: unknown): Promise<boolean> {
   if (typeof sealS !== "string" || tx.message.addressTableLookups.length > 0) return false;
   const keys = tx.message.staticAccountKeys.map((k) => k.toBase58());
+  let unitPrice = 0n;
+  let unitLimit = 1_400_000n;
   for (const ix of tx.message.compiledInstructions) {
     const program = keys[ix.programIdIndex];
     if (program === COMPUTE_BUDGET) {
       // 2: unit limit (u32), 3: unit price (u64). Others ask for heap or data size, which cost nothing.
-      if (ix.data[0] === 3 && Buffer.from(ix.data).readBigUInt64LE(1) > MAX_UNIT_PRICE) return false;
-      if (ix.data[0] === 2 && Buffer.from(ix.data).readUInt32LE(1) > 1_400_000) return false;
+      if (ix.data[0] === 3) unitPrice = Buffer.from(ix.data).readBigUInt64LE(1);
+      if (ix.data[0] === 2) unitLimit = BigInt(Buffer.from(ix.data).readUInt32LE(1));
       if (![1, 2, 3, 4].includes(ix.data[0])) return false;
     } else if (program !== LIGHTHOUSE && program !== multisig.PROGRAM_ID.toBase58()) return false;
   }
+  // Unit price is in micro-lamports per unit.
+  if (unitLimit > 1_400_000n || (unitPrice * unitLimit) / 1_000_000n > MAX_PRIORITY_LAMPORTS) return false;
   return (await seal(payer, tx)) === sealS;
 }
 
@@ -156,7 +165,8 @@ export async function createVault(
       ],
       timeLock,
       createKey: createKey.publicKey,
-      rentCollector: null,
+      // Rent for finished withdrawals can be closed back to the fee payer that paid it.
+      rentCollector: payer.publicKey,
       memo: "reved cool-off vault",
     }),
     // Free test SOL, so the vault has something to protect. The route decides who gets it.
@@ -412,6 +422,7 @@ export async function prepareDeposit(chain: Chain, payer: Keypair, multisigS: un
   const multisigPda = key(multisigS, "vault");
   const from = key(fromS, "wallet");
   if (typeof lamports !== "number" || !Number.isSafeInteger(lamports) || lamports <= 0) throw new VaultError(400, "Choose an amount to add.");
+  if (lamports < MIN_DEPOSIT_LAMPORTS) throw new VaultError(400, "Add at least 0.001 SOL.");
   await loadMultisig(chain, multisigPda);
   const [vaultPda] = multisig.getVaultPda({ multisigPda, index: 0 });
   const balance = await chain.balance(from);

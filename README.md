@@ -53,6 +53,12 @@ If your wallet can't connect on devnet, reved can own the vault with a key kept 
 
 ## How reved uses CoinGecko
 
+CoinGecko's data decides when reved steps in, not only what it says afterwards:
+
+1. **It raises the alert.** A link, token or quoted profit in a new chat message is checked against CoinGecko as it arrives. A fake exchange, a risky token or a price that never happened sends a heads-up notification with CoinGecko's verdict in it: "Careful with that message. Risky: $GRO is 11 minutes old and has $170 in its pools."
+2. **It arms the pause.** That same verdict counts as pressure for the next hour, so opening a wallet in that time brings up the pause, with the verdict quoted on it.
+3. **It says what's at stake.** The pause shows the wallet's value now, priced by CoinGecko, next to the reason.
+
 Every CoinGecko call goes through the reved API, so the key never ships in the app. Answers are cached and attributed in the app ("Data provided by CoinGecko").
 
 | Endpoint | Used for |
@@ -130,7 +136,7 @@ reved API (TypeScript, Hono, on Cloudflare Workers; also runs on Node)
 
 - The CoinGecko key, the Helius RPC key and the session secret are Cloudflare secrets. None of them is in the app or in this repository.
 - The vault is owned by your wallet. When you choose a reved key instead, it is created on the phone, encrypted with an AES-GCM key held in Android Keystore, and left out of Android backups.
-- Starting a withdrawal needs a signed-in session, and each wallet can start 12 an hour, so nobody can drain the fee payer by asking for transactions. This limit, the test SOL grants and used sign-in codes are kept in one Durable Object, so they hold across every Worker instance.
+- The fee payer only spends SOL when a vault step is sent, so sending has its own limits: 40 sends an hour per network address and 3,000 a day in all. A wallet may add a priority fee of at most 0.0001 SOL to a transaction reved pays for, and a deposit has to be at least 0.001 SOL. Starting a withdrawal needs a signed-in session, and each wallet can start 12 an hour. A Genesis Token holder skips the shared daily vault limits but can make 3 vaults a day. New vaults name the fee payer as their rent collector, so rent for finished withdrawals can be reclaimed. These limits, the test SOL grants and used sign-in codes are kept in one Durable Object, so they hold across every Worker instance.
 - Each sign-in message works once.
 - The server's devnet fee payer is derived from the session secret. It can pay fees, but it isn't a member of any vault.
 - Sign-in nonces are signed by the server, expire after 10 minutes and can be used once. Sessions last 7 days, and the phone stores its session token encrypted with a key held in Android Keystore.
@@ -209,7 +215,7 @@ On 11 December 2026, on an Android 17 phone with Phantom in Testnet mode, instal
 - The server derives its devnet fee payer from the session secret, so rotating that secret means funding a new fee payer. The devnet faucet no longer serves scripts, so the fee payer is topped up by hand. Below 1 test SOL it stops giving the 0.05 SOL starter and keeps the rest for network fees.
 - The guard runs as a foreground service. With the screen on and nothing pushing you, it reads its own stored signals every 2 seconds and doesn't ask Android which app is open. Only during a call, a remote-control session or the hour after a pushy chat does it check the open app every 0.7 seconds, so it catches a wallet before you can type in it. With the screen off it does neither. That costs some battery during those windows, and very little otherwise; it hasn't been measured on a Seeker yet.
 - The breach list is written by hand and updated with the app, not pulled from a live source.
-- Your wallet has to connect on devnet to own the vault. Phantom does this with Testnet mode on.
+- Your wallet has to connect on devnet to own the vault. Phantom does this with Testnet mode on. Sign-in happens on mainnet (it reads your real SKR and Genesis Token) and the vault on devnet, so the wallet asks twice. Pick the same account both times: the vault's owner has to be the wallet you signed in with. Whether the Seeker's built-in wallet connects on devnet hasn't been tested; if it can't, reved offers its own key on the phone instead.
 - A lost phone doesn't lose a wallet-owned vault: sign in with the same wallet on a new phone and reved finds the vault again. If the wallet couldn't connect and reved's own key owns the vault instead, that key lives only on the phone, so this fallback is for trying the vault, not for real savings.
 - Locking your wallets for 10 minutes keeps the guard switch on, but Android still lets you take reved's usage or overlay access away in Settings, or force-stop it. The lock is a speed bump against being rushed, not a wall.
 - If Seeker Connect can't reach a wallet at sign-in, reved falls back to Phantom's deeplinks. The vault needs Seeker Connect, so in that case it offers a reved key on the phone as the owner instead of your wallet.

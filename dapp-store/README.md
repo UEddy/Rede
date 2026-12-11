@@ -38,7 +38,17 @@ First release.
 **Category:** Security (or Tools, if Security isn't offered)
 
 **Testing instructions for reviewers:**
-Sign in with any Solana wallet. On the Guard tab, name a trusted person and allow each permission (on Android 13 and later, notification access may first need "Allow restricted settings" from the app info screen; the Guard tab shows how). To see the pause, tap "Simulate a call for 2 minutes" on the Guard tab and open Phantom or Solflare. To check a fake site, go to Check and enter phantom-app.org. To check a profit screenshot, go to Check and tap "Sample" under "Someone showed you their profits?". The vault runs on Solana devnet: in Phantom turn on Testnet mode, then use "Make my vault" on the Vault tab. If your wallet can't use devnet, tap "Use a reved key on this phone instead". When you make the vault, choose the wait: 2 minutes to try it, or 24 hours for savings you mean to keep. Each withdrawal waits that long, and your trusted person can cancel it, or any change to the vault's settings, until then.
+Sign in with any Solana wallet. On the Guard tab, name a trusted person and allow each permission (on Android 13 and later, notification access may first need "Allow restricted settings" from the app info screen; the Guard tab shows how). To see the pause, tap "Simulate a call for 2 minutes" on the Guard tab and open Phantom or Solflare. To check a fake site, go to Check and enter phantom-app.org. To check a profit screenshot, go to Check and tap "Sample" under "Shown someone’s profits?". The vault runs on Solana devnet: in Phantom turn on Testnet mode, then use "Make my vault" on the Vault tab. If your wallet can't use devnet, tap "Use a reved key on this phone instead". When you make the vault, choose the wait: 2 minutes to try it, or 24 hours for savings you mean to keep. Each withdrawal waits that long, and your trusted person can cancel it, or any change to the vault's settings, until then.
+
+
+**Sensitive permissions, and why reved needs each one** (for the review form):
+
+- **Usage access (PACKAGE_USAGE_STATS):** tells reved which app is in front, so it can step in at the moment a wallet app opens. It reads app names only, never the screen, and only to match them against a list of wallet apps.
+- **Display over other apps (SYSTEM_ALERT_WINDOW):** shows the pause on top of the wallet that just opened. Without it, the warning would land after the payment.
+- **Notification access (notification listener):** reads new notifications from chat and email apps, on the phone, to spot pressure ("pay within 30 minutes", "support needs your recovery phrase") and to check links, tokens and quoted profits. Only a site's name, a token's address, or a coin with its quoted price leaves the phone. Message text never does.
+- **Phone state (READ_PHONE_STATE, optional):** notices a call on hold, since scammers keep people on the line while they pay. reved never reads numbers or call logs.
+- **Photos (READ_MEDIA_IMAGES, optional):** reads new screenshots on the phone to check quoted profits against CoinGecko's price history. Camera photos are skipped, and pictures never leave the phone.
+- **Foreground service (special use):** keeps the guard running, with a visible notification while it's on, so the pause can appear the moment a wallet opens.
 
 ## 2. Pictures
 

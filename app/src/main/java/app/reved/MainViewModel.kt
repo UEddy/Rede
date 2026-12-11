@@ -825,12 +825,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val before = runCatching { api.vault(multisig, _state.value.currency).lamports }.getOrNull()
             ?: (_state.value.vault.state as? Load.Ready)?.value?.lamports
         walletSigns(host, api.prepareDeposit(multisig, from, lamports))
-        // The wallet only says it sent it. Wait until the vault's balance shows it on devnet.
+        val added = "Added $sol SOL. It can only leave through a withdrawal that waits."
+        // reved answers only once Solana confirmed it, so with no balance to compare, that is enough.
+        if (before == null) return@vaultAction added.also { refreshVault() }
+        // Wait until the vault's balance shows it too, as the screen reads it from there.
         repeat(20) {
             delay(1500)
             val now = runCatching { api.vault(multisig, _state.value.currency).lamports }.getOrNull()
-            if (before != null && now != null && now >= before + lamports) {
-                return@vaultAction "Added $sol SOL. It can only leave through a withdrawal that waits."
+            if (now != null && now >= before + lamports) {
+                return@vaultAction added
             }
         }
         "Your wallet sent $sol SOL, but the vault doesn't show it yet. Devnet can be slow: check back in a minute."

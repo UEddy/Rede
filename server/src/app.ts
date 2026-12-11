@@ -87,6 +87,14 @@ const GRANTS_PER_IP_DAY = 3;
  */
 const SKR_FOR_PRIORITY = 1_000;
 const SKR_PER_DAY = 25;
+/** Vaults a Genesis Token holder can make a day: they skip the shared limits, not every limit. */
+const VAULTS_PER_GENESIS_DAY = 3;
+/**
+ * Sending is the one step that spends the fee payer's SOL (fees, and rent for a withdrawal), so
+ * it has its own limits: per network address an hour, and for everyone a day.
+ */
+const SUBMITS_PER_IP_HOUR = 40;
+const SUBMITS_PER_DAY = 3000;
 /** SHA-256 of the certificate that signs the release APK (apksigner verify --print-certs). */
 const RELEASE_CERT_SHA256 = "29:32:23:FD:30:1E:F5:3A:9B:FD:A7:8B:2C:53:97:B1:D6:51:6A:6E:ED:80:AF:4D:78:CE:61:43:0C:AE:E3:B0";
 /** The fee payer stops giving test SOL below this, so it can still pay fees. */
@@ -290,6 +298,9 @@ export function createApp(deps: Deps) {
     const skr = genesis ? 0 : await skrOf(signedIn).catch(() => 0);
     const seeker = genesis != null || (skr >= SKR_FOR_PRIORITY && (await ledger.take("create:skr:day", SKR_PER_DAY, DAY_MS)));
     const ipTag = await tag(ipOf(c));
+    if (genesis && !(await ledger.take(`create:sgt:${await tag(genesis.mint)}`, VAULTS_PER_GENESIS_DAY, DAY_MS))) {
+      return c.json({ error: "This Genesis Token has made the vaults it can today. Try again tomorrow." }, 429);
+    }
     if (!seeker && !(await ledger.take(`create:ip:${ipTag}`, VAULTS_PER_IP_DAY, DAY_MS))) {
       return c.json({ error: "This network has made the test vaults it can today. Try again tomorrow." }, 429);
     }
@@ -328,6 +339,12 @@ export function createApp(deps: Deps) {
   }));
 
   app.post("/v1/vault/submit", vaultRoute(async (c) => {
+    if (!(await ledger.take(`submit:ip:${await tag(ipOf(c))}`, SUBMITS_PER_IP_HOUR, 3_600_000))) {
+      return c.json({ error: "That's a lot of vault steps from this network. Try again in an hour." }, 429);
+    }
+    if (!(await ledger.take("submit:day", SUBMITS_PER_DAY, DAY_MS))) {
+      return c.json({ error: "reved has sent all the vault steps it can today. Try again tomorrow." }, 429);
+    }
     const b = await body(c);
     // Either the whole transaction, signed by the wallet, or a member key's signature to add.
     if (b.signedTx != null) return c.json(await submitSigned(chain, await payer, b.signedTx, b.seal));

@@ -110,6 +110,9 @@ describe("cool-off vault on Squads v4 (F8)", () => {
     expect(s.lamports).toBe(DEMO_SAVINGS_LAMPORTS);
     expect(s.timeLock).toBe(DEMO_TIME_LOCK);
     expect(s.threshold).toBe(1);
+    // Rent for finished withdrawals can come back to the fee payer that paid it.
+    const info = await chain.account(new PublicKey(v.multisig));
+    expect(multisig.accounts.Multisig.fromAccountInfo(info!)[0].rentCollector?.equals(payer.publicKey)).toBe(true);
     expect(s.members).toEqual([
       { key: owner.publicKey.toBase58(), role: "owner" },
       { key: trusted.publicKey.toBase58(), role: "trusted" },
@@ -250,6 +253,8 @@ describe("vault signed by the user's wallet (Mobile Wallet Adapter)", () => {
     const fee = [ComputeBudgetProgram.setComputeUnitLimit({ units: 300_000 }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 5_000 })];
     await expect(submitSigned(chain, payer, walletAdds(fee))).rejects.toThrow("changed the transaction");
     await expect(submitSigned(chain, payer, walletAdds([ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 10_000_000 })]), w.seal)).rejects.toThrow("changed the transaction");
+    // The fee counts as price times limit: a modest price with no limit (1.4M units) is still too much.
+    await expect(submitSigned(chain, payer, walletAdds([ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 1_000_000 })]), w.seal)).rejects.toThrow("changed the transaction");
     const drain = SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: wallet.publicKey, lamports: 1_000_000 });
     await expect(submitSigned(chain, payer, walletAdds([drain]), w.seal)).rejects.toThrow("changed the transaction");
     await submitSigned(chain, payer, walletAdds(fee), w.seal);
@@ -267,6 +272,8 @@ describe("vault signed by the user's wallet (Mobile Wallet Adapter)", () => {
     expect((await vaultState(chain, v.multisig)).lamports).toBe(DEMO_SAVINGS_LAMPORTS + 250_000_000);
     expect(Number(svm.getBalance(addr(wallet.publicKey)))).toBe(before - 250_000_000);
     await expect(prepareDeposit(chain, payer, v.multisig, wallet.publicKey.toBase58(), 9_000_000_000)).rejects.toThrow("faucet.solana.com");
+    // A deposit of a few lamports would cost reved more in fees than it moves.
+    await expect(prepareDeposit(chain, payer, v.multisig, wallet.publicKey.toBase58(), 1)).rejects.toThrow("at least 0.001 SOL");
   });
 });
 
@@ -433,6 +440,17 @@ describe("vault API", () => {
     expect(state.value).toEqual({ amount: 5_000, currency: "ngn", solPrice: 100_000 });
     expect(state.attribution.text).toBe("Data provided by CoinGecko");
     expect((await app.request("/v1/vault/not-an-address")).status).toBe(400);
+
+    // Sending is what spends the fee payer's SOL, so each network gets 40 sends an hour.
+    let limited: Response | null = null;
+    for (let i = 0; i < 40 && !limited; i++) {
+      const r = await post("/v1/vault/submit", {}, { "cf-connecting-ip": "203.0.113.9" });
+      if (r.status === 429) limited = r;
+    }
+    expect(limited).toBeNull();
+    const over = await post("/v1/vault/submit", {}, { "cf-connecting-ip": "203.0.113.9" });
+    expect(over.status).toBe(429);
+    expect((await over.json()).error).toContain("vault steps from this network");
   });
 });
 
