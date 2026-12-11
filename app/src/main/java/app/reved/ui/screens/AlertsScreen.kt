@@ -72,8 +72,8 @@ fun WeeklyCard(week: WeekSummary, modifier: Modifier = Modifier) {
             Eyebrow("Your week")
         }
         Spacer(Modifier.height(8.dp))
-        // The serif is saved for weeks with news; a quiet week is said plainly.
-        Text(week.headline, style = if (week.caught > 0 || week.paused > 0) MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 30.sp) else MaterialTheme.typography.titleMedium)
+        // Only weeks with news get this card; a quiet week is one line on the guard card.
+        Text(week.headline, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 30.sp))
         Spacer(Modifier.height(2.dp))
         week.lines.forEach { line ->
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Top) {
@@ -127,16 +127,13 @@ fun AlertsScreen(alerts: Load<AlertsFeed>, contentPadding: PaddingValues, onBack
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-                Text("Breach alerts", style = MaterialTheme.typography.headlineLarge)
-            }
+            IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            Text("Breach alerts", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 20.dp))
             Text(
                 "What really happened, what to do, and the scam messages that follow.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                // Starts under the title, past the back arrow.
-                modifier = Modifier.padding(start = 56.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
             )
         }
         when (alerts) {

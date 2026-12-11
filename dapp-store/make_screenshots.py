@@ -49,7 +49,7 @@ def make(name, screen, line1, line2):
     frame = Image.new("RGB", (pw + bezel * 2, H - top + 80), (2, 9, 5))
     frame = rounded(frame, 70)
     # A thin lighter rim, so the frame reads as a phone and not a flat slab.
-    ImageDraw.Draw(frame).rounded_rectangle((1, 1, frame.width - 2, frame.height + 70), 70, outline=(70, 92, 80), width=3)
+    ImageDraw.Draw(frame).rounded_rectangle((1, 1, frame.width - 2, frame.height + 70), 70, outline=(96, 136, 112), width=3)
     screen_mask = Image.new("L", (pw, shot.height), 0)
     ImageDraw.Draw(screen_mask).rounded_rectangle((0, 0, pw - 1, shot.height + 60), 58, fill=255)
     frame.paste(shot, (bezel, bezel), screen_mask)
@@ -58,6 +58,11 @@ def make(name, screen, line1, line2):
     ImageDraw.Draw(shadow).rounded_rectangle(((W - frame.width) / 2, top + 30, (W + frame.width) / 2, H + 100), 70, fill=(0, 0, 0, 110))
     shadow = shadow.filter(ImageFilter.GaussianBlur(40))
     canvas.paste(shadow, (0, 0), shadow)
+    # A soft mint glow, so a dark screen still parts from the dark green page.
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).rounded_rectangle(((W - frame.width) / 2 - 6, top - 6, (W + frame.width) / 2 + 6, H + 100), 76, fill=(143, 217, 173, 70))
+    glow = glow.filter(ImageFilter.GaussianBlur(28))
+    canvas.paste(glow, (0, 0), glow)
     canvas.paste(frame, ((W - frame.width) // 2, top), frame)
     canvas.save(f"dapp-store/media/{name}.png", optimize=True)
 

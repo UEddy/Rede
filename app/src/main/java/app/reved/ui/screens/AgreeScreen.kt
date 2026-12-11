@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -58,9 +59,10 @@ fun AgreeScreen(apiBase: String = BuildConfig.API_BASE, onAgree: () -> Unit) {
     ) {
         val short = maxHeight < 700.dp
         Column(Modifier.fillMaxSize()) {
+            // Centred over the agreement, so no empty band opens above the checkbox on tall phones.
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(
                 Modifier
-                    .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp),
@@ -79,25 +81,17 @@ fun AgreeScreen(apiBase: String = BuildConfig.API_BASE, onAgree: () -> Unit) {
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "reved reads chat and email notifications, and new screenshots if you allow it, on this phone. " +
-                        "Only links, token addresses, coin prices and your wallet address go to its server.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "It can miss a scam or flag a normal message. It isn't financial advice. The vault runs on Solana devnet with test SOL.",
+                    "reved does its reading on this phone. Only links, coins, prices and your wallet address go to its server. " +
+                        "It can miss a scam or flag a normal message.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(20.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    DocLink(Icons.Rounded.PrivacyTip, "Privacy note", "What reved reads, keeps and sends") { uri.openUri("$base/privacy") }
-                    DocLink(Icons.Rounded.Description, "Terms of use", "What reved is, and what it isn't") { uri.openUri("$base/terms") }
+                    DocLink(Icons.Rounded.PrivacyTip, "Privacy note", "Chat and email alerts, and screenshots if you allow") { uri.openUri("$base/privacy") }
+                    DocLink(Icons.Rounded.Description, "Terms of use", "Not financial advice. The vault uses devnet test SOL") { uri.openUri("$base/terms") }
                 }
                 Spacer(Modifier.height(16.dp))
-            }
-            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 12.dp)) {
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -115,6 +109,8 @@ fun AgreeScreen(apiBase: String = BuildConfig.API_BASE, onAgree: () -> Unit) {
                 }
                 Spacer(Modifier.height(8.dp))
                 PrimaryButton("Agree and continue", onClick = onAgree, enabled = ticked)
+                Spacer(Modifier.height(12.dp))
+            }
             }
         }
     }

@@ -1,5 +1,7 @@
 package app.reved.ui.screens
 
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.OffsetMapping
@@ -117,6 +119,7 @@ fun CheckScreen(
     onScreenshot: (Uri) -> Unit = {},
     onSampleScreenshot: () -> Unit = {},
     onTurnOnAuto: () -> Unit = {},
+    onClear: () -> Unit = {},
 ) {
     val haptics = rememberHaptics()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -146,14 +149,12 @@ fun CheckScreen(
     ) {
         // The tabs sit in the same place in every state: right under the title.
         Text("Reality check", style = MaterialTheme.typography.displaySmall)
-        if (!answered) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Paste a link or coin, or choose a profits screenshot.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Paste a link or coin, or choose a profits screenshot.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Spacer(Modifier.height(16.dp))
         Segmented(mode, onMode)
         Spacer(Modifier.height(18.dp))
@@ -167,6 +168,18 @@ fun CheckScreen(
                     Result(state.token, haptics::confirm, haptics::reject, { it.tone }) { TokenCard(it, state.guard.trustedName) }
                 } else {
                     Result(state.platform, haptics::confirm, haptics::reject, { it.tone }) { PlatformCard(it, state.guard.trustedName) }
+                }
+                if (state.token is Load.Ready || state.platform is Load.Ready) {
+                    // A clear way back to an empty field, instead of blank space under the verdict.
+                    TextButton(
+                        onClick = { site = ""; onClear() },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                    ) {
+                        Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Check something else")
+                    }
                 }
             }
             CheckMode.Screenshot -> {
@@ -253,8 +266,9 @@ private fun InputField(value: String, onChange: (String) -> Unit, label: String,
             }
         },
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            // No fill: a filled box shows as a patch behind the floating label.
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
         ),
     )
 }

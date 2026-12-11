@@ -95,17 +95,14 @@ fun GuardScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            // The same header as Breach alerts: back arrow and serif title on one line.
-            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-                Text("Set up your guard", style = MaterialTheme.typography.headlineLarge)
-            }
-            // Indented to start under the title's first letter, not under the back arrow.
+            // The same header as Breach alerts: back arrow above, title and intro on the cards' edge.
+            IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            Text("Set up your guard", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 20.dp))
             Text(
                 "reved steps in when a wallet opens at a risky moment. Nothing it notices leaves this phone.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 56.dp, end = 20.dp, top = 8.dp, bottom = 6.dp),
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 6.dp),
             )
         }
         item {

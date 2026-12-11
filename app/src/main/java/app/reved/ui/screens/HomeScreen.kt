@@ -1,5 +1,8 @@
 package app.reved.ui.screens
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material3.HorizontalDivider
 import app.reved.ui.components.PrimaryButton
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -108,14 +111,15 @@ fun HomeScreen(
                 }
             }
         }
-        item { GuardCard(state.guard, onGuard, Modifier.padding(horizontal = 20.dp).appear(0)) }
+        val news = state.week.caught > 0 || state.week.paused > 0
+        item { GuardCard(state.guard, onGuard, Modifier.padding(horizontal = 20.dp).appear(0), week = state.week.headline.takeIf { state.guard.on && !news }) }
         val urgent = (state.alerts as? Load.Ready)?.value?.alerts?.any { it.onPhone } == true
         // A fake SKR already in the wallet is the most urgent thing on Home, so it comes straight after the guard.
         (state.seeker as? Load.Ready)?.value?.takeIf { it.lookalikes.isNotEmpty() }?.let { seeker ->
             item { SeekerCard(seeker, Modifier.padding(horizontal = 20.dp).appear(1), showSeeker = false) }
         }
         if (urgent) item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 20.dp).appear(1)) }
-        if (state.guard.on) item { WeeklyCard(state.week, Modifier.padding(horizontal = 20.dp).appear(1)) }
+        if (state.guard.on && news) item { WeeklyCard(state.week, Modifier.padding(horizontal = 20.dp).appear(1)) }
         if (state.guard.remoteAccess.isNotEmpty()) {
             item { RemoteAccessCard(state.guard.remoteAccess, Modifier.padding(horizontal = 20.dp).appear(1)) }
         }
@@ -141,7 +145,11 @@ fun HomeScreen(
         }
         if (!urgent) item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 20.dp).appear(4)) }
         item {
-            Eyebrow("Something feel off? Check it", Modifier.padding(start = 20.dp, top = 10.dp, bottom = 2.dp))
+            Text(
+                "Something feel off?",
+                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 30.sp),
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp),
+            )
         }
         item {
             Column(Modifier.padding(horizontal = 20.dp).appear(5), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -153,7 +161,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun GuardCard(guard: GuardStatus, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+private fun GuardCard(guard: GuardStatus, onOpen: () -> Unit, modifier: Modifier = Modifier, week: String? = null) {
     val forest = LocalForest.current
     val now = System.currentTimeMillis()
     val (title, detail) = when {
@@ -188,6 +196,14 @@ private fun GuardCard(guard: GuardStatus, onOpen: () -> Unit, modifier: Modifier
         }
         Spacer(Modifier.height(12.dp))
         Text(detail, style = MaterialTheme.typography.bodyMedium, color = forest.fg.copy(alpha = 0.8f))
+        week?.let {
+            HorizontalDivider(Modifier.padding(vertical = 12.dp), color = forest.fg.copy(alpha = 0.14f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.CheckCircle, null, tint = forest.accent, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = forest.fg)
+            }
+        }
     }
 }
 

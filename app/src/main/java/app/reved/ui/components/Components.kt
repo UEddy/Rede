@@ -1,5 +1,6 @@
 package app.reved.ui.components
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
@@ -290,7 +291,8 @@ fun Attribution(modifier: Modifier = Modifier, onchain: Boolean = false) {
         Text(
             if (onchain) "Data provided by CoinGecko · GeckoTerminal" else "Data provided by CoinGecko",
             style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // Present on the card it credits, but a step back from what the card says.
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
         )
     }
 }
@@ -322,17 +324,17 @@ fun TopScrim(modifier: Modifier = Modifier) {
     )
 }
 
-/** Floating pill navigation. The selected item grows to show its label. */
+/** Floating navigation: every tab keeps its label, the selected one sits in a pill. */
 @Composable
 fun PillNav(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberHaptics()
     Surface(
         modifier = modifier,
-        shape = CircleShape,
+        shape = RoundedCornerShape(30.dp),
         color = LocalForest.current.bg,
         shadowElevation = 10.dp,
     ) {
-        Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             items.forEachIndexed { i, item ->
                 val isSel = i == selected
                 val bg by animateColorAsState(
@@ -341,10 +343,10 @@ fun PillNav(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, modifi
                     label = "navbg",
                 )
                 val fg = if (isSel) LocalForest.current.bg else LocalForest.current.fg
-                Row(
+                Column(
                     Modifier
-                        .clip(CircleShape)
-                        .background(bg)
+                        .width(68.dp)
+                        .clip(RoundedCornerShape(20.dp))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -353,21 +355,24 @@ fun PillNav(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, modifi
                             if (!isSel) haptics.tick()
                             onSelect(i)
                         }
-                        .semantics { this.selected = isSel; contentDescription = item.label }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .semantics(mergeDescendants = true) { this.selected = isSel }
+                        .padding(vertical = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(item.icon, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
-                    AnimatedVisibility(isSel, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
-                        Text(
-                            item.label,
-                            modifier = Modifier.padding(start = 8.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = fg,
-                            maxLines = 1,
-                            overflow = TextOverflow.Clip,
-                        )
+                    Box(
+                        Modifier.clip(CircleShape).background(bg).padding(horizontal = 18.dp, vertical = 5.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(item.icon, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
                     }
+                    Text(
+                        item.label,
+                        modifier = Modifier.padding(top = 4.dp),
+                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+                        fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (isSel) LocalForest.current.accent else LocalForest.current.fg.copy(alpha = 0.82f),
+                        maxLines = 1,
+                    )
                 }
             }
         }

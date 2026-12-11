@@ -32,7 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -231,7 +231,7 @@ class MainActivity : ComponentActivity() {
                     }
                     1 -> CheckScreen(state, mode, padding, onMode = { mode = it }, onCheckSite = vm::checkPlatform,
                         onScreenshot = vm::checkScreenshot, onSampleScreenshot = vm::checkSampleScreenshot,
-                        onTurnOnAuto = { guardOpen = true; tab = 0 })
+                        onTurnOnAuto = { guardOpen = true; tab = 0 }, onClear = vm::clearChecks)
                     2 -> VaultScreen(
                         state, padding,
                         onCreate = { key, revedKey, wait -> vm.createVault(this@MainActivity, key, revedKey, wait) },
@@ -252,7 +252,7 @@ class MainActivity : ComponentActivity() {
             PillNav(
                 items = listOf(
                     NavItem("Home", Icons.Rounded.Home),
-                    NavItem("Check", Icons.Rounded.TravelExplore),
+                    NavItem("Check", Icons.Rounded.Search),
                     NavItem("Vault", Icons.Rounded.Lock),
                     NavItem("You", Icons.Rounded.Person),
                 ),

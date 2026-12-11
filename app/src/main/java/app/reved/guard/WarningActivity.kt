@@ -1,5 +1,8 @@
 package app.reved.guard
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.AnnotatedString
 import app.reved.ui.components.appear
@@ -248,7 +251,7 @@ fun WarningScreen(
                         }
                     },
                     // One headline size on every pause; only a small phone gets the smaller one.
-                    style = if (short) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
+                    style = if (short || sent !is Load.Idle) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 if (coolOff != null) {
@@ -282,7 +285,7 @@ fun WarningScreen(
                 RevedCard(Modifier.appear(1), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Eyebrow("Why this pause")
                     Spacer(Modifier.height(6.dp))
-                    reasons.forEach { r -> WhyRow(r, now, danger) }
+                    reasons.forEach { r -> WhyRow(r, now, danger, coinShown = sent !is Load.Idle) }
                 }
                 if (sent !is Load.Idle) {
                     Spacer(Modifier.height(12.dp))
@@ -408,13 +411,13 @@ fun WarningScreen(
 }
 
 @Composable
-private fun WhyRow(r: Reason, now: Long, danger: Color) {
+private fun WhyRow(r: Reason, now: Long, danger: Color, coinShown: Boolean = false) {
     val (icon, text) = when (r) {
         Reason.Call -> Icons.Rounded.Call to "You're on a call. Scammers keep you talking so you send or buy before you think."
         Reason.SimulatedCall -> Icons.Rounded.Science to "Demo: a simulated call is on. This is what a real call would show."
         is Reason.RemoteAccess -> Icons.Rounded.ScreenShare to "${r.app} was open in the last 30 minutes. It lets someone see and control your phone."
         is Reason.Chat -> Icons.Rounded.Chat to
-            if (r.why.isNotBlank()) "A message in ${r.app} ${r.why}: “${r.quote}”" else "A message in ${r.app} looked like pressure: “${r.quote}”"
+            if (r.why.isNotBlank()) "A message in ${r.app} ${r.why}." else "A message in ${r.app} looked like pressure."
         is Reason.CoolingOff -> {
             val left = ((r.untilMs - now) / 1000).coerceAtLeast(0)
             Icons.Rounded.Timer to (if (left > 0) "You chose this cool-off so nobody could rush you." else "Your cool-off has ended.")
@@ -431,15 +434,32 @@ private fun WhyRow(r: Reason, now: Long, danger: Color) {
         Spacer(Modifier.width(12.dp))
         // A pasted contract address is 44 unbroken characters: show it short so the quote stays readable.
         val shown = keepAddresses(text.replace(Regex("[1-9A-HJ-NP-Za-km-z]{32,44}")) { shortAddress(it.value) })
-        Text(
-            shown,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(top = 5.dp),
-            // A long message is quoted in part; its coin or link has its own card below.
-            maxLines = 3,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        )
+        Column(Modifier.weight(1f).padding(top = 5.dp)) {
+            Text(shown, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            if (r is Reason.Chat && r.quote.isNotBlank()) {
+                // Their words, set apart as a quote. Tap to read the rest of a long one.
+                var open by remember { mutableStateOf(false) }
+                // When the coin has its own card below, its address isn't repeated in the quote.
+                val said = if (coinShown) r.quote.replace(Regex("[\\s.,;:]*(CA|Contract|Address)?[:\\s]*[1-9A-HJ-NP-Za-km-z]{32,44}[\\s.]*$", RegexOption.IGNORE_CASE), "").ifBlank { r.quote } else r.quote
+                val quote = keepAddresses(said.replace(Regex("[1-9A-HJ-NP-Za-km-z]{32,44}")) { shortAddress(it.value) })
+                Row(
+                    Modifier
+                        .padding(top = 8.dp)
+                        .height(IntrinsicSize.Min)
+                        .clickable(onClickLabel = if (open) "Show less" else "Show the whole message") { open = !open },
+                ) {
+                    Box(Modifier.width(2.dp).fillMaxHeight().background(danger.copy(alpha = 0.6f)))
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "“$quote”",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = if (open) Int.MAX_VALUE else 4,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
 }
 

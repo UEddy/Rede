@@ -12,7 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -174,7 +174,7 @@ class ScreenshotTest {
             PillNav(
                 listOf(
                     NavItem("Home", Icons.Rounded.Home),
-                    NavItem("Check", Icons.Rounded.TravelExplore),
+                    NavItem("Check", Icons.Rounded.Search),
                     NavItem("Vault", Icons.Rounded.Lock),
                     NavItem("You", Icons.Rounded.Person),
                 ),

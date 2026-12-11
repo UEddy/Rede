@@ -1,5 +1,10 @@
 package app.reved.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.graphics.Color
@@ -201,7 +206,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
             label = { Text("Trusted person's reved key (optional)") },
             singleLine = true,
             shape = MaterialTheme.shapes.medium,
-            colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+            colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
         )
         Text(
             "They'll find it at the bottom of their Vault tab. Leave it empty to try a stand-in.",
@@ -386,12 +391,31 @@ private fun WithdrawalCard(
                 ) { Text("Cancel it myself") }
                 // Demo controls, set apart: play the trusted person, or watch Squads refuse an early send.
                 if (demoTrusted || w.isTransfer) {
-                    HorizontalDivider(Modifier.padding(vertical = 6.dp), color = amber.fg.copy(alpha = 0.25f))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Try it", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 4.dp))
-                        val quiet = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (demoTrusted) TextButton(onClick = { onCancel(w.index, true) }, colors = quiet) { Text("Cancel as $trusted", maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                        if (w.isTransfer) TextButton(onClick = { onTryEarly(w.index) }, colors = quiet) { Text("Send early", maxLines = 1) }
+                    Spacer(Modifier.height(10.dp))
+                    val edge = amber.fg.copy(alpha = 0.45f)
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .drawBehind {
+                                drawRoundRect(
+                                    edge,
+                                    cornerRadius = CornerRadius(16.dp.toPx()),
+                                    style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
+                                )
+                            }
+                            .padding(12.dp),
+                    ) {
+                        Text("Demo · try it without the real people", style = MaterialTheme.typography.labelMedium, color = amber.fg)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val tonal = ButtonDefaults.filledTonalButtonColors(containerColor = amber.fg.copy(alpha = 0.14f), contentColor = amber.fg)
+                            if (demoTrusted) FilledTonalButton(onClick = { onCancel(w.index, true) }, colors = tonal, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) {
+                                Text("Cancel as $trusted", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            if (w.isTransfer) FilledTonalButton(onClick = { onTryEarly(w.index) }, colors = tonal, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) {
+                                Text("Send early", maxLines = 1)
+                            }
+                        }
                     }
                 }
             }
