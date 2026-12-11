@@ -49,6 +49,7 @@ import app.reved.net.WalletValue
 import app.reved.ui.components.NavItem
 import app.reved.ui.components.PillNav
 import app.reved.ui.components.NavScrim
+import app.reved.ui.components.TopScrim
 import app.reved.ui.screens.CheckMode
 import app.reved.ui.screens.CheckScreen
 import app.reved.ui.screens.HomeScreen
@@ -99,9 +100,9 @@ class ScreenshotTest {
         ClaimsResult(
             "fake_price",
             listOf(
-                ClaimCheck(entry, "fake_price", "SOL never traded at 182.40 USD in that period. The real range was 58.76 USD to 60.69 USD (201% off).",
+                ClaimCheck(entry, "fake_price", "SOL never traded at 182.40 USD in that period. The real range was 58.76 USD to 60.69 USD, so the screen shows 3 times the real price.",
                     "Solana", "SOL", 58.759, 60.686, "usd", "2026-12-08", "2026-12-09", 1.03),
-                ClaimCheck(mark, "fake_price", "SOL never traded at 245.85 USD in that period. The real range was 53.95 USD to 69.76 USD (252% off).",
+                ClaimCheck(mark, "fake_price", "SOL never traded at 245.85 USD in that period. The real range was 53.95 USD to 69.76 USD, so the screen shows 3.5 times the real price.",
                     "Solana", "SOL", 53.947, 69.758, "usd", "2026-12-03", "2026-12-10", -6.74),
                 ClaimCheck(gain, "inflated_gain", "The screen shows +696% at 20x, which needs SOL to rise 34.8%, but SOL actually moved +1.0% since 2026-12-08.",
                     "Solana", "SOL", 58.759, 62.879, "usd", "2026-12-08", "2026-12-10", 1.00),
@@ -168,6 +169,7 @@ class ScreenshotTest {
     private fun Nav(selected: Int) {
         Box(Modifier.fillMaxSize()) {
             NavScrim(Modifier.align(Alignment.BottomCenter))
+            TopScrim(Modifier.align(Alignment.TopCenter))
             PillNav(
                 listOf(
                     NavItem("Home", Icons.Rounded.Home),
@@ -296,11 +298,8 @@ class ScreenshotTest {
     }
 
     /** A token pushed in a chat: the real result for a pump.fun token, recorded 11 minutes after launch. */
-    // Scrolled down to the verdict, as after tapping "Check it".
-    @Test fun checkToken() = shot("17_check_token", before = {
-        compose.onRoot().performTouchInput { swipeUp() }
-        compose.mainClock.advanceTimeBy(1_000)
-    }) {
+    // The screen scrolls itself to a fresh verdict, as after tapping "Check it".
+    @Test fun checkToken() = shot("17_check_token") {
         val gro = TokenCheck(
             mint = "4tiefphNHJ5yX42SL8sbXVtMK9y2VZ5F48QN7j6rpump",
             verdict = "risky",
@@ -373,7 +372,7 @@ class ScreenshotTest {
         Column(Modifier.padding(top = 48.dp)) {
             SeekerCard(
                 seeker.copy(lookalikes = listOf(FakeToken("ExQRYF7ha2C7dgJ9f1keMXwHpnJWub1A7jNJTQKDpump", "Seeker | Solana Mobile", "SKR", 900_000.0))),
-                Modifier.padding(horizontal = 16.dp),
+                Modifier.padding(horizontal = 20.dp),
             )
         }
     }

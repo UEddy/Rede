@@ -31,6 +31,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +65,7 @@ import app.reved.ui.components.toneColors
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Box
 import app.reved.ui.components.ActionMessage
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import java.util.Locale
 
@@ -163,7 +166,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
         Text("Put savings where pressure can't reach", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(
-            "reved makes a Squads vault on Solana devnet, owned by your wallet, and puts 0.05 free test SOL in it while today's allowance lasts. A Seeker Genesis Token, or 1,000 SKR or more in your wallet, gets it ahead of the daily limit. Squads enforces the wait on-chain, so nobody can skip it, reved included.",
+            "A Squads vault on Solana devnet, owned by your wallet, with 0.05 free test SOL to try it. Squads enforces the wait on-chain, so nobody can skip it, reved included.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -188,7 +191,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
             label = { Text("$trusted's reved key (optional)") },
             singleLine = true,
             shape = MaterialTheme.shapes.medium,
-            supportingText = { Text("They find it at the bottom of their Vault tab. Pick someone you'd trust with a no: they can cancel each withdrawal, and nothing lets you skip them. Leave it empty to try it with a stand-in on this phone.") },
+            supportingText = { Text("Someone you'd trust with a no. They find the key at the bottom of their Vault tab. Leave it empty to try a stand-in on this phone.") },
             colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         )
         Spacer(Modifier.height(10.dp))
@@ -197,6 +200,13 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
             onClick = { onCreate(friendKey, false, wait) },
             enabled = state.signedIn && !state.vault.busy,
             icon = Icons.Rounded.Lock,
+        )
+        Text(
+            "Holding a Seeker Genesis Token or 1,000 SKR moves you ahead of the daily limit.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp).fillMaxWidth(),
+            textAlign = TextAlign.Center,
         )
         if (state.vault.walletNeedsDevnet) {
             Spacer(Modifier.height(6.dp))
@@ -256,7 +266,8 @@ private fun BalanceCard(s: VaultState, trustedName: String, v: VaultUi) {
         Fact("Squads v4 vault", shortAddress(s.vault) + " · devnet")
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { uri.openUri("https://explorer.solana.com/address/${s.vault}?cluster=devnet") }) {
+            // Pulled left by the button's own padding so the link lines up with the text above.
+            TextButton(onClick = { uri.openUri("https://explorer.solana.com/address/${s.vault}?cluster=devnet") }, modifier = Modifier.offset(x = (-12).dp)) {
                 Icon(Icons.Rounded.OpenInNew, null, Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("See it on Solana Explorer")
@@ -319,6 +330,7 @@ private fun WithdrawalCard(
         Spacer(Modifier.height(10.dp))
         if (w.isTransfer) {
             Text("Withdraw $amount$to", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(4.dp))
         } else {
             Text("A change to this vault", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(4.dp))
@@ -343,6 +355,8 @@ private fun WithdrawalCard(
                         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
                     },
                     modifier = Modifier.fillMaxWidth(),
+                    // Amber on the amber card, not a stray mint button.
+                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = toneColors(Tone.Caution).fg, contentColor = MaterialTheme.colorScheme.surface),
                 ) {
                     Icon(Icons.Rounded.Share, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))

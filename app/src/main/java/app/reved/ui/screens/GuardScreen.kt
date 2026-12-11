@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,44 +93,44 @@ fun GuardScreen(
             Text(
                 "Set up your guard",
                 style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.padding(horizontal = 24.dp),
+                modifier = Modifier.padding(horizontal = 20.dp),
             )
             Text(
                 "reved steps in when a wallet opens during a call, after a remote-control app, or after a pushy message. Everything it notices stays on this phone.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
             )
         }
         item {
-            RevedCard(Modifier.padding(horizontal = 16.dp).appear(0)) {
-                Step(1, "See when a wallet opens", "Usage access. reved only checks which app is in front, never what's on screen.", guard.usageAccess) {
+            RevedCard(Modifier.padding(horizontal = 20.dp).appear(0)) {
+                Step(1, "See when a wallet opens", "Usage access: which app is in front, never the screen.", guard.usageAccess) {
                     open(Settings.ACTION_USAGE_ACCESS_SETTINGS)
                 }
                 // Newer Android versions restrict usage access for downloaded apps too.
                 if (!guard.usageAccess && Build.VERSION.SDK_INT >= 33) RestrictedSettingsHelp(step = 1)
-                Step(2, "Put the warning over your wallet", "Display over other apps, so the pause appears on top of the wallet.", guard.overlay) {
+                Step(2, "Show the pause over a wallet", "Display over other apps.", guard.overlay) {
                     open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
                 }
-                Step(3, "Keep the guard running", "A quiet notification shows while it's on.", guard.notifications) {
+                Step(3, "Keep the guard running", "A quiet notification while it's on.", guard.notifications) {
                     if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                Step(4, "Check your chats and email automatically", "Notification access. reved reads chat and email apps only, spots pushy messages on this phone, and checks links, tokens and quoted profits against CoinGecko by itself. Only a site's name, or a coin with its price, leaves the phone. Never the message.", guard.chats) {
+                Step(4, "Check chats and email", "Notification access. Messages stay on the phone.", guard.chats, more = "reved reads chat and email apps only, spots pushy messages on this phone, and checks links, tokens and quoted profits against CoinGecko by itself. Only a site's name, or a coin with its price, leaves the phone. Never the message.") {
                     open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 }
                 if (!guard.chats && Build.VERSION.SDK_INT >= 33 && guard.usageAccess) RestrictedSettingsHelp(step = 4)
-                Step(5, "Check new screenshots automatically (optional)", "Photo access. When you take a screenshot, or save a picture from WhatsApp, Telegram and the like, reved reads its text on this phone and checks any profit, link or token in it. Camera photos are left alone, and no picture leaves the phone.", guard.pictures) {
+                Step(5, "Check new screenshots", "Optional. Photo access. Pictures stay on the phone.", guard.pictures, more = "When you take a screenshot, or save a picture from WhatsApp, Telegram and the like, reved reads its text on this phone and checks any profit, link or token in it. Camera photos are left alone.") {
                     ask.launch(PictureWatcher.permission)
                 }
-                Step(6, "Spot every phone call (optional)", "reved already notices calls from the phone's sound mode. This also catches held calls.", guard.phone) {
+                Step(6, "Catch held calls too", "Optional. Phone state.", guard.phone, more = "reved already notices calls from the phone's sound mode. This adds calls on hold.") {
                     ask.launch(Manifest.permission.READ_PHONE_STATE)
                 }
             }
         }
-        item { TrustedCard(guard, onTrusted, Modifier.padding(horizontal = 16.dp).appear(1)) }
-        if (guard.remoteAccess.isNotEmpty()) item { RemoteAccessCard(guard.remoteAccess, Modifier.padding(horizontal = 16.dp)) }
+        item { TrustedCard(guard, onTrusted, Modifier.padding(horizontal = 20.dp).appear(1)) }
+        if (guard.remoteAccess.isNotEmpty()) item { RemoteAccessCard(guard.remoteAccess, Modifier.padding(horizontal = 20.dp)) }
         item {
-            Column(Modifier.padding(horizontal = 16.dp)) {
+            Column(Modifier.padding(horizontal = 20.dp)) {
                 PrimaryButton(
                     if (guard.on) "Switch the guard off" else "Switch the guard on",
                     onClick = { onSwitch(!guard.on) },
@@ -146,7 +147,7 @@ fun GuardScreen(
                 }
             }
         }
-        item { TryIt(guard, onSimulateCall, onPreview, onSampleChat, onClearChat, slowDemo, onSlowChat, Modifier.padding(horizontal = 16.dp).appear(3)) }
+        item { TryIt(guard, onSimulateCall, onPreview, onSampleChat, onClearChat, slowDemo, onSlowChat, Modifier.padding(horizontal = 20.dp).appear(3)) }
     }
 }
 
@@ -187,7 +188,8 @@ private fun RestrictedSettingsHelp(step: Int) {
 }
 
 @Composable
-private fun Step(n: Int, title: String, why: String, done: Boolean, onAllow: () -> Unit) {
+private fun Step(n: Int, title: String, why: String, done: Boolean, more: String? = null, onAllow: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
     Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
@@ -203,6 +205,16 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, onAllow: () 
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(why, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (more != null) {
+                Text(
+                    if (open) more else "Why?",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (open) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clickable(onClickLabel = if (open) "Hide" else "Why reved asks") { open = !open }
+                        .padding(vertical = 4.dp),
+                )
+            }
         }
         Spacer(Modifier.width(8.dp))
         if (done) {

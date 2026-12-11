@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -40,6 +42,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.contentColorFor
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -101,6 +105,8 @@ fun RevedCard(
                 },
             ),
         color = color,
+        // Tone colours aren't Material slots, so name the text colour or dark mode falls back to black.
+        contentColor = MaterialTheme.colorScheme.contentColorFor(color).takeOrElse { MaterialTheme.colorScheme.onSurface },
         shape = MaterialTheme.shapes.large,
     ) {
         Column(Modifier.padding(padding), content = content)
@@ -221,14 +227,15 @@ fun toneColors(tone: Tone): ToneColors {
     }
 }
 
+/**
+ * A verdict label. On a card already tinted with its tone it is a bare label that lines up with
+ * the card's text; [pill] gives it its own background for use on neutral surfaces.
+ */
 @Composable
-fun ToneChip(tone: Tone, text: String, modifier: Modifier = Modifier) {
+fun ToneChip(tone: Tone, text: String, modifier: Modifier = Modifier, pill: Boolean = false) {
     val c = toneColors(tone)
     Row(
-        modifier
-            .clip(CircleShape)
-            .background(c.bg)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+        if (pill) modifier.clip(CircleShape).background(c.bg).padding(horizontal = 12.dp, vertical = 6.dp) else modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(c.icon, contentDescription = null, tint = c.fg, modifier = Modifier.size(16.dp))
@@ -251,7 +258,7 @@ fun ReasonRow(tone: Tone, text: String) {
             contentAlignment = Alignment.Center,
         ) { Icon(c.icon, null, tint = c.fg, modifier = Modifier.size(14.dp)) }
         Spacer(Modifier.width(12.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(keepAddresses(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -295,6 +302,19 @@ fun NavScrim(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .height(130.dp)
             .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.45f to bg.copy(alpha = 0.85f), 1f to bg)),
+    )
+}
+
+/** Fades scrolled content out under the status bar, so cards never collide with the clock. */
+@Composable
+fun TopScrim(modifier: Modifier = Modifier) {
+    val bg = MaterialTheme.colorScheme.background
+    val top = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(top + 20.dp)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg, (top / (top + 20.dp)) to bg.copy(alpha = 0.92f), 1f to bg.copy(alpha = 0f))),
     )
 }
 
@@ -365,4 +385,7 @@ fun formatMoney(amount: Double, currency: String): String {
     return symbol + f.format(amount)
 }
 
-fun shortAddress(a: String) = if (a.length > 10) "${a.take(4)}…${a.takeLast(4)}" else a
+fun shortAddress(a: String) = if (a.length > 10) "${a.take(4)}\u2060…\u2060${a.takeLast(4)}" else a
+
+/** Keeps shortened addresses like "ExQR…pump" on one line wherever they appear in a sentence. */
+fun keepAddresses(text: String) = text.replace(Regex("(\\S)…(\\S)"), "$1\u2060…\u2060$2")

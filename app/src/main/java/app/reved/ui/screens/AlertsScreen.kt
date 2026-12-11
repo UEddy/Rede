@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -116,14 +117,14 @@ fun AlertsScreen(alerts: Load<AlertsFeed>, contentPadding: PaddingValues, onBack
                 "After every hack or leak, scammers send fake refunds and \"move your funds\" messages. Here's what really happened and what to do.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
             )
         }
         when (alerts) {
             is Load.Ready -> {
                 val sorted = alerts.value.alerts.sortedByDescending { it.onPhone }
-                itemsIndexed(sorted, key = { _, a -> a.id }) { i, a -> AlertCard(a, Modifier.padding(horizontal = 16.dp).appear(i)) }
-                item { BasicsCard(alerts.value.basics, Modifier.padding(horizontal = 16.dp)) }
+                itemsIndexed(sorted, key = { _, a -> a.id }) { i, a -> AlertCard(a, Modifier.padding(horizontal = 20.dp).appear(i)) }
+                item { BasicsCard(alerts.value.basics, Modifier.padding(horizontal = 20.dp)) }
             }
             is Load.Failed -> item { Text(alerts.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp)) }
             else -> item { WavyProgress(Modifier.padding(24.dp)) }
@@ -153,7 +154,7 @@ private fun AlertCard(a: SafetyAlert, modifier: Modifier = Modifier) {
             a.expect.forEach { ReasonRow(Tone.Danger, it) }
         }
         Spacer(Modifier.height(4.dp))
-        FlowRow {
+        FlowRow(Modifier.offset(x = (-12).dp)) {
             a.sources.forEach { (name, url) -> TextButton(onClick = { uri.openUri(url) }) { Text("Source: $name") } }
         }
     }

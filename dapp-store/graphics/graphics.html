@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- The dApp Store icon, banner and feature graphic. Open with #icon, #banner or #feature;
+     make_graphics.js screenshots each one at its listing size. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: "Figtree"; src: url(../../server/public/fonts/figtree.ttf) format("truetype"); font-weight: 300 900; }
+@font-face { font-family: "Instrument Serif"; src: url(../../server/public/fonts/instrument-serif.ttf) format("truetype"); }
+@font-face { font-family: "Instrument Serif"; font-style: italic; src: url(../../server/public/fonts/instrument-serif-italic.ttf) format("truetype"); }
+* { margin: 0; box-sizing: border-box; }
+body { background: #0B3A24; color: #F0F7F2; font-family: "Figtree", sans-serif; overflow: hidden; }
+.art { display: none; position: relative; overflow: hidden;
+  background: radial-gradient(circle at 82% 18%, #1F6F4A 0%, rgba(31, 111, 74, 0) 55%), #0B3A24; }
+.serif { font-family: "Instrument Serif", serif; font-weight: 400; letter-spacing: -0.01em; }
+em { color: #8FD9AD; }
+#icon { width: 512px; height: 512px; background: #0B3A24; display: none; place-items: center; }
+#icon svg { width: 512px; height: 512px; }
+#banner { width: 1200px; height: 600px; padding: 0 96px; align-items: center; gap: 64px; }
+#banner svg { width: 260px; height: 260px; flex: none; }
+#banner .word { font-size: 150px; line-height: 0.9; }
+#banner p { font-size: 40px; line-height: 1.2; margin-top: 22px; color: #D7E7DC; }
+#feature { width: 1200px; height: 1200px; padding: 120px; flex-direction: column; justify-content: center; }
+#feature svg { width: 280px; height: 280px; margin: 0 0 24px -30px; }
+#feature .word { font-size: 210px; line-height: 0.9; }
+#feature h2 { font-size: 92px; line-height: 1; margin: 40px 0 36px; }
+#feature p { font-size: 34px; line-height: 1.4; color: #C9DDCF; max-width: 22em; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <g id="lotus">
+      <path fill="#4FA77A" d="M54,80 C38,79 25,71 22.5,57 C21.8,51 22,44 23,38 C34,40 44,44 50,52 Z"/>
+      <path fill="#8FD9AD" d="M54,80 C70,79 83,71 85.5,57 C86.2,51 86,44 85,38 C74,40 64,44 58,52 Z"/>
+      <path fill="#BDEFCF" d="M54,25 C63,33 70.5,42 70.5,54 C70.5,65 63,73 54,80.5 C45,73 37.5,65 37.5,54 C37.5,42 45,33 54,25 Z"/>
+    </g>
+  </defs>
+</svg>
+
+<div id="icon" class="art"><svg viewBox="16 16 76 76"><use href="#lotus"/></svg></div>
+
+<div id="banner" class="art">
+  <svg viewBox="18 20 72 66"><use href="#lotus"/></svg>
+  <div>
+    <div class="word serif">reved</div>
+    <p>Real-time scam protection<br>for Solana Seeker.</p>
+  </div>
+</div>
+
+<div id="feature" class="art">
+  <svg viewBox="18 20 72 66"><use href="#lotus"/></svg>
+  <div class="word serif">reved</div>
+  <h2 class="serif">Breathe. <em>Then decide.</em></h2>
+  <p>A pause over your wallet when someone rushes you. Links, coins and profit screenshots checked against CoinGecko. Savings that wait, with a trusted person who can stop a withdrawal.</p>
+</div>
+
+<script>
+const id = location.hash.slice(1) || "banner";
+const el = document.getElementById(id);
+el.style.display = id === "icon" ? "grid" : "flex";
+</script>
+</body>
+</html>

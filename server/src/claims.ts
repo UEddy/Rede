@@ -156,15 +156,18 @@ export async function checkClaim(cg: CoinGecko, claim: Claim, now = Date.now()):
 
   if (claim.price != null) {
     if (claim.price > high * (1 + PRICE_TOLERANCE) || claim.price < low * (1 - PRICE_TOLERANCE)) {
-      const off = claim.price > high ? (claim.price / high - 1) * 100 : (1 - claim.price / low) * 100;
+      // "3 times the real price" reads faster than "201% off", and matches the pause screen.
+      const ratio = claim.price > high ? claim.price / high : low / claim.price;
+      const times = ratio < 10 ? ratio.toFixed(1).replace(/\.0$/, "") : ratio.toFixed(0);
+      const gap = claim.price > high ? `${times} times the real price` : `${times} times below the real price`;
       return {
         claim,
         coin: coinInfo,
         real,
         verdict: "fake_price",
         headline: !claim.date && claim.since
-          ? `${coin.symbol.toUpperCase()} hasn't traded at ${fmt(claim.price, currency)} since ${real.from}: the range was ${fmt(low, currency)} to ${fmt(high, currency)} (${off.toFixed(0)}% off). If the screen shows an older date, check it with that date.`
-          : `${coin.symbol.toUpperCase()} never traded at ${fmt(claim.price, currency)} in that period. The real range was ${fmt(low, currency)} to ${fmt(high, currency)} (${off.toFixed(0)}% off).`,
+          ? `${coin.symbol.toUpperCase()} hasn't traded at ${fmt(claim.price, currency)} since ${real.from}: the range was ${fmt(low, currency)} to ${fmt(high, currency)}, so the screen shows ${gap}. If it shows an older date, check it with that date.`
+          : `${coin.symbol.toUpperCase()} never traded at ${fmt(claim.price, currency)} in that period. The real range was ${fmt(low, currency)} to ${fmt(high, currency)}, so the screen shows ${gap}.`,
       };
     }
   }

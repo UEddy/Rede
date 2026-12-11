@@ -51,6 +51,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.reved.ui.components.NavItem
 import app.reved.ui.components.PillNav
 import app.reved.ui.components.NavScrim
+import app.reved.ui.components.TopScrim
 import app.reved.consent.Consent
 import app.reved.ui.screens.AgreeScreen
 import app.reved.ui.screens.AlertsScreen
@@ -247,6 +248,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             NavScrim(Modifier.align(Alignment.BottomCenter))
+            TopScrim(Modifier.align(Alignment.TopCenter))
             PillNav(
                 items = listOf(
                     NavItem("Home", Icons.Rounded.Home),

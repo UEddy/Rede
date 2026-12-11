@@ -3,6 +3,8 @@ package app.reved.ui.screens
 import app.reved.ui.components.Pulse
 import app.reved.ui.components.appear
 import app.reved.net.SeekerStatus
+import app.reved.net.Tone
+import app.reved.ui.components.toneColors
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -74,7 +76,7 @@ fun HomeScreen(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("reved", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
@@ -99,16 +101,16 @@ fun HomeScreen(
                 }
             }
         }
-        item { GuardCard(state.guard, onGuard, Modifier.padding(horizontal = 16.dp).appear(0)) }
-        if (state.guard.on) item { WeeklyCard(state.week, Modifier.padding(horizontal = 16.dp).appear(1)) }
+        item { GuardCard(state.guard, onGuard, Modifier.padding(horizontal = 20.dp).appear(0)) }
+        if (state.guard.on) item { WeeklyCard(state.week, Modifier.padding(horizontal = 20.dp).appear(1)) }
         if (state.guard.remoteAccess.isNotEmpty()) {
-            item { RemoteAccessCard(state.guard.remoteAccess, Modifier.padding(horizontal = 16.dp).appear(1)) }
+            item { RemoteAccessCard(state.guard.remoteAccess, Modifier.padding(horizontal = 20.dp).appear(1)) }
         }
         item {
             if (state.signedIn) {
-                WalletCard(state, onRefresh, Modifier.padding(horizontal = 16.dp).appear(2))
+                WalletCard(state, onRefresh, Modifier.padding(horizontal = 20.dp).appear(2))
             } else {
-                RevedCard(Modifier.padding(horizontal = 16.dp).appear(2), color = MaterialTheme.colorScheme.primaryContainer, onClick = onSignIn) {
+                RevedCard(Modifier.padding(horizontal = 20.dp).appear(2), color = MaterialTheme.colorScheme.primaryContainer, onClick = onSignIn) {
                     Eyebrow("What a scammer is after", color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f))
                     Spacer(Modifier.height(6.dp))
                     Text("Sign in to see what's at stake", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -122,14 +124,14 @@ fun HomeScreen(
             }
         }
         (state.seeker as? Load.Ready)?.value?.let { seeker ->
-            item { SeekerCard(seeker, Modifier.padding(horizontal = 16.dp).appear(3)) }
+            item { SeekerCard(seeker, Modifier.padding(horizontal = 20.dp).appear(3)) }
         }
-        item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 16.dp).appear(4)) }
+        item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 20.dp).appear(4)) }
         item {
-            Eyebrow("Something feel off? Check it", Modifier.padding(start = 28.dp, top = 10.dp, bottom = 2.dp))
+            Eyebrow("Something feel off? Check it", Modifier.padding(start = 20.dp, top = 10.dp, bottom = 2.dp))
         }
         item {
-            Column(Modifier.padding(horizontal = 16.dp).appear(5), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(horizontal = 20.dp).appear(5), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CheckTile(Icons.Rounded.Language, "Is this trading site real?", "Compared with every exchange CoinGecko tracks") { onCheck(CheckMode.Site) }
                 CheckTile(Icons.Rounded.Screenshot, "Are these profits real?", "Screenshot prices against real history") { onCheck(CheckMode.Screenshot) }
             }
@@ -222,61 +224,63 @@ private fun WalletCard(state: AppState, onRefresh: () -> Unit, modifier: Modifie
     }
 }
 
-/** Seeker Genesis Token, SKR in your currency, and a warning if the wallet holds fake SKR. */
+/** Seeker Genesis Token, SKR in your currency, and a separate warning card if the wallet holds fake SKR. */
 @Composable
 fun SeekerCard(seeker: SeekerStatus, modifier: Modifier = Modifier) {
     val fake = seeker.lookalikes.firstOrNull()
-    val container = if (fake != null) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLowest
-    val onContainer = if (fake != null) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface
-    RevedCard(modifier, color = container) {
+    Column(modifier) {
         if (fake != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.GppMaybe, null, tint = onContainer, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Eyebrow("Fake SKR in this wallet", color = onContainer)
-            }
-            Spacer(Modifier.height(6.dp))
-            Text("\u201c${fake.name}\u201d isn't the real SKR", style = MaterialTheme.typography.titleLarge, color = onContainer)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "It uses the symbol ${fake.symbol}, but its address is ${short(fake.mint)}. Real SKR is ${short(SeekerStatus.SKR_MINT)}. " +
-                    "Don't swap it, and ignore any site that asks you to claim or verify it.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = onContainer.copy(alpha = 0.85f),
-            )
-            Spacer(Modifier.height(14.dp))
-        }
-        Eyebrow("Seeker", color = onContainer.copy(alpha = 0.7f))
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                if (seeker.genesisMint != null) Icons.Rounded.Verified else Icons.Rounded.Info,
-                null,
-                tint = if (seeker.genesisMint != null) MaterialTheme.colorScheme.primary else onContainer.copy(alpha = 0.5f),
-                modifier = Modifier.size(22.dp),
-            )
-            Spacer(Modifier.width(10.dp))
-            Column {
+            val danger = toneColors(Tone.Danger)
+            RevedCard(color = danger.bg) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.GppMaybe, null, tint = danger.fg, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Eyebrow("Fake SKR in this wallet", color = danger.fg)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("\u201c${fake.name}\u201d isn't the real SKR", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(6.dp))
                 Text(
-                    if (seeker.genesisMint != null) "Seeker Genesis Token${seeker.memberNumber?.let { " #$it" } ?: ""}" else "No Seeker Genesis Token in this wallet",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = onContainer,
+                    "It uses the symbol ${fake.symbol}, but its address is ${shortAddress(fake.mint)}. Real SKR is ${shortAddress(SeekerStatus.SKR_MINT)}. " +
+                        "Don't swap it, and ignore any site that asks you to claim or verify it.",
+                    style = MaterialTheme.typography.bodyMedium,
                 )
-                if (seeker.genesisMint != null) {
-                    Text("Checked on Solana: mint authority, metadata and group all match", style = MaterialTheme.typography.bodySmall, color = onContainer.copy(alpha = 0.7f))
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+        RevedCard {
+            Eyebrow("Seeker")
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (seeker.genesisMint != null) Icons.Rounded.Verified else Icons.Rounded.Info,
+                    null,
+                    tint = if (seeker.genesisMint != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(
+                        if (seeker.genesisMint != null) "Seeker Genesis Token${seeker.memberNumber?.let { " #$it" } ?: ""}" else "No Seeker Genesis Token in this wallet",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    if (seeker.genesisMint != null) {
+                        Text("Checked on Solana: mint authority, metadata and group all match", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text("%,.0f SKR".format(seeker.skrAmount), style = MaterialTheme.typography.headlineSmall, color = onContainer)
-            Spacer(Modifier.width(10.dp))
-            seeker.skrValue?.let {
-                Text(formatMoney(it, seeker.currency), style = MaterialTheme.typography.bodyLarge, color = onContainer.copy(alpha = 0.75f), modifier = Modifier.padding(bottom = 2.dp))
+            Spacer(Modifier.height(16.dp))
+            Text("Real SKR", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text("%,.0f SKR".format(seeker.skrAmount), style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.width(10.dp))
+                seeker.skrValue?.let {
+                    Text(formatMoney(it, seeker.currency), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 2.dp))
+                }
             }
+            Spacer(Modifier.height(10.dp))
+            Attribution()
         }
-        Spacer(Modifier.height(10.dp))
-        Attribution()
     }
 }
 

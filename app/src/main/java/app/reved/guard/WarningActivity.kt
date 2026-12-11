@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -66,6 +68,8 @@ import app.reved.ui.components.Eyebrow
 import app.reved.ui.components.PrimaryButton
 import app.reved.ui.components.RevedCard
 import app.reved.ui.components.WavyProgress
+import app.reved.ui.components.keepAddresses
+import app.reved.ui.components.shortAddress
 import app.reved.ui.components.ToneChip
 import app.reved.net.Tone
 import app.reved.chat.ChatScanner
@@ -215,10 +219,12 @@ fun WarningScreen(
         val short = maxHeight < 720.dp
         // The choices stay pinned on screen; only the explanation above them scrolls on small phones.
         Column(Modifier.fillMaxSize()) {
+          val scroll = rememberScrollState()
+          Box(Modifier.weight(1f)) {
             Column(
                 Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
+                    .fillMaxSize()
+                    .verticalScroll(scroll)
                     .padding(horizontal = 24.dp, vertical = 16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -258,7 +264,7 @@ fun WarningScreen(
                         Spacer(Modifier.height(8.dp))
                         when (sent) {
                             is Load.Ready -> {
-                                ToneChip(sent.value.tone, sent.value.label)
+                                ToneChip(sent.value.tone, sent.value.label, pill = true)
                                 Spacer(Modifier.height(6.dp))
                                 Attribution(onchain = sent.value.onchain)
                                 Spacer(Modifier.height(6.dp))
@@ -295,6 +301,28 @@ fun WarningScreen(
                     }
                 }
             }
+            // Scrolled text fades out at both edges instead of being sliced mid-line.
+            if (scroll.canScrollBackward) {
+                val bg = MaterialTheme.colorScheme.background
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0f)))),
+                )
+            }
+            if (scroll.canScrollForward) {
+                val bg = MaterialTheme.colorScheme.background
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(36.dp)
+                        .background(Brush.verticalGradient(listOf(bg.copy(alpha = 0f), bg))),
+                )
+            }
+          }
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = 4.dp)) {
                 PrimaryButton(
                     if (trustedName.isNotBlank()) "Call $trustedName" else "Call someone you trust",
@@ -318,7 +346,13 @@ fun WarningScreen(
                     )
                     else -> {
                         val wait = ((continueAt - now) / 1000).coerceAtLeast(0)
-                        TextButton(onClick = onContinue, enabled = wait == 0L, modifier = Modifier.fillMaxWidth()) {
+                        TextButton(
+                            onClick = onContinue,
+                            enabled = wait == 0L,
+                            modifier = Modifier.fillMaxWidth(),
+                            // Readable while it counts down (the default disabled grey is about 2:1).
+                            colors = ButtonDefaults.textButtonColors(disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                        ) {
                             Text(if (wait > 0) "Continue to $wallet in ${wait}s" else "I'm sure. Continue to $wallet")
                         }
                     }
@@ -350,7 +384,9 @@ private fun WhyRow(r: Reason, now: Long, danger: Color) {
             contentAlignment = Alignment.Center,
         ) { Icon(icon, null, tint = danger, modifier = Modifier.size(16.dp)) }
         Spacer(Modifier.width(12.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 5.dp))
+        // A pasted contract address is 44 unbroken characters: show it short so the quote stays readable.
+        val shown = keepAddresses(text.replace(Regex("[1-9A-HJ-NP-Za-km-z]{32,44}")) { shortAddress(it.value) })
+        Text(shown, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 5.dp))
     }
 }
 

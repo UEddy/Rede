@@ -11,6 +11,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -79,6 +87,7 @@ import app.reved.ui.components.RevedCard
 import app.reved.ui.components.ToneChip
 import app.reved.ui.components.WavyProgress
 import app.reved.ui.components.shortAddress
+import app.reved.ui.components.keepAddresses
 import app.reved.ui.components.toneColors
 import app.reved.ui.rememberHaptics
 
@@ -100,22 +109,38 @@ fun CheckScreen(
         state.checkPrefill?.let { site = it.text }
     }
 
+    val scroll = rememberScrollState()
+    val current = when (mode) {
+        CheckMode.Site -> if (state.token !is Load.Idle) state.token else state.platform
+        CheckMode.Screenshot -> state.screenshot
+    }
+    // A fresh answer scrolls up to meet you, so the verdict is never left under the fold.
+    var resultTop by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val lead = with(density) { (12.dp - contentPadding.calculateTopPadding()).roundToPx() }
+    LaunchedEffect(current) {
+        if (current is Load.Ready) {
+            withFrameNanos { }
+            if (resultTop > scroll.viewportSize * 0.45f) scroll.animateScrollTo((resultTop - lead).coerceAtLeast(0))
+        }
+    }
+
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(contentPadding)
             .padding(horizontal = 20.dp),
     ) {
         Text("Reality check", style = MaterialTheme.typography.displaySmall)
         Spacer(Modifier.height(6.dp))
         Text(
-            "Links, tokens and profit claims in your messages and screenshots are checked as they arrive. You don't paste or share anything.",
+            "Links, coins and profit claims in your messages, checked as they arrive.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(16.dp))
-        AutoChecks(state.guard, onTurnOnAuto)
+        AutoChecks(state.guard, onTurnOnAuto, compact = current !is Load.Idle)
         Spacer(Modifier.height(24.dp))
         Eyebrow("Got it some other way? Check it here")
         Spacer(Modifier.height(10.dp))
@@ -128,6 +153,7 @@ fun CheckScreen(
                 Spacer(Modifier.height(12.dp))
                 PrimaryButton("Check it", onClick = { keyboard?.hide(); onCheckSite(site) }, enabled = site.isNotBlank(), icon = Icons.Rounded.Search)
                 Spacer(Modifier.height(20.dp))
+                Box(Modifier.onGloballyPositioned { resultTop = it.positionInParent().y.toInt() })
                 if (state.token !is Load.Idle) {
                     Result(state.token, haptics::confirm, haptics::reject, { it.tone }) { TokenCard(it) }
                 } else {
@@ -138,6 +164,7 @@ fun CheckScreen(
                 // Once there's an answer it comes first; the picker moves under it for the next one.
                 val answered = state.screenshot !is Load.Idle
                 if (!answered) ScreenshotPicker(onScreenshot, onSampleScreenshot, compact = false)
+                Box(Modifier.onGloballyPositioned { resultTop = it.positionInParent().y.toInt() })
                 Result(state.screenshot, haptics::confirm, haptics::reject, { it.result?.tone ?: Tone.Neutral }) { ScreenshotCard(it) }
                 if (answered) {
                     Spacer(Modifier.height(16.dp))
@@ -231,16 +258,20 @@ private fun <T> Result(
 private fun VerdictCard(tone: Tone, chip: String, title: String, detail: String?, onchain: Boolean = false, body: @Composable () -> Unit) {
     val c = toneColors(tone)
     RevedCard(Modifier.appear(), color = c.bg) {
-        ToneChip(tone, chip, Modifier.background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.6f), CircleShape))
+        ToneChip(tone, chip)
         Spacer(Modifier.height(12.dp))
         Text(
-            title,
-            style = if (title.length > 48) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
+            keepAddresses(title),
+            style = when {
+                title.any(Char::isDigit) -> MaterialTheme.typography.headlineSmall
+                title.length > 48 -> MaterialTheme.typography.headlineMedium
+                else -> MaterialTheme.typography.headlineLarge
+            },
             color = MaterialTheme.colorScheme.onSurface,
         )
         if (detail != null) {
             Spacer(Modifier.height(8.dp))
-            Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(keepAddresses(detail), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
         }
         Spacer(Modifier.height(12.dp))
         body()
@@ -434,11 +465,21 @@ internal fun price(amount: Double, currency: String): String {
 
 /** What reved checked by itself as messages arrived, or how to turn that on. */
 @Composable
-private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit) {
+private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolean = false) {
+    if (compact) {
+        RevedCard(padding = 0.dp) {
+            Row(Modifier.padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Checked for you", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                ToneChip(if (guard.autoChecks) Tone.Safe else Tone.Neutral, if (guard.autoChecks) "On" else "Off", pill = true)
+                if (!guard.autoChecks) TextButton(onClick = onTurnOn) { Text("Turn on") } else Spacer(Modifier.width(10.dp).height(48.dp))
+            }
+        }
+        return
+    }
     RevedCard(padding = 18.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Checked for you", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            ToneChip(if (guard.autoChecks) Tone.Safe else Tone.Neutral, if (guard.autoChecks) "On" else "Off")
+            ToneChip(if (guard.autoChecks) Tone.Safe else Tone.Neutral, if (guard.autoChecks) "On" else "Off", pill = true)
         }
         Spacer(Modifier.height(6.dp))
         when {
@@ -464,12 +505,12 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit) {
                 )
                 Spacer(Modifier.height(4.dp))
                 guard.scans.take(4).forEach { scan ->
-                    ReasonRow(if (scan.flagged) Tone.Danger else Tone.Neutral, "${scan.app} · ${scan.what}, ${ago(scan.at)}\n${scan.headline}")
+                    ReasonRow(if (scan.flagged) Tone.Danger else if (scan.headline.startsWith("This is the real")) Tone.Safe else Tone.Neutral, "${scan.app} · ${scan.what}, ${ago(scan.at)}\n${scan.headline}")
                 }
             }
         }
         if (guard.autoChecks && !guard.pictures) {
-            TextButton(onClick = onTurnOn, modifier = Modifier.padding(top = 4.dp)) { Text("Check new screenshots too") }
+            TextButton(onClick = onTurnOn, modifier = Modifier.padding(top = 4.dp).offset(x = (-12).dp)) { Text("Check new screenshots too") }
         }
     }
 }

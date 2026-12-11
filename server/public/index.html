@@ -26,7 +26,7 @@ a { color: var(--verde40); }
 header { display: flex; align-items: center; justify-content: space-between; padding: 28px 0; }
 header .logo { font-size: 40px; color: var(--verde20); text-decoration: none; }
 header nav a { margin-left: 22px; color: var(--sage30); text-decoration: none; font-weight: 500; }
-.hero { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 48px; align-items: center; padding: 24px 0 64px; }
+.hero { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 56px; align-items: center; padding: 8px 0 64px; }
 .hero h1 { font-size: clamp(48px, 7vw, 84px); line-height: 0.98; margin: 0 0 20px; }
 .hero h1 em { color: var(--verde40); }
 .hero p.lead { font-size: 20px; color: var(--sage30); max-width: 34em; margin: 0 0 28px; }
@@ -35,26 +35,29 @@ header nav a { margin-left: 22px; color: var(--sage30); text-decoration: none; f
 .btn.ghost { color: var(--verde20); border: 1.5px solid var(--sage80); margin-left: 8px; }
 .small { font-size: 14px; color: var(--sage50); margin-top: 14px; }
 .phone { border-radius: 36px; overflow: hidden; box-shadow: 0 30px 60px -20px rgba(11, 58, 36, 0.35); border: 8px solid var(--verde10); background: var(--verde10); }
-.phone img { display: block; width: 100%; }
-.hero .phone { max-width: 340px; justify-self: center; }
+.phone img { display: block; width: 100%; height: auto; aspect-ratio: 540 / 1201; }
+.hero .phone { max-width: 300px; justify-self: center; }
 section { padding: 56px 0; }
 h2 { font-size: clamp(36px, 5vw, 54px); line-height: 1.05; margin: 0 0 12px; }
 .sub { color: var(--sage30); max-width: 40em; margin: 0 0 36px; font-size: 18px; }
 .why { background: var(--verde20); color: #fff; border-radius: 40px; padding: 48px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 48px; }
 .why h3 { font-size: 30px; margin: 0 0 8px; color: var(--verde80); }
 .why p { margin: 0; color: #d7e7dc; }
-.features { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
-.card { background: #fff; border-radius: 32px; padding: 32px; display: grid; grid-template-columns: 1fr 150px; gap: 24px; align-items: start; }
+.features { display: grid; gap: 20px; }
+.card { background: #fff; border-radius: 36px; padding: 44px 56px; display: grid; grid-template-columns: 1fr 230px; gap: 64px; align-items: center; }
+.card.flip { grid-template-columns: 230px 1fr; }
+.card.flip .phone { order: -1; }
+.card > div:first-child { max-width: 36em; }
 .card.mint { background: var(--verde90); }
 .card.amber { background: var(--amber90); }
 .card.coral { background: var(--coral90); }
 .card .tag { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sage30); }
-.card h3 { font-size: 23px; margin: 6px 0 10px; line-height: 1.2; }
-.card p { margin: 0 0 10px; color: var(--sage30); font-size: 16px; }
-.card .phone { border-width: 5px; border-radius: 20px; box-shadow: none; }
+.card h3 { font-size: 40px; margin: 8px 0 14px; line-height: 1.05; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; }
+.card p { margin: 0 0 12px; color: var(--sage30); font-size: 17px; }
+.card .phone { border-width: 6px; border-radius: 26px; box-shadow: 0 24px 48px -24px rgba(11, 58, 36, 0.35); }
 .steps { counter-reset: s; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 .steps div { background: var(--sage95); border-radius: 24px; padding: 24px; }
-.steps div::before { counter-increment: s; content: counter(s); font-family: "Instrument Serif", Georgia, serif; font-size: 44px; color: var(--verde40); display: block; line-height: 1; margin-bottom: 8px; }
+.steps div::before { counter-increment: s; content: counter(s); font-family: "Figtree", system-ui, sans-serif; font-weight: 700; font-size: 15px; color: #fff; background: var(--verde40); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; line-height: 1; margin-bottom: 14px; }
 .proof { background: #fff; border-radius: 32px; padding: 36px; }
 .proof table { width: 100%; border-collapse: collapse; font-size: 16px; }
 .proof td { padding: 12px 8px; border-top: 1px solid var(--sage95); vertical-align: top; }
@@ -67,12 +70,23 @@ h2 { font-size: clamp(36px, 5vw, 54px); line-height: 1.05; margin: 0 0 12px; }
 .privacy p { margin: 0; color: var(--sage30); font-size: 16px; }
 .cg { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .cg::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--verde40); }
+.cta { background: var(--verde20); color: #fff; border-radius: 40px; padding: 64px 48px; text-align: center; }
+.cta h2 { color: #fff; font-size: clamp(44px, 6vw, 72px); margin: 0 0 14px; }
+.cta h2 em { color: var(--verde80); }
+.cta p { color: #d7e7dc; margin: 0 auto 28px; max-width: 30em; }
+.cta .btn.primary { background: var(--verde80); color: var(--verde10); }
+.cta .small { color: #a9c4b2; }
 footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 @media (max-width: 860px) {
   .hero, .features, .privacy { grid-template-columns: 1fr; }
   .why, .steps { grid-template-columns: 1fr; padding: 32px; }
   .steps { padding: 0; }
-  .card { grid-template-columns: 1fr 110px; padding: 24px; }
+  .card, .card.flip { grid-template-columns: 1fr; padding: 32px 24px; gap: 28px; }
+  .card.flip .phone { order: 0; }
+  .card .phone { width: 70%; max-width: 260px; justify-self: center; }
+  .card h3 { font-size: 34px; }
+  .hero .phone { max-width: 260px; }
+  .cta { padding: 48px 24px; }
   header nav { display: none; }
   .btn.ghost { margin: 10px 0 0; }
 }
@@ -88,7 +102,7 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
   <div class="hero">
     <div>
       <h1 class="serif">Real-time scam protection <em>for Solana Seeker.</em></h1>
-      <p class="lead">Someone on the phone wants you to send SOL in the next ten minutes. reved puts a pause over your wallet before you can, checks what they sent you against CoinGecko, and keeps your savings in a vault where withdrawals have to wait.</p>
+      <p class="lead">Someone on the phone wants you to send SOL in the next ten minutes. reved puts a pause over your wallet, checks what they sent against CoinGecko, and keeps your savings where withdrawals have to wait.</p>
       <a class="btn primary" href="/reved.apk">Download for Android</a><a class="btn ghost" href="#how">See how it works</a>
       <p class="small">Version 1.0 · 17 MB · Android 8 or later · Made for Seeker<br>If Play Protect blocks the download, pause "Scan apps with Play Protect" in the Play Store while you install.</p>
     </div>
@@ -110,32 +124,31 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
     <div class="features">
       <div class="card coral">
         <div><span class="tag">Pressure guard</span><h3>A pause before your wallet opens</h3>
-          <p>Open your wallet during a call, or within an hour of a pushy message in WhatsApp, Telegram, Signal, X, Discord, SMS or email, and reved covers it with a pause. The pause quotes the message and shows what the wallet holds in your currency, priced by CoinGecko. If the message named a coin or a link, the pause also shows what CoinGecko says about it, such as a coin that is five minutes old with almost nothing in its pools. Slow scams count too: a wrong-number hello, then warmth, then a trading uncle adds up to a warning, though no single message would.</p>
-          <p>reved also tells you if AnyDesk, TeamViewer or another remote access app is on your phone.</p></div>
-        <div class="phone"><img src="/img/warning-coin.webp" alt="The pause, with CoinGecko's verdict on the coin a message pushed" loading="lazy"></div>
+          <p>Open a wallet during a call, or within an hour of a pushy message, and reved covers it with a pause. It quotes the message, shows what the wallet holds, and adds CoinGecko's verdict on any coin or link the message pushed.</p>
+          <p>Slow scams count too: a wrong-number hello, then warmth, then a trading tip adds up to a warning.</p></div>
+        <div class="phone"><img src="/img/warning-coin.webp" alt="The pause, with CoinGecko's verdict on the coin a message pushed" width="540" height="1201" loading="lazy"></div>
       </div>
-      <div class="card">
-        <div><span class="tag">Reality Check</span><h3>Fake sites and fake profits, checked against CoinGecko</h3>
-          <p>Links in your chats and email are checked against the exchanges CoinGecko tracks, close to 900 of them, and the main Solana wallets and apps, so binance-support.net doesn't pass for Binance and phantom-app.org doesn't pass for Phantom.</p>
-          <p>When someone pushes a Solana token, reved reads CoinGecko's onchain data: how old its pools are, how much can be sold back, how much the largest wallets hold, and whether its creator can still mint or freeze it.</p>
-          <p>Screenshot someone's profits, or save the picture they sent, and reved reads it on your phone by itself. Each price is compared with what the coin traded at on the date shown.</p></div>
-        <div class="phone"><img src="/img/check-profits.webp" alt="Profit screenshot check" loading="lazy"></div>
+      <div class="card flip">
+        <div><span class="tag">Reality check</span><h3>Fake sites and fake profits, checked against CoinGecko</h3>
+          <p>Links in your chats are compared with the close to 900 exchanges CoinGecko tracks, so binance-support.net doesn't pass for Binance. A pushed Solana token gets CoinGecko's onchain read: pool age, money in its pools, top holders, and whether its creator can still mint or freeze it.</p>
+          <p>Profit screenshots are read on your phone, and each price is compared with what the coin really traded at on that date.</p></div>
+        <div class="phone"><img src="/img/check-profits.webp" alt="Profit screenshot check" width="540" height="1201" loading="lazy"></div>
       </div>
       <div class="card mint">
-        <div><span class="tag">Cool-off Vault</span><h3>Savings that can't be rushed</h3>
-          <p>No app can freeze a wallet, so the vault is a separate account: you move the SOL you are saving into a Squads v4 vault on Solana, and your own wallet owns it. It holds SOL only for now. Spending money stays in your wallet, under the pressure guard.</p>
-          <p>You choose the wait when you make the vault: 24 hours for savings, or 2 minutes to try it. A withdrawal waits that long before it can go out, and your trusted person can cancel it from their own phone. The wait is written into the vault, so the app can't shorten it and neither can you. They can cancel an attempt to remove them too, so pick someone who will let it through when it's really you.</p></div>
-        <div class="phone"><img src="/img/vault.webp" alt="Vault withdrawal waiting" loading="lazy"></div>
+        <div><span class="tag">Cool-off vault</span><h3>Savings that can't be rushed</h3>
+          <p>Move the SOL you're saving into a Squads v4 vault your own wallet owns. A withdrawal waits 24 hours, or 2 minutes to try it, and your trusted person can cancel it from their phone.</p>
+          <p>The wait is written into the vault on Solana, so neither the app nor you can shorten it.</p></div>
+        <div class="phone"><img src="/img/vault.webp" alt="Vault withdrawal waiting" width="540" height="1201" loading="lazy"></div>
       </div>
-      <div class="card amber">
+      <div class="card amber flip">
         <div><span class="tag">Breach alerts</span><h3>Breach alerts, before the follow-up scam</h3>
-          <p>When SafePal leaked buyers' names and home addresses, the risk moved to letters and calls that use your real name. reved's alerts say what to do after a breach and which fake messages to expect, and flag the ones involving an app on your phone. Once a week, it sums up what it checked and caught.</p></div>
-        <div class="phone"><img src="/img/alerts.webp" alt="Breach alerts" loading="lazy"></div>
+          <p>After a leak like SafePal's, scammers send letters and calls that use your real name. reved says what to do, which fake messages to expect, and flags breaches that involve apps on your phone.</p></div>
+        <div class="phone"><img src="/img/alerts.webp" alt="Breach alerts" width="540" height="1201" loading="lazy"></div>
       </div>
       <div class="card">
         <div><span class="tag">Made for Seeker</span><h3>A real Genesis Token, and no fake SKR</h3>
-          <p>reved checks your Seeker Genesis Token on-chain: its mint authority, its metadata and the token group it belongs to. A copy with the right name fails. Your SKR is priced by CoinGecko, and any other token in your wallet calling itself SKR is marked fake. One is listed on GeckoTerminal right now. A Genesis Token, or 1,000 SKR or more, also puts you first for a vault with test SOL in it.</p></div>
-        <div class="phone"><img src="/img/seeker.webp" alt="Seeker Genesis Token and SKR on the Home screen" loading="lazy"></div>
+          <p>reved verifies your Seeker Genesis Token on-chain, prices your SKR with CoinGecko, and marks any copycat calling itself SKR as fake. Genesis holders also go first for a test vault.</p></div>
+        <div class="phone"><img src="/img/seeker.webp" alt="Seeker Genesis Token and SKR on the Home screen" width="540" height="1201" loading="lazy"></div>
       </div>
     </div>
   </section>
@@ -179,6 +192,14 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
 </div>
 
 <div class="wrap">
+  <section style="padding-bottom:0">
+    <div class="cta">
+      <h2 class="serif">Breathe. <em>Then decide.</em></h2>
+      <p>Free, no account, and nothing leaves your wallet without you.</p>
+      <a class="btn primary" href="/reved.apk">Download for Android</a>
+      <p class="small">Version 1.0 · 17 MB · Android 8 or later · Made for Seeker</p>
+    </div>
+  </section>
   <footer>
     <span>reved · Made for the Seeker Mobile Apps track · <a href="/privacy">Privacy note</a></span>
     <a class="cg" href="https://www.coingecko.com/en/api">Data provided by CoinGecko</a>

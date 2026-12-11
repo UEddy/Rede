@@ -48,8 +48,6 @@ import androidx.compose.ui.unit.dp
 import app.reved.ui.components.Attribution
 import app.reved.ui.components.PrimaryButton
 import app.reved.ui.components.WavyProgress
-import app.reved.ui.theme.Verde40
-import app.reved.ui.theme.Verde60
 import app.reved.ui.theme.Verde80
 import app.reved.ui.theme.Verde90
 
@@ -140,8 +138,9 @@ private fun Point(icon: ImageVector, text: String, short: Boolean = false, modif
     val size = if (short) 30.dp else 36.dp
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(size)) { drawCircle(Verde90.copy(alpha = 0.7f)) }
-            Icon(icon, null, tint = Verde40, modifier = Modifier.size(size * 0.53f))
+            val ring = MaterialTheme.colorScheme.primaryContainer
+            Canvas(Modifier.size(size)) { drawCircle(ring) }
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(size * 0.53f))
         }
         Spacer(Modifier.width(14.dp))
         Text(
@@ -152,26 +151,26 @@ private fun Point(icon: ImageVector, text: String, short: Boolean = false, modif
     }
 }
 
-/** Hand-drawn leaf cluster: the "verde" in reved. The leaves sway a little, out of step. */
+/** reved's lotus, the same three petals as the app icon, drawn large. The petals sway a little, out of step. */
 @Composable
 fun Leaves(modifier: Modifier = Modifier) {
     val a = sway(3f, 4200)
     val b = sway(4f, 5300)
     Canvas(modifier) {
-        val c = Offset(size.width * 0.62f, size.height * 0.95f)
-        leaf(c, size.height * 0.95f, -18f + a, Verde40)
-        leaf(c, size.height * 0.80f, -52f + b, Verde60)
-        leaf(c, size.height * 0.70f, 20f - a, Verde80)
-        leaf(c, size.height * 0.52f, 58f - b, Verde90)
-        leaf(c, size.height * 0.48f, -84f + b * 0.7f, Verde80.copy(alpha = 0.8f))
-        drawCircle(Verde90, radius = size.height * 0.07f, center = Offset(size.width * 0.18f, size.height * 0.3f))
-        drawCircle(Verde80.copy(alpha = 0.5f), radius = size.height * 0.035f, center = Offset(size.width * 0.28f, size.height * 0.12f))
+        // Lined up with the left-aligned headline below it, like the mark in the app icon.
+        val h = size.height
+        val c = Offset(h * 0.62f, h * 0.97f)
+        leaf(c, h * 0.62f, -52f + b, Color(0xFF4FA77A), width = 0.44f)
+        leaf(c, h * 0.62f, 52f - a, Verde80, width = 0.44f)
+        leaf(c, h * 0.9f, a * 0.4f, Verde90, width = 0.36f)
+        drawCircle(Verde90, radius = h * 0.05f, center = Offset(h * 1.42f, h * 0.3f))
+        drawCircle(Verde80.copy(alpha = 0.5f), radius = h * 0.025f, center = Offset(h * 1.58f, h * 0.12f))
     }
 }
 
-private fun DrawScope.leaf(base: Offset, length: Float, angle: Float, color: Color) {
+private fun DrawScope.leaf(base: Offset, length: Float, angle: Float, color: Color, width: Float = 0.34f) {
     rotate(angle, pivot = base) {
-        val w = length * 0.34f
+        val w = length * width
         val p = Path().apply {
             moveTo(base.x, base.y)
             cubicTo(base.x - w, base.y - length * 0.35f, base.x - w * 0.7f, base.y - length * 0.8f, base.x, base.y - length)
@@ -179,6 +178,5 @@ private fun DrawScope.leaf(base: Offset, length: Float, angle: Float, color: Col
             close()
         }
         drawPath(p, color)
-        drawLine(Color.White.copy(alpha = 0.35f), base, Offset(base.x, base.y - length * 0.9f), strokeWidth = 3f)
     }
 }
