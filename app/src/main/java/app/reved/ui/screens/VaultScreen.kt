@@ -75,6 +75,7 @@ fun VaultScreen(
     onDeposit: (amount: String) -> Unit = {},
     onWithdraw: (amount: String, to: String) -> Unit = { _, _ -> },
     onSend: (Int) -> Unit = {},
+    onTryEarly: (Int) -> Unit = {},
     onCancel: (index: Int, asTrusted: Boolean) -> Unit = { _, _ -> },
     onCancelGuarded: (Int) -> Unit = {},
     onRefresh: () -> Unit = {},
@@ -119,7 +120,7 @@ fun VaultScreen(
                 BalanceCard(s, state.guard.trustedName.ifBlank { "Trusted person" }, v)
                 Spacer(Modifier.height(14.dp))
                 s.withdrawals.forEach { w ->
-                    WithdrawalCard(w, s, now, trusted, v.demoTrusted, state.apiBase, onSend, onCancel)
+                    WithdrawalCard(w, s, now, trusted, v.demoTrusted, state.apiBase, onSend, onTryEarly, onCancel)
                     Spacer(Modifier.height(14.dp))
                 }
                 WithdrawCard(state, v.busy, onWithdraw)
@@ -281,6 +282,7 @@ private fun WithdrawalCard(
     demoTrusted: Boolean,
     apiBase: String,
     onSend: (Int) -> Unit,
+    onTryEarly: (Int) -> Unit,
     onCancel: (Int, Boolean) -> Unit,
 ) {
     val context = LocalContext.current
@@ -347,7 +349,7 @@ private fun WithdrawalCard(
                 }
                 // Lets you see for yourself that the wait is enforced on-chain, not by this app.
                 if (w.isTransfer) {
-                    TextButton(onClick = { onSend(w.index) }, modifier = Modifier.fillMaxWidth()) { Text("Try to send it now") }
+                    TextButton(onClick = { onTryEarly(w.index) }, modifier = Modifier.fillMaxWidth()) { Text("Try to send it now") }
                 }
             }
             "ready" -> {
@@ -438,6 +440,7 @@ private fun HowItWorks(myKey: String?) {
             Spacer(Modifier.height(8.dp))
             Text(myKey, style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = {
+                app.reved.vault.GuardianWatch.shared(context)
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "My reved key, so I can be your trusted person: $myKey"), null))
             }) { Text("Share my key") }
         }

@@ -237,6 +237,7 @@ class MainActivity : ComponentActivity() {
                         onDeposit = { vm.deposit(this@MainActivity, it) },
                         onWithdraw = { amount, to -> vm.startWithdrawal(this@MainActivity, amount, to) },
                         onSend = { vm.sendWithdrawal(this@MainActivity, it) },
+                        onTryEarly = { vm.trySendEarly(it) },
                         onCancel = { index, asTrusted -> vm.cancelWithdrawal(this@MainActivity, index, asTrusted) },
                         onCancelGuarded = vm::cancelGuarded,
                         onRefresh = vm::refreshVault,

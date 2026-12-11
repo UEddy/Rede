@@ -13,6 +13,7 @@ import {
   type Chain,
   createVault,
   explain,
+  tryExecute,
   DEMO_SAVINGS_LAMPORTS,
   DEMO_TIME_LOCK,
   feePayer,
@@ -43,6 +44,17 @@ function liteChain(svm: LiteSVM): Chain {
       const a = svm.getAccount(addr(k));
       if (!a.exists) return null;
       return { data: Buffer.from(a.data), owner: new PublicKey(a.programAddress), lamports: Number(a.lamports), executable: a.executable, rentEpoch: 0 };
+    },
+    simulate: async (tx: VersionedTransaction) => {
+      svm.withSigverify(false);
+      try {
+        const keys = tx.message.staticAccountKeys.slice(0, tx.message.header.numRequiredSignatures);
+        const signatures = Object.fromEntries(keys.map((k, i) => [k.toBase58(), tx.signatures[i]]));
+        const r = svm.simulateTransaction({ messageBytes: tx.message.serialize(), signatures } as unknown as Parameters<LiteSVM["simulateTransaction"]>[0]);
+        return "err" in r && typeof r.err === "function" ? `${String(r.err())} ${r.meta().logs().join(" ")}` : null;
+      } finally {
+        svm.withSigverify(true);
+      }
     },
     send: async (tx: VersionedTransaction) => {
       const keys = tx.message.staticAccountKeys.slice(0, tx.message.header.numRequiredSignatures);
@@ -113,12 +125,17 @@ describe("cool-off vault on Squads v4 (F8)", () => {
     expect(s.withdrawals[0].readyAt! - s.withdrawals[0].approvedAt!).toBe(DEMO_TIME_LOCK);
 
     // Squads itself refuses before the wait is over: the app can't skip it.
+    // The dry run reports the chain's refusal without anyone signing.
+    const dry = await tryExecute(chain, payer, v.multisig, owner.publicKey.toBase58(), 1);
+    expect(dry.ready).toBe(false);
+    expect(dry.reason).toMatch(/^Solana refused: the wait isn't over yet/);
     const early = await prepareExecute(chain, payer, v.multisig, owner.publicKey.toBase58(), 1);
     await expect(submit(chain, payer, early.tx, early.signer, phoneSigns(early, owner))).rejects.toThrow("the wait isn't over yet");
 
     advance(DEMO_TIME_LOCK + 1);
     s = await vaultState(chain, v.multisig, now());
     expect(s.withdrawals[0].status).toBe("ready");
+    expect((await tryExecute(chain, payer, v.multisig, owner.publicKey.toBase58(), 1)).ready).toBe(true);
     const exec = await prepareExecute(chain, payer, v.multisig, owner.publicKey.toBase58(), 1);
     await submit(chain, payer, exec.tx, exec.signer, phoneSigns(exec, owner));
     s = await vaultState(chain, v.multisig, now());

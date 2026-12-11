@@ -36,6 +36,9 @@ export interface Chain {
   balance(key: PublicKey): Promise<number>;
   /** Sends a signed transaction and waits for confirmation. */
   send(tx: VersionedTransaction): Promise<string>;
+  /** Runs a transaction without sending it or checking signatures: null if it would succeed,
+   * else the error with the program's logs. */
+  simulate(tx: VersionedTransaction): Promise<string | null>;
 }
 
 export class VaultError extends Error {
@@ -334,6 +337,20 @@ export async function prepareExecute(chain: Chain, payer: Keypair, multisigS: un
   return { index, ...(await forPhone(tx, member, payer)) };
 }
 
+/**
+ * Asks Solana whether a withdrawal could be sent now, without anyone signing: the program runs
+ * the send as it would for real, and its refusal comes back. "Try to send it now" uses this, so
+ * the wallet is never asked to sign a transaction that is bound to fail.
+ */
+export async function tryExecute(chain: Chain, payer: Keypair, multisigS: unknown, memberS: unknown, index: unknown) {
+  const p = await prepareExecute(chain, payer, multisigS, memberS, index);
+  const tx = VersionedTransaction.deserialize(Buffer.from(p.tx, "base64"));
+  const err = await chain.simulate(tx);
+  return err == null
+    ? { index: p.index, ready: true, reason: "Solana would send it now: the wait is over." }
+    : { index: p.index, ready: false, reason: explain(err), raw: err.slice(0, 300) };
+}
+
 /** Adds the phone's signature to a transaction the server prepared, and sends it. */
 export async function submit(chain: Chain, payer: Keypair, txS: unknown, signerS: unknown, signatureS: unknown) {
   if (typeof txS !== "string" || typeof signatureS !== "string") throw new VaultError(400, "Send {tx, signer, signature}.");
@@ -466,6 +483,12 @@ export function rpcChain(url: string, fetcher: typeof fetch = fetch): Chain {
       );
       if (!r.value) return null;
       return { data: Buffer.from(r.value.data[0], "base64"), owner: new PublicKey(r.value.owner), lamports: r.value.lamports, executable: r.value.executable, rentEpoch: r.value.rentEpoch };
+    },
+    simulate: async (tx) => {
+      const r = await call<{ value: { err: unknown; logs?: string[] | null } }>("simulateTransaction", [
+        b64(tx.serialize()), { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" },
+      ]);
+      return r.value.err == null ? null : `${JSON.stringify(r.value.err)} ${(r.value.logs ?? []).join(" ")}`;
     },
     send: async (tx) => {
       // Devnet's public RPC is several nodes behind one address, and the one that simulates can lag

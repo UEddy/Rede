@@ -778,6 +778,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         "Sent."
     }
 
+    /**
+     * "Try to send it now": Solana runs the send without anyone signing and gives its answer. The
+     * wallet isn't asked to sign a transaction the program will refuse.
+     */
+    fun trySendEarly(index: Int) = vaultAction {
+        val v = _state.value.vault
+        val multisig = v.multisig ?: return@vaultAction null
+        api.tryExecute(multisig, v.owner ?: myKey.address, index)
+    }
+
     /** Cancel on your own vault: as yourself, or as the stand-in trusted person on this phone. */
     fun cancelWithdrawal(host: ComponentActivity, index: Int, asTrusted: Boolean) = vaultAction {
         val v = _state.value.vault

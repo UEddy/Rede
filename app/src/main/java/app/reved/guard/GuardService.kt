@@ -68,7 +68,7 @@ class GuardService : Service() {
         // For a trusted person: a withdrawal waiting on a vault this phone guards, within about a minute.
         scope.launch {
             while (isActive) {
-                if (GuardianWatch.anyKey(this@GuardService)) runCatching { GuardianWatch.check(this@GuardService) }
+                if (GuardianWatch.due(this@GuardService)) runCatching { GuardianWatch.check(this@GuardService) }
                 delay(60_000)
             }
         }

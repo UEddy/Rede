@@ -40,9 +40,12 @@ object GuardianWatch {
         val seen = context.getSharedPreferences("guardian_seen", Context.MODE_PRIVATE)
         // Your own key, and the stand-in trusted person a solo try-out puts on this phone.
         val keys = listOf(DeviceKey.mine(context) to false, DeviceKey.demoTrusted(context) to true)
+        var guards = false
         for ((key, standIn) in keys) {
             if (!key.exists) continue
-            for (vault in api.guarding(key.address, key::sign)) {
+            val vaults = api.guarding(key.address, key::sign)
+            guards = guards || vaults.isNotEmpty()
+            for (vault in vaults) {
                 for (w in vault.waiting) {
                     val id = "${vault.multisig}:${w.index}"
                     if (seen.contains(id)) continue
@@ -51,7 +54,30 @@ object GuardianWatch {
                 }
             }
         }
+        seen.edit().putBoolean(GUARDS, guards).putLong(CHECKED_AT, System.currentTimeMillis()).apply()
     }
+
+    /**
+     * Whether the guard's loop should ask now. A phone that guards a vault asks every minute; one
+     * that guards none (most phones) asks every half hour, in case someone names it, or every
+     * minute for a day after its key was shared. Opening reved also asks at once.
+     */
+    fun due(context: Context, now: Long = System.currentTimeMillis()): Boolean {
+        if (!anyKey(context)) return false
+        val p = context.getSharedPreferences("guardian_seen", Context.MODE_PRIVATE)
+        return p.getBoolean(GUARDS, false) || now - p.getLong(SHARED_AT, 0) < SHARED_MS ||
+            now - p.getLong(CHECKED_AT, 0) >= IDLE_MS
+    }
+
+    /** The key was just sent to someone: they'll likely name this phone soon, so ask every minute for a day. */
+    fun shared(context: Context, now: Long = System.currentTimeMillis()) =
+        context.getSharedPreferences("guardian_seen", Context.MODE_PRIVATE).edit().putLong(SHARED_AT, now).apply()
+
+    private const val GUARDS = "~guards"
+    private const val CHECKED_AT = "~checkedAt"
+    private const val IDLE_MS = 30 * 60_000L
+    private const val SHARED_AT = "~sharedAt"
+    private const val SHARED_MS = 24 * 3_600_000L
 
     /** Whether there's a key on this phone that could be someone's trusted person. */
     fun anyKey(context: Context) = DeviceKey.mine(context).exists || DeviceKey.demoTrusted(context).exists

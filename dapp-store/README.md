@@ -20,7 +20,7 @@ Pressure guard. Open your wallet during a phone call, or within an hour of a pus
 
 Reality Check. Links in your chats and email are compared with the exchanges CoinGecko tracks (about 900) and the main Solana wallets and apps, so look-alikes such as binance-support.net or phantom-app.org are flagged. A token pushed in a chat is checked with CoinGecko's onchain data: pool age, liquidity, the largest holders, and whether its creator can mint or freeze it. New screenshots and pictures saved from chats are read on your phone as they land, and each price is compared with what the coin traded at on that date. You don't paste or share anything.
 
-Cool-off Vault. Move savings into a Squads v4 vault that your own wallet owns. Every withdrawal waits before it can go out, and your trusted person can cancel it from their phone. The wait is enforced on Solana, so no app can shorten it.
+Cool-off Vault. Move the SOL you are saving into a Squads v4 vault that your own wallet owns. Every withdrawal waits before it can go out, and your trusted person can cancel it from their phone. The wait is enforced on Solana, so no app can shorten it.
 
 Breach alerts and your week. After a hack or leak, reved says what happened, what to do and which fake messages to expect. Once a week it shows what it checked and caught.
 

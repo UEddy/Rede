@@ -96,12 +96,14 @@ describe("API", () => {
     expect((await hit()).status).toBe(429);
   });
 
-  it("keeps a shared limit on token and profit checks per network", async () => {
+  it("keeps a shared limit on token, profit and site checks per network", async () => {
     const { app: a } = app(coingeckoRoutes, { rateLimit: 1000 });
     const hit = (ip: string) => a.request("/v1/token", { headers: { "cf-connecting-ip": ip } });
     for (let i = 0; i < 60; i++) expect((await hit("5.6.7.8")).status).toBe(400);
     expect((await hit("5.6.7.8")).status).toBe(429);
     expect((await hit("5.6.7.9")).status).toBe(400);
+    // Site checks draw on the same allowance: each one can reach a registry's RDAP server.
+    expect((await a.request("/v1/platform", { headers: { "cf-connecting-ip": "5.6.7.8" } })).status).toBe(429);
   });
 });
 

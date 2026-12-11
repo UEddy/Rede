@@ -19,6 +19,7 @@ import {
   prepareExecute,
   prepareWithdrawal,
   rpcChain,
+  tryExecute,
   submit,
   submitSigned,
   prepareDeposit,
@@ -175,8 +176,9 @@ export function createApp(deps: Deps) {
     await next();
   });
 
-  // The in-memory limiter above is per server instance; these two routes also share one in the ledger.
-  for (const path of ["/v1/token", "/v1/claims"]) {
+  // The in-memory limiter above is per server instance; these routes, which each call CoinGecko
+  // or a registry's RDAP server, also share one in the ledger.
+  for (const path of ["/v1/token", "/v1/claims", "/v1/platform"]) {
     app.use(path, async (c, next) => {
       if (!(await ledger.take(`check:ip:${await tag(ipOf(c))}`, CHECKS_PER_IP_10_MIN, 10 * 60_000))) {
         return c.json({ error: "Too many checks from this network. Try again in a few minutes." }, 429);
@@ -407,6 +409,12 @@ export function createApp(deps: Deps) {
   app.post("/v1/vault/:multisig/cancel", vaultRoute(async (c) => {
     const b = await body(c);
     return c.json(await prepareCancel(chain, await payer, c.req.param("multisig"), b.member, b.index));
+  }));
+
+  /** Would Solana send this withdrawal now? A dry run: nobody signs, nothing is sent. */
+  app.post("/v1/vault/:multisig/execute/try", vaultRoute(async (c) => {
+    const b = await body(c);
+    return c.json(await tryExecute(chain, await payer, c.req.param("multisig"), b.member, b.index));
   }));
 
   app.post("/v1/vault/:multisig/execute", vaultRoute(async (c) => {

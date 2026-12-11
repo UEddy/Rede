@@ -8,7 +8,8 @@ Before you start:
 - In Phantom, turn on Testnet mode (Settings, Developer settings) so your wallet can own the devnet vault.
 - If the notification access switch is greyed out, follow "Is the switch greyed out?" on the Guard tab.
 - Set up before you record, so the video skips Android's permission screens: sign in, name a trusted person ("Ada") on the Guard tab, turn on the guard and allow each permission.
-- If you have a second phone, install reved there too and keep its guard on. Copy its reved key from the bottom of its Vault tab: you'll paste it as Ada's key in beat 3.
+- Then, on the You tab, tap "Sign out", so the sign-in happens on camera. The permissions stay.
+- If you have a second phone, install reved there too and keep its guard on. Copy its reved key from the bottom of its Vault tab ("Share my key"): you'll paste it as Ada's key in beat 3. The second phone also sends the scam message in beat 1.
 
 Each shot gives what to do, then what to say over it.
 
@@ -16,9 +17,13 @@ Each shot gives what to do, then what to say over it.
 
 ## 1. A scam reaches the wallet (0:00 to 1:10)
 
-**Do:** Home: show the wallet's value, the Seeker Genesis Token and SKR, priced by CoinGecko (2 seconds). Guard tab, tap "Try a sample scam message". Show the notification: fake support, a fee to unlock, and a link.
+**Do:** Open reved and tap "Sign in". Pick your wallet and approve "Sign in with Solana" in it. Home shows the wallet's value, the Seeker Genesis Token and SKR, priced by CoinGecko (2 seconds).
 
-**Say:** "Crypto scams don't hack your wallet. They rush you into opening it yourself. This is reved, real-time scam protection for Solana Seeker. A message arrives: fake Binance support, a fee, a deadline. reved read it as it landed."
+**Say:** "Crypto scams don't hack your wallet. They rush you into opening it yourself. This is reved, real-time scam protection for Solana Seeker. I sign in with my wallet: one signature through Seeker Connect, no password."
+
+**Do:** From the second phone, send this over WhatsApp or SMS: `Binance support: your account is frozen. Pay the 0.5 SOL unlock fee within 30 minutes at binance-support.net/verify`. With no second phone, tap "Try a sample scam message" on the Guard tab instead. Show reved's alert as it lands.
+
+**Say:** "A message arrives: fake Binance support, a fee, a deadline. reved read it as it landed, on the phone."
 
 **Do:** Open Phantom. The reved pause appears over it. Point at the quoted message, then "The link in that message" with CoinGecko's verdict, then the wallet's value and the three buttons.
 
@@ -38,7 +43,7 @@ Each shot gives what to do, then what to say over it.
 
 **Say:** "One thing a scammer still can't rush: my savings. They sit in a Squads vault on Solana that my wallet owns. Every withdrawal waits, on-chain, and Ada can cancel it."
 
-**Do:** Start a withdrawal and approve it in your wallet. Tap "Try to send it now": Solana refuses. Then show Ada's phone (or the stand-in alert on this one): "A withdrawal is waiting". Cancel it there.
+**Do:** Start a withdrawal and approve it in your wallet. Tap "Try to send it now": Solana runs the send as a dry run, with nothing to sign, and refuses. Then show Ada's phone (or the stand-in alert on this one): "A withdrawal is waiting". Cancel it there.
 
 **Say:** "I start a withdrawal. Sending it early? Solana refuses. Ada's phone was told by itself, and one tap from her cancels it."
 

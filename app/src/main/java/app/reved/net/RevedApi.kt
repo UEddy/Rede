@@ -96,6 +96,10 @@ class RevedApi(private val baseUrl: () -> String) {
     suspend fun prepareExecute(multisig: String, member: String, index: Int): Prepared =
         Prepared.from(post("/v1/vault/${enc(multisig)}/execute", JSONObject().put("member", member).put("index", index)))
 
+    /** A dry run on Solana: would this withdrawal go through now? Nobody signs, nothing is sent. */
+    suspend fun tryExecute(multisig: String, member: String, index: Int): String =
+        post("/v1/vault/${enc(multisig)}/execute/try", JSONObject().put("member", member).put("index", index)).getString("reason")
+
     suspend fun submit(p: Prepared, signature: ByteArray): String =
         post("/v1/vault/submit", JSONObject().put("tx", p.tx).put("signer", p.signer).put("signature", android.util.Base64.encodeToString(signature, android.util.Base64.NO_WRAP)))
             .getString("signature")

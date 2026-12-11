@@ -18,11 +18,16 @@ class GuardSignals(private val context: Context, private val store: GuardStore =
     private val usage = context.getSystemService(UsageStatsManager::class.java)
     private val audio = context.getSystemService(AudioManager::class.java)
 
-    /** A phone call, or a voice call in WhatsApp, Telegram and the like (they switch audio to communication mode). */
+    /**
+     * A phone call, or a voice call in WhatsApp, Telegram, Discord and the like (they switch audio
+     * to communication mode). Discord voice counts on purpose: fake "support" agents call there. A
+     * phone that is only ringing, or a call being screened, doesn't count: nobody is talking yet.
+     */
     fun inCall(): Boolean {
         val mode = audio.mode
-        if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_RINGTONE) return true
-        if (Build.VERSION.SDK_INT >= 30 && mode == AudioManager.MODE_CALL_SCREENING) return true
+        if (mode == AudioManager.MODE_RINGTONE) return false
+        if (Build.VERSION.SDK_INT >= 30 && mode == AudioManager.MODE_CALL_SCREENING) return false
+        if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION) return true
         if (Build.VERSION.SDK_INT >= 33 && (mode == AudioManager.MODE_CALL_REDIRECT || mode == AudioManager.MODE_COMMUNICATION_REDIRECT)) return true
         if (hasPhonePermission(context)) {
             return runCatching { context.getSystemService(TelecomManager::class.java).isInCall }.getOrDefault(false)
