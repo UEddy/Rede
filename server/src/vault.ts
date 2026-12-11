@@ -118,7 +118,10 @@ async function onlyFeesAdded(payer: Keypair, tx: VersionedTransaction, sealS: un
       if (ix.data[0] === 3) unitPrice = Buffer.from(ix.data).readBigUInt64LE(1);
       if (ix.data[0] === 2) unitLimit = BigInt(Buffer.from(ix.data).readUInt32LE(1));
       if (![1, 2, 3, 4].includes(ix.data[0])) return false;
-    } else if (program !== LIGHTHOUSE && program !== multisig.PROGRAM_ID.toBase58()) return false;
+    } else if (program === LIGHTHOUSE) {
+      // Lighthouse checks only read accounts; one that names reved's fee payer could spend its SOL.
+      if (ix.accountKeyIndexes.includes(0)) return false;
+    } else if (program !== multisig.PROGRAM_ID.toBase58()) return false;
   }
   // Unit price is in micro-lamports per unit.
   if (unitLimit > 1_400_000n || (unitPrice * unitLimit) / 1_000_000n > MAX_PRIORITY_LAMPORTS) return false;

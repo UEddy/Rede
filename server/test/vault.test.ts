@@ -1,4 +1,4 @@
-import { ComputeBudgetProgram, Keypair, PublicKey, SystemProgram, TransactionMessage, VersionedTransaction, type TransactionInstruction } from "@solana/web3.js";
+import { ComputeBudgetProgram, Keypair, PublicKey, SystemProgram, TransactionInstruction, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import * as multisig from "@sqds/multisig";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -256,6 +256,9 @@ describe("vault signed by the user's wallet (Mobile Wallet Adapter)", () => {
     // The fee counts as price times limit: a modest price with no limit (1.4M units) is still too much.
     await expect(submitSigned(chain, payer, walletAdds([ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 1_000_000 })]), w.seal)).rejects.toThrow("changed the transaction");
     const drain = SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: wallet.publicKey, lamports: 1_000_000 });
+    // A Lighthouse instruction may check accounts, but not take reved's fee payer as one.
+    const lighthouse = (keys: PublicKey[]) => new TransactionInstruction({ programId: new PublicKey("L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95"), keys: keys.map((pubkey) => ({ pubkey, isSigner: false, isWritable: true })), data: Buffer.from([0]) });
+    await expect(submitSigned(chain, payer, walletAdds([lighthouse([payer.publicKey])]), w.seal)).rejects.toThrow("changed the transaction");
     await expect(submitSigned(chain, payer, walletAdds([drain]), w.seal)).rejects.toThrow("changed the transaction");
     await submitSigned(chain, payer, walletAdds(fee), w.seal);
     const s = await vaultState(chain, v.multisig, Number(svm.getClock().unixTimestamp));

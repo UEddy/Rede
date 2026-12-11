@@ -174,6 +174,21 @@ export function createApp(deps: Deps) {
     return registry.value;
   };
 
+  // A currency CoinGecko prices in, from its own list (cached for a day). Anything else is USD.
+  let vsList: { value: Promise<Set<string>>; at: number } | null = null;
+  const currencyOf = async (raw: string | undefined): Promise<string> => {
+    const want = (raw ?? "usd").toLowerCase().trim().slice(0, 8);
+    if (want === "usd") return want;
+    if (!vsList || now() - vsList.at > 24 * 3600_000) {
+      const value = deps.cg.get<string[]>("/simple/supported_vs_currencies", {}, 24 * 3600).then((l) => new Set(l));
+      vsList = { value, at: now() };
+      value.catch(() => (vsList = null));
+    }
+    const list = await vsList.value.catch(() => null);
+    // If CoinGecko can't say, pass it through: the price call then decides.
+    return list == null || list.has(want) ? want : "usd";
+  };
+
   const app = new Hono();
 
   const ipOf = (c: { req: { header: (n: string) => string | undefined } }) =>
@@ -397,7 +412,7 @@ export function createApp(deps: Deps) {
   app.get("/v1/vault/:multisig", vaultRoute(async (c) => {
     const state = await vaultState(chain, c.req.param("multisig"), Math.floor(now() / 1000));
     // What the savings are worth in your currency, from CoinGecko.
-    const currency = (c.req.query("currency") ?? "usd").toLowerCase().slice(0, 8);
+    const currency = await currencyOf(c.req.query("currency"));
     const price = await deps.cg
       .get<Record<string, Record<string, number>>>("/simple/price", { ids: "solana", vs_currencies: currency }, 120)
       .then((r) => r.solana?.[currency] ?? null)
@@ -457,7 +472,7 @@ export function createApp(deps: Deps) {
   app.get("/v1/token", async (c) => {
     const mint = (c.req.query("mint") ?? "").trim();
     if (!mint) return c.json({ error: "Add ?mint=" }, 400);
-    const currency = (c.req.query("currency") ?? "usd").slice(0, 8);
+    const currency = await currencyOf(c.req.query("currency"));
     return c.json({ ...(await checkToken(deps.cg, mint, currency, now())), attribution: ATTRIBUTION });
   });
 
@@ -484,7 +499,7 @@ export function createApp(deps: Deps) {
     const signedIn = await readSession(bearer, deps.sessionSecret, now());
     if (!signedIn) return c.json({ error: "Sign in with your wallet first." }, 401);
     if (signedIn !== owner) return c.json({ error: "You can only value the wallet you signed in with." }, 403);
-    const currency = (c.req.query("currency") ?? "usd").slice(0, 8);
+    const currency = await currencyOf(c.req.query("currency"));
     const cluster = c.req.query("cluster") === "devnet" ? deps.rpcDevnet : deps.rpcMainnet;
     const result = await walletValue(deps.cg, deps.fetch, cluster, owner, currency);
     return c.json({ ...result, attribution: ATTRIBUTION });
@@ -496,7 +511,7 @@ export function createApp(deps: Deps) {
     const signedIn = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
     if (!signedIn) return c.json({ error: "Sign in with your wallet first." }, 401);
     if (signedIn !== owner) return c.json({ error: "You can only check the wallet you signed in with." }, 403);
-    const currency = (c.req.query("currency") ?? "usd").slice(0, 8);
+    const currency = await currencyOf(c.req.query("currency"));
     const result = await seekerStatus(deps.cg, deps.fetch, deps.rpcMainnet, owner, currency);
     return c.json({ ...result, attribution: ATTRIBUTION });
   });

@@ -40,6 +40,6 @@ export const KNOWN_APPS: KnownApp[] = [
   { name: "Marinade", kind: "app", domains: ["marinade.finance"], labels: ["marinade"], fuzzy: true, what: "a Solana staking app" },
   { name: "Drift", kind: "app", domains: ["drift.trade"], labels: ["drift"], fuzzy: false, what: "a Solana trading app" },
   { name: "Jito", kind: "app", domains: ["jito.network"], labels: ["jito"], fuzzy: false, what: "a Solana staking app" },
-  { name: "Solana Mobile", kind: "app", domains: ["solanamobile.com"], labels: ["solanamobile", "seeker"], fuzzy: false, what: "the maker of the Seeker phone" },
+  { name: "Solana Mobile", kind: "app", domains: ["solanamobile.com"], labels: ["solanamobile", "seeker", "skr"], fuzzy: false, what: "the maker of the Seeker phone and SKR" },
   { name: "Solana", kind: "app", domains: ["solana.com"], labels: [], fuzzy: false, what: "the Solana network's own site" },
 ];

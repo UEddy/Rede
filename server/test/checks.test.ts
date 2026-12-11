@@ -92,6 +92,8 @@ describe("checkPlatform (F5)", () => {
     ["pump-fun.app", "Pump.fun"],
     ["l3dger.com", "Ledger"],
     ["seeker-claim.xyz", "Solana Mobile"],
+    ["skr-claim.io", "Solana Mobile"],
+    ["claim-skr.app", "Solana Mobile"],
   ])("flags %s as imitating %s", async (url, name) => {
     const r = await checkPlatform(url, registry, noAge);
     expect(r.verdict).toBe("impersonation");
@@ -110,7 +112,7 @@ describe("checkPlatform (F5)", () => {
     expect(plain.imitates).toBeUndefined();
   });
 
-  it.each(["pumpkin.com", "jump.com", "tensorflow.org", "orcas.org"])("leaves ordinary words like %s alone", async (url) => {
+  it.each(["pumpkin.com", "jump.com", "tensorflow.org", "orcas.org", "skrill.com", "seekers.org"])("leaves ordinary words like %s alone", async (url) => {
     expect((await checkPlatform(url, registry, noAge)).verdict).toBe("not_tracked");
   });
 

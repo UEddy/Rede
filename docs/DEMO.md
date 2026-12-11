@@ -27,13 +27,13 @@ Each shot gives what to do, then what to say over it.
 
 **Do:** Open Phantom. The reved pause appears over it. Point at the quoted message, then "The link in that message" with CoinGecko's verdict, then the wallet's value and the three buttons.
 
-**Say:** "I open my wallet, which is what the scammer wants. reved steps in first. CoinGecko says that link isn't any exchange it tracks. Here's what's at stake, and three ways out: call Ada, check what they sent, or lock my wallets for 10 minutes."
+**Say:** "I open my wallet, which is what the scammer wants. reved steps in first. CoinGecko's list of exchanges says that link only imitates Binance. Here's what's at stake, and three ways out: call Ada, check what they sent, or lock my wallets for 10 minutes."
 
 **Optional, if time allows:** Guard tab, "Try a slow scam, three messages": none of the three is a scam alone, and the third completes the opening of a pig-butchering scam.
 
 ## 2. Fake profits (1:10 to 1:40)
 
-**Do:** Check tab, then "Sample" under "Someone showed you their profits?". The screenshot shows SOLUSDT 20x, +695% from an entry at 182.40.
+**Do:** Check tab, then "Sample" under "Shown someone’s profits?". The screenshot shows SOLUSDT 20x, +696% from an entry at 182.40.
 
 **Say:** "Scammers show off profits. reved reads new screenshots on the phone and checks them against CoinGecko's price history. SOL never traded at 182.40 that day, and that gain needs a move SOL never made."
 

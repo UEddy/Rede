@@ -445,6 +445,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             guardStore.session = s.token
             _state.update { it.copy(address = result.address, signedIn = true, guest = false) }
             refreshWallet()
+            // A vault another wallet owns isn't this wallet's to run.
+            val v = _state.value.vault
+            if (v.ownerIsWallet && v.owner != null && v.owner != result.address) forgetWalletVault()
             // A new phone: the wallet that just signed in may already own a vault.
             if (_state.value.vault.multisig == null) viewModelScope.launch { findOwnedVault(); refreshVault() }
         }
@@ -544,6 +547,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         prefs.edit().remove(K_SESSION_ADDRESS).apply()
         guardStore.session = null
         _state.update { it.copy(address = null, signedIn = false, wallet = Load.Idle, seeker = Load.Idle) }
+        // A vault the wallet owns goes with the wallet; signing in again finds it on-chain.
+        // A vault a reved key on this phone owns stays, since that key is still here.
+        if (_state.value.vault.ownerIsWallet) forgetWalletVault()
+    }
+
+    private fun forgetWalletVault() {
+        prefs.edit().remove(K_VAULT).remove(K_VAULT_OWNER).remove(K_VAULT_WALLET).remove(K_VAULT_DEMO).apply()
+        updateVault { VaultUi(myKey = it.myKey) }
     }
 
     fun refreshWallet() {
