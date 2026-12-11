@@ -30,6 +30,12 @@ describe("API", () => {
     expect(await res.json()).toEqual({ ok: true, coingecko: "public" });
   });
 
+  it("serves Digital Asset Links for the release APK", async () => {
+    const [link] = await (await app().app.request("/.well-known/assetlinks.json")).json();
+    expect(link.target.package_name).toBe("app.reved");
+    expect(link.target.sha256_cert_fingerprints[0]).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  });
+
   it("checks a platform and credits CoinGecko", async () => {
     const res = await app().app.request("/v1/platform?url=binance-support.net");
     const body = await res.json();

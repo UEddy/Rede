@@ -42,7 +42,7 @@ object GuardianWatch {
         val keys = listOf(DeviceKey.mine(context) to false, DeviceKey.demoTrusted(context) to true)
         for ((key, standIn) in keys) {
             if (!key.exists) continue
-            for (vault in api.guarding(key.address)) {
+            for (vault in api.guarding(key.address, key::sign)) {
                 for (w in vault.waiting) {
                     val id = "${vault.multisig}:${w.index}"
                     if (seen.contains(id)) continue

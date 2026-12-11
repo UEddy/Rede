@@ -6,7 +6,7 @@ import { LiteSVM } from "litesvm";
 import { ed25519 } from "@noble/curves/ed25519";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
-import { issueSession, ownerMessage } from "../src/auth.js";
+import { guardingMessage, issueSession, ownerMessage } from "../src/auth.js";
 import { CoinGecko } from "../src/coingecko.js";
 import { mockFetch } from "./mock.js";
 import {
@@ -275,7 +275,8 @@ describe("vault API", () => {
     expect((await post(random(), "192.0.2.1")).status).toBe(429);
     for (let i = 0; i < 22; i++) expect(await make(random())).toEqual({ grant: "allowance", lamports: DEMO_SAVINGS_LAMPORTS });
     // Today's allowance is gone: the vault is made empty, for the user to fill from their wallet.
-    expect(await make(Keypair.generate().publicKey.toBase58())).toEqual({ grant: "none_left", lamports: 0 });
+    const late = Keypair.generate().publicKey.toBase58();
+    expect(await make(late)).toEqual({ grant: "none_left", lamports: 0 });
     // A Genesis Token holder still gets it, once per token.
     expect(await make(holder)).toEqual({ grant: "genesis", lamports: DEMO_SAVINGS_LAMPORTS });
     expect((await make(secondHolder)).grant).toBe("none_left");
@@ -285,6 +286,11 @@ describe("vault API", () => {
     c.unixTimestamp += 700n;
     svm.setClock(c);
     expect(await make(holder)).toEqual({ grant: "used", lamports: 0 });
+    // A wallet that came after the allowance ran out still gets its test SOL the next day.
+    const d = svm.getClock();
+    d.unixTimestamp += 86_400n;
+    svm.setClock(d);
+    expect(await make(late)).toEqual({ grant: "allowance", lamports: DEMO_SAVINGS_LAMPORTS });
 
     // The wait is chosen when the vault is made: 24 hours for savings, the 2-minute demo otherwise.
     const chooser = random();
@@ -353,10 +359,17 @@ describe("vault API", () => {
     const w = await (await post(`/v1/vault/${v.multisig}/withdraw`, wBody, auth)).json();
     expect((await post("/v1/vault/submit", { tx: w.tx, signer: w.signer, signature: phoneSigns(w, owner) })).status).toBe(200);
     // The trusted person's phone finds the waiting withdrawal on its own, from its reved key.
-    const guarding = await (await app.request(`/v1/guarding?member=${trusted.publicKey.toBase58()}`)).json();
+    const guardUrl = (kp: Keypair, by = kp) => {
+      const minute = Math.floor(clockMs() / 60_000);
+      const sig = Buffer.from(ed25519.sign(new TextEncoder().encode(guardingMessage(kp.publicKey.toBase58(), minute)), by.secretKey.slice(0, 32))).toString("base64");
+      return `/v1/guarding?member=${kp.publicKey.toBase58()}&at=${minute}&sig=${encodeURIComponent(sig)}`;
+    };
+    expect((await app.request(`/v1/guarding?member=${trusted.publicKey.toBase58()}`)).status).toBe(401);
+    expect((await app.request(guardUrl(trusted, owner))).status).toBe(401);
+    const guarding = await (await app.request(guardUrl(trusted))).json();
     expect(guarding.vaults.map((x: { multisig: string }) => x.multisig)).toEqual([v.multisig]);
     expect(guarding.vaults[0].waiting.map((x: { index: number }) => x.index)).toEqual([w.index]);
-    expect((await (await app.request(`/v1/guarding?member=${owner.publicKey.toBase58()}`)).json()).vaults).toEqual([]);
+    expect((await (await app.request(guardUrl(owner))).json()).vaults).toEqual([]);
     expect((await app.request("/v1/guarding?member=nope")).status).toBe(400);
     expect((await app.request(`/v1/owned?owner=${ownerKey}`)).status).toBe(401);
     const ownerAuth = { authorization: `Bearer ${(await issueSession(ownerKey, "test-secret", clockMs())).token}` };

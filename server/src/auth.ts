@@ -159,6 +159,22 @@ export async function readSession(token: string | undefined, secret: string, now
   return diff === 0 ? address : null;
 }
 
+/** What a reved key signs to see the vaults it guards. [minute] is Unix time in minutes. */
+export const guardingMessage = (member: string, minute: number) => `reved: ${member} checks its vaults at ${minute}`;
+
+/** Whether [member] signed [guardingMessage] within five minutes of [nowMs]. */
+export async function memberAsked(member: string, minute: unknown, proof: unknown, nowMs: number): Promise<boolean> {
+  const m = Number(minute);
+  if (!Number.isInteger(m) || Math.abs(m - Math.floor(nowMs / 60_000)) > 5 || typeof proof !== "string") return false;
+  try {
+    const key = await crypto.subtle.importKey("raw", base58Decode(member), { name: "Ed25519" }, false, ["verify"]);
+    const sig = Uint8Array.from(atob(proof), (ch) => ch.charCodeAt(0));
+    return await crypto.subtle.verify("Ed25519", key, sig, new TextEncoder().encode(guardingMessage(member, m)));
+  } catch {
+    return false;
+  }
+}
+
 /** What a reved key on the phone signs to agree to own a vault made by a signed-in wallet. */
 export const ownerMessage = (owner: string, signedIn: string) => `reved: ${owner} owns a vault for ${signedIn}`;
 

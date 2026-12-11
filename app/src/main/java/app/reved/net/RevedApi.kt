@@ -58,9 +58,11 @@ class RevedApi(private val baseUrl: () -> String) {
             NewVault(it.getString("multisig"), it.optString("grant", "allowance"))
         }
 
-    /** Vaults this reved key guards, each with the withdrawals waiting on it. */
-    suspend fun guarding(member: String): List<Guarded> {
-        val vaults = get("/v1/guarding?member=${enc(member)}").optJSONArray("vaults") ?: JSONArray()
+    /** Vaults this reved key guards, each with the withdrawals waiting on it. [sign] signs with that key. */
+    suspend fun guarding(member: String, sign: (ByteArray) -> ByteArray): List<Guarded> {
+        val minute = System.currentTimeMillis() / 60_000
+        val sig = java.util.Base64.getEncoder().encodeToString(sign("reved: $member checks its vaults at $minute".toByteArray()))
+        val vaults = get("/v1/guarding?member=${enc(member)}&at=$minute&sig=${enc(sig)}").optJSONArray("vaults") ?: JSONArray()
         return List(vaults.length()) { i ->
             val v = vaults.getJSONObject(i)
             val ws = v.optJSONArray("waiting") ?: JSONArray()

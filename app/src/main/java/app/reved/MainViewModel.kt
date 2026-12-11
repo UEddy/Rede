@@ -758,7 +758,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val sol = amountSol.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 } ?: throw IllegalArgumentException("Enter an amount of SOL.")
         val dest = to.trim().ifEmpty { _state.value.address ?: throw IllegalArgumentException("Enter where to send it.") }
         val owner = v.owner ?: myKey.address
-        ownerSigns(host, api.prepareWithdrawal(multisig, owner, dest, Math.round(sol * 1e9), prefs.getString("session", null)))
+        ownerSigns(host) { api.prepareWithdrawal(multisig, owner, dest, Math.round(sol * 1e9), prefs.getString("session", null)) }
         alertTrustedSoon()
         "Withdrawal started. It waits before it can be sent."
     }
@@ -766,7 +766,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun sendWithdrawal(host: ComponentActivity, index: Int) = vaultAction {
         val v = _state.value.vault
         val multisig = v.multisig ?: return@vaultAction null
-        ownerSigns(host, api.prepareExecute(multisig, v.owner ?: myKey.address, index))
+        ownerSigns(host) { api.prepareExecute(multisig, v.owner ?: myKey.address, index) }
         "Sent."
     }
 
@@ -777,7 +777,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (asTrusted) {
             signAndSend(api.prepareCancel(multisig, standIn.address, index), standIn)
         } else {
-            ownerSigns(host, api.prepareCancel(multisig, v.owner ?: myKey.address, index))
+            ownerSigns(host) { api.prepareCancel(multisig, v.owner ?: myKey.address, index) }
         }
         protection.add(ProtectionEvent.VaultCancel)
         "Cancelled. The SOL stays in the vault."
@@ -810,8 +810,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** The owner signs: the wallet through Seeker Connect on devnet, or the reved key on this phone. */
-    private suspend fun ownerSigns(host: ComponentActivity, p: Prepared): String {
-        if (!_state.value.vault.ownerIsWallet) return signAndSend(p, myKey)
+    private suspend fun ownerSigns(host: ComponentActivity, prepare: suspend () -> Prepared): String {
+        if (!_state.value.vault.ownerIsWallet) return signAndSend(prepare(), myKey)
+        // A transaction is only good for about a minute. If the wallet took longer, build a fresh one
+        // and ask once more instead of failing.
+        return try {
+            walletSigns(host, prepare())
+        } catch (e: Exception) {
+            if (e.message?.contains("took too long") != true) throw e
+            walletSigns(host, prepare())
+        }
+    }
+
+    private suspend fun walletSigns(host: ComponentActivity, p: Prepared): String {
         val signed = try {
             vaultWallet.signTransactions(host, listOf(android.util.Base64.decode(p.tx, android.util.Base64.NO_WRAP))).single()
         } catch (e: SeekerConnectException) {

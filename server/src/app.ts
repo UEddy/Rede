@@ -1,5 +1,5 @@
 import { type Context, Hono } from "hono";
-import { issueNonce, ownerAgreed, readSession, verifySiws, type SiwsInput } from "./auth.js";
+import { issueNonce, memberAsked, ownerAgreed, readSession, verifySiws, type SiwsInput } from "./auth.js";
 import { findGenesis, seekerStatus } from "./seeker.js";
 import { durableLedger, memoryLedger, type DoNamespace, type Ledger } from "./ledger.js";
 import { latestAlerts } from "./alerts.js";
@@ -77,6 +77,8 @@ const VAULTS_PER_DAY = 120;
 /** Several judges or friends can share one office network. */
 const VAULTS_PER_IP_DAY = 6;
 const GRANTS_PER_IP_DAY = 3;
+/** SHA-256 of the certificate that signs the release APK (apksigner verify --print-certs). */
+const RELEASE_CERT_SHA256 = "29:32:23:FD:30:1E:F5:3A:9B:FD:A7:8B:2C:53:97:B1:D6:51:6A:6E:ED:80:AF:4D:78:CE:61:43:0C:AE:E3:B0";
 /** The fee payer stops giving test SOL below this, so it can still pay fees. */
 const FEE_RESERVE_LAMPORTS = 1_000_000_000;
 /** Token and profit checks call CoinGecko: a shared limit per address, kept across server instances. */
@@ -204,6 +206,16 @@ export function createApp(deps: Deps) {
     );
   });
 
+  // Digital Asset Links: lets a wallet confirm that the app asking to connect as this site is the
+  // reved APK signed with this certificate.
+  app.get("/.well-known/assetlinks.json", (c) =>
+    c.json([
+      {
+        relation: ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
+        target: { namespace: "android_app", package_name: "app.reved", sha256_cert_fingerprints: [RELEASE_CERT_SHA256] },
+      },
+    ]),
+  );
   app.get("/health", (c) => c.json({ ok: true, coingecko: deps.cg.mode, ...(deps.version ? { version: deps.version } : {}) }));
 
   /** F9: Sign-In With Solana. The wallet proves who you are; you get a session token back. */
@@ -261,9 +273,6 @@ export function createApp(deps: Deps) {
     if (b.owner !== signedIn && !(await ownerAgreed(b.owner, signedIn, b.ownerProof))) {
       return c.json({ error: "The vault's owner has to be the wallet you signed in with." }, 403);
     }
-    if (!(await ledger.take(`create:${await tag(signedIn)}`, 1, 10 * 60_000))) {
-      return c.json({ error: "You just made a vault. Try again in 10 minutes." }, 429);
-    }
     const genesis = await genesisOf(signedIn).catch(() => null);
     const ipTag = await tag(ipOf(c));
     if (!genesis && !(await ledger.take(`create:ip:${ipTag}`, VAULTS_PER_IP_DAY, DAY_MS))) {
@@ -272,17 +281,25 @@ export function createApp(deps: Deps) {
     if (!genesis && !(await ledger.take("create:day", VAULTS_PER_DAY, DAY_MS))) {
       return c.json({ error: "reved has made all the test vaults it can today. Try again tomorrow." }, 429);
     }
+    // Checked after the daily limits, so a "try tomorrow" doesn't also start a 10 minute wait.
+    if (!(await ledger.take(`create:${await tag(signedIn)}`, 1, 10 * 60_000))) {
+      return c.json({ error: "You just made a vault. Try again in 10 minutes." }, 429);
+    }
     let grant = 0;
     let grantNote: "genesis" | "allowance" | "used" | "none_left" = "used";
     // Keep enough test SOL to pay fees for vaults and withdrawals even when the gifts run out.
     const payerLamports = await chain.balance((await payer).publicKey).catch(() => null);
     if (payerLamports != null && payerLamports < FEE_RESERVE_LAMPORTS + DEMO_SAVINGS_LAMPORTS) grantNote = "none_left";
-    else if (await ledger.once(`grant:wallet:${await tag(signedIn)}`, YEAR_MS)) {
-      if (genesis && (await ledger.once(`grant:sgt:${await tag(genesis.mint)}`, YEAR_MS))) [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "genesis"];
+    else {
+      // A wallet is marked as given test SOL only once it actually gets some, so a wallet that
+      // arrived after the day's allowance ran out can still get it another day.
+      const walletKey = `granted:${await tag(signedIn)}`;
+      if ((await ledger.members(walletKey)).length > 0) grantNote = "used";
+      else if (genesis && (await ledger.once(`grant:sgt:${await tag(genesis.mint)}`, YEAR_MS))) [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "genesis"];
       else if ((await ledger.take(`grant:ip:${ipTag}`, GRANTS_PER_IP_DAY, DAY_MS)) && (await ledger.take("grant:day", GRANTS_PER_DAY, DAY_MS))) {
         [grant, grantNote] = [DEMO_SAVINGS_LAMPORTS, "allowance"];
-      }
-      else grantNote = "none_left";
+      } else grantNote = "none_left";
+      if (grant > 0) await ledger.add(walletKey, "1", YEAR_MS);
     }
     // The wait is the person's choice: 2 minutes to try it, or 24 hours for savings they mean to keep.
     const timeLock = WAITS.includes(Number(b.timeLock)) ? Number(b.timeLock) : DEMO_TIME_LOCK;
@@ -308,6 +325,10 @@ export function createApp(deps: Deps) {
   app.get("/v1/guarding", vaultRoute(async (c) => {
     const member = (c.req.query("member") ?? "").trim();
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(member)) return c.json({ error: "Add ?member= with a reved key." }, 400);
+    // Only the phone holding that key may ask, so nobody can look up whose vaults it guards.
+    if (!(await memberAsked(member, c.req.query("at"), c.req.query("sig"), now()))) {
+      return c.json({ error: "Sign the request with that reved key." }, 401);
+    }
     const vaults = [];
     for (const multisig of (await ledger.members(`guarding:${await tag(member)}`)).slice(-5)) {
       const state = await vaultState(chain, multisig, Math.floor(now() / 1000)).catch(() => null);
