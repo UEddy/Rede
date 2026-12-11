@@ -1,5 +1,11 @@
 package app.reved.ui.screens
 
+import app.reved.ui.components.Mark
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.foundation.background
 import app.reved.ui.components.sway
 import app.reved.ui.components.appear
@@ -64,7 +70,7 @@ fun WelcomeScreen(busy: Boolean, message: String?, onGuest: () -> Unit = {}, onS
     ) {
         val viewport = maxHeight
         val short = viewport < 800.dp
-        val artHeight = (viewport * if (short) 0.17f else 0.24f).coerceIn(72.dp, 220.dp)
+        val artHeight = (viewport * if (short) 0.14f else 0.2f).coerceIn(72.dp, 180.dp)
         val gap = if (short) 10.dp else 14.dp
         // Buttons are pinned to the bottom so they're always on screen; only the story above them
         // scrolls, and only when a phone is small or uses very large text.
@@ -165,32 +171,29 @@ private fun Point(icon: ImageVector, text: String, short: Boolean = false, modif
     }
 }
 
-/** reved's lotus, the same three petals as the app icon, drawn large. The petals sway a little, out of step. */
+/** reved's mark drawn large: the shield of three leaves. The side leaves sway a little, out of step. */
 @Composable
 fun Leaves(modifier: Modifier = Modifier) {
-    val a = sway(3f, 4200)
-    val b = sway(4f, 5300)
+    val a = sway(2f, 4200)
+    val b = sway(2.5f, 5300)
+    val left = remember { PathParser().parsePathString(Mark.LEFT).toPath() }
+    val right = remember { PathParser().parsePathString(Mark.RIGHT).toPath() }
+    val centre = remember { PathParser().parsePathString(Mark.CENTRE).toPath().apply { fillType = PathFillType.EvenOdd } }
     Canvas(modifier) {
-        // Lined up with the left-aligned headline below it, like the mark in the app icon.
-        val h = size.height
-        val c = Offset(h * 0.62f, h * 0.97f)
-        leaf(c, h * 0.62f, -52f + b, Color(0xFF4FA77A), width = 0.44f)
-        leaf(c, h * 0.62f, 52f - a, Verde80, width = 0.44f)
-        leaf(c, h * 0.9f, a * 0.4f, Verde90, width = 0.36f)
-        drawCircle(Verde90, radius = h * 0.05f, center = Offset(h * 1.42f, h * 0.3f))
-        drawCircle(Verde80, radius = h * 0.025f, center = Offset(h * 1.58f, h * 0.12f))
-    }
-}
-
-private fun DrawScope.leaf(base: Offset, length: Float, angle: Float, color: Color, width: Float = 0.34f) {
-    rotate(angle, pivot = base) {
-        val w = length * width
-        val p = Path().apply {
-            moveTo(base.x, base.y)
-            cubicTo(base.x - w, base.y - length * 0.35f, base.x - w * 0.7f, base.y - length * 0.8f, base.x, base.y - length)
-            cubicTo(base.x + w * 0.7f, base.y - length * 0.8f, base.x + w, base.y - length * 0.35f, base.x, base.y)
-            close()
+        val (l, t, _, bottom) = Mark.bounds.toList()
+        val k = size.height / (bottom - t)
+        // The left leaf's tip sits on the headline's left edge below it.
+        translate(-l * k, -t * k) {
+            scale(k, pivot = Offset.Zero) {
+                val stem = Offset(54f, 87f)
+                rotate(-b, pivot = stem) { drawPath(left, Color(0xFF4FA77A)) }
+                rotate(a, pivot = stem) { drawPath(right, Verde80) }
+                drawPath(centre, Verde90)
+            }
         }
-        drawPath(p, color)
+        val h = size.height
+        val w = (Mark.bounds[2] - l) * k
+        drawCircle(Verde90, radius = h * 0.05f, center = Offset(w + h * 0.3f, h * 0.3f))
+        drawCircle(Verde80, radius = h * 0.025f, center = Offset(w + h * 0.46f, h * 0.12f))
     }
 }

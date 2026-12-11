@@ -426,7 +426,7 @@ private fun ScreenshotPicker(onScreenshot: (Uri) -> Unit, onSample: () -> Unit, 
 
     RevedCard {
         if (!compact) {
-            Text("Someone showed you their profits?", style = MaterialTheme.typography.headlineMedium)
+            Text("Shown someone’s profits?", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             Text(
                 "Fake platforms show made-up gains to get you to deposit. Choose one and reved checks its prices against CoinGecko’s real history.",

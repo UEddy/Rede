@@ -11,15 +11,17 @@ MINT = (143, 217, 173)
 WHITE = (240, 247, 242)
 FONT = "app/src/main/res/font/"
 
+# (file, render, caption line 1, caption line 2, rows of the render to skip at the top).
+# The store/ renders are tall and have no nav, so the phone can open on the verdict itself.
 SHOTS = [
-    ("screenshot-1-warning", "07_warning", "A pause", "before you pay."),
-    ("screenshot-2-token", "17_check_token_dark", "A new coin,", "seen through."),
-    ("screenshot-3-fake-profits", "04_check_screenshot", "Profits checked", "against real prices."),
-    ("screenshot-4-vault", "11_vault_waiting", "Savings that", "can’t be rushed."),
-    ("screenshot-5-checked-for-you", "18_check_automatic", "Your chats, checked", "as they arrive."),
-    ("screenshot-6-seeker", "16_fake_skr", "Made for", "Seeker."),
-    ("screenshot-7-breach-alerts", "14_breach_alerts", "After a breach,", "the scam that follows."),
-    ("screenshot-8-home", "02_home", "Quiet when", "nothing is wrong."),
+    ("screenshot-1-warning", "07_warning", "A pause", "before you pay.", 0),
+    ("screenshot-2-token", "store/token", "A new coin,", "seen through.", 800),
+    ("screenshot-3-fake-profits", "store/profits", "Profits checked", "against real prices.", 560),
+    ("screenshot-4-vault", "11_vault_waiting", "Savings that", "can’t be rushed.", 0),
+    ("screenshot-5-checked-for-you", "store/automatic", "Your chats, checked", "as they arrive.", 888),
+    ("screenshot-6-seeker", "store/fake_skr", "Made for", "Seeker.", 800),
+    ("screenshot-7-breach-alerts", "store/alerts", "After a breach,", "the scam that follows.", 256),
+    ("screenshot-8-home", "02_home", "Quiet when", "nothing is wrong.", 0),
 ]
 
 
@@ -31,7 +33,7 @@ def rounded(img, radius):
     return out
 
 
-def make(name, screen, line1, line2):
+def make(name, screen, line1, line2, skip=0):
     canvas = Image.new("RGB", (W, H), FOREST)
     draw = ImageDraw.Draw(canvas)
     roman = ImageFont.truetype(FONT + "instrument_serif_regular.ttf", 104)
@@ -43,6 +45,7 @@ def make(name, screen, line1, line2):
     # The phone: the screen render in a dark bezel, bleeding off the bottom.
     pw = 860
     shot = Image.open(f"docs/screens/{screen}.png").convert("RGB")
+    shot = shot.crop((0, skip, shot.width, shot.height))
     shot = shot.resize((pw, round(shot.height * pw / shot.width)), Image.LANCZOS)
     bezel = 14
     top = 470

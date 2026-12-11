@@ -78,6 +78,8 @@ import app.reved.ui.components.WavyProgress
 import app.reved.ui.components.keepAddresses
 import app.reved.ui.components.shortAddress
 import app.reved.ui.components.ToneChip
+import app.reved.ui.components.typeset
+import app.reved.ui.components.MarkIcon
 import app.reved.ui.theme.tightHyphens
 import app.reved.net.Tone
 import app.reved.chat.ChatScanner
@@ -226,25 +228,23 @@ fun WarningScreen(
     ) {
         val short = maxHeight < 720.dp
         // The choices stay pinned on screen; only the explanation above them scrolls on small phones.
-        // A cool-off has little to say, so its stack sits in the middle instead of leaving a gap above the buttons.
-        // Every pause sits in the middle when it fits, so no gap opens above the buttons.
-        // The Pause badge holds one spot on every pause; what's below it sits in the middle when it fits.
+        // The headline sits just under the Pause badge on every pause, so the eye lands on it first.
         Column(Modifier.fillMaxSize()) {
           Row(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
               Pulse(active = true, color = danger, size = 34.dp) {
-                  Icon(Icons.Rounded.Shield, null, tint = danger, modifier = Modifier.size(18.dp))
+                  Icon(MarkIcon, null, tint = danger, modifier = Modifier.size(20.dp))
               }
               Spacer(Modifier.width(2.dp))
               Eyebrow("Pause", color = danger)
           }
-          Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
+          Column(Modifier.weight(1f).fillMaxWidth()) {
           val scroll = rememberScrollState()
-          Box(Modifier.weight(1f, fill = false)) {
+          Box(Modifier.weight(1f)) {
             Column(
                 Modifier
                     .fillMaxWidth()
                     .verticalScroll(scroll)
-                    .padding(horizontal = 24.dp, vertical = if (short) 8.dp else 16.dp),
+                    .padding(start = 24.dp, end = 24.dp, top = if (short) 12.dp else 32.dp, bottom = if (short) 8.dp else 16.dp),
             ) {
                 Text(
                     buildAnnotatedString {
@@ -306,13 +306,13 @@ fun WarningScreen(
                                 Spacer(Modifier.height(8.dp))
                                 // The chip and the buttons already say what to do: keep the verdict's first sentence only.
                                 val first = sent.value.headline.replace(Regex("^[A-Z][a-z]+: "), "").let { h -> h.indexOf(". ").takeIf { it > 0 }?.let { h.substring(0, it + 1) } ?: h }
-                                Text(first, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                                Text(typeset(first), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                                 sent.value.also.forEach {
                                     Spacer(Modifier.height(6.dp))
-                                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(typeset(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
-                            is Load.Failed -> Text(sent.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            is Load.Failed -> Text(typeset(sent.message), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             else -> WavyProgress(Modifier.padding(vertical = 14.dp))
                         }
                     }

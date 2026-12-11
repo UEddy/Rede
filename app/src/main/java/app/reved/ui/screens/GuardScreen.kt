@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.border
 import androidx.compose.ui.unit.sp
@@ -13,6 +14,9 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import app.reved.net.Tone
+import app.reved.ui.components.ToneChip
+import app.reved.ui.components.MarkIcon
 import app.reved.ui.components.appear
 import android.Manifest
 import android.content.Intent
@@ -94,9 +98,15 @@ fun GuardScreen(
         context.startActivity(Intent(action, Uri.parse("package:${context.packageName}")))
     }.recoverCatching { context.startActivity(Intent(action)) }
 
+    val allowUsage = { open(Settings.ACTION_USAGE_ACCESS_SETTINGS); Unit }
+    val allowOverlay = { open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION); Unit }
+    // Until the guard is on, its next move stays in reach at the bottom instead of below the fold.
+    val sticky = !guard.on
+    val bottom = contentPadding.calculateBottomPadding()
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = contentPadding,
+        contentPadding = PaddingValues(top = contentPadding.calculateTopPadding(), bottom = bottom + if (sticky) 76.dp else 0.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -112,16 +122,12 @@ fun GuardScreen(
         }
         item {
             RevedCard(Modifier.padding(horizontal = 20.dp).appear(0)) {
-                // The first required step still to do gets the one filled button.
-                val next = listOf(guard.usageAccess, guard.overlay, guard.notifications, guard.chats).indexOfFirst { !it } + 1
-                Step(1, "See when a wallet opens", "Usage access: which app is in front, never the screen.", guard.usageAccess, next = next == 1, optional = false) {
-                    open(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-                }
+                // Steps 1 and 2 are the bottom bar's job; after them, the next required step gets the filled button.
+                val next = if (!guard.ready) 0 else listOf(guard.usageAccess, guard.overlay, guard.notifications, guard.chats).indexOfFirst { !it } + 1
+                Step(1, "See when a wallet opens", "Usage access: which app is in front, never the screen.", guard.usageAccess, next = next == 1, optional = false, onAllow = allowUsage)
                 // Newer Android versions restrict usage access for downloaded apps too.
                 if (!guard.usageAccess && Build.VERSION.SDK_INT >= 33) RestrictedSettingsHelp(step = 1)
-                Step(2, "Show the pause", "Display over other apps.", guard.overlay, next = next == 2, optional = false) {
-                    open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
-                }
+                Step(2, "Show the pause", "Display over other apps.", guard.overlay, next = next == 2, optional = false, onAllow = allowOverlay)
                 Step(3, "Keep the guard running", "A quiet notification while it’s on.", guard.notifications, next = next == 3, optional = false) {
                     if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
@@ -139,24 +145,38 @@ fun GuardScreen(
         }
         item { TrustedCard(guard, onTrusted, Modifier.padding(horizontal = 20.dp).appear(1)) }
         if (guard.remoteAccess.isNotEmpty()) item { RemoteAccessCard(guard.remoteAccess, Modifier.padding(horizontal = 20.dp)) }
-        item {
+        if (guard.on) item {
             Column(Modifier.padding(horizontal = 20.dp)) {
-                PrimaryButton(
-                    when {
-                        guard.on -> "Switch the guard off"
-                        guard.ready -> "Switch the guard on"
-                        // Names exactly what's missing.
-                        else -> listOfNotNull(1.takeIf { !guard.usageAccess }, 2.takeIf { !guard.overlay })
-                            .let { if (it.size == 1) "Allow step ${it[0]} to switch on" else "Allow steps 1 and 2 to switch on" }
-                    },
-                    onClick = { onSwitch(!guard.on) },
-                    enabled = guard.on || guard.ready,
-                    icon = Icons.Rounded.Shield,
-                )
-
+                PrimaryButton("Switch the guard off", onClick = { onSwitch(false) }, icon = MarkIcon)
             }
         }
         item { TryIt(guard, onSimulateCall, onPreview, onSampleChat, onClearChat, slowDemo, onSlowChat, Modifier.padding(horizontal = 20.dp).appear(3)) }
+    }
+    if (sticky) {
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.background), endY = 60f))
+                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = bottom),
+        ) {
+            PrimaryButton(
+                when {
+                    guard.ready -> "Switch the guard on"
+                    !guard.usageAccess -> "Allow step 1"
+                    else -> "Allow step 2"
+                },
+                onClick = {
+                    when {
+                        guard.ready -> onSwitch(true)
+                        !guard.usageAccess -> allowUsage()
+                        else -> allowOverlay()
+                    }
+                },
+                icon = MarkIcon,
+            )
+        }
+    }
     }
 }
 
@@ -267,8 +287,12 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, next: Boolea
                 }
             } else {
                 // One pill for every step still to allow; the next required one is filled.
-                if (next) Button(onClick = onAllow, modifier = Modifier.fillMaxWidth().height(40.dp)) { Text("Allow") }
-                else FilledTonalButton(onClick = onAllow, modifier = Modifier.fillMaxWidth().height(40.dp)) { Text("Allow") }
+                when {
+                    next -> Button(onClick = onAllow, modifier = Modifier.fillMaxWidth().height(40.dp)) { Text("Allow") }
+                    // Optional steps ask for less attention than the ones the guard needs.
+                    optional -> TextButton(onClick = onAllow, modifier = Modifier.height(40.dp)) { Text("Allow") }
+                    else -> FilledTonalButton(onClick = onAllow, modifier = Modifier.fillMaxWidth().height(40.dp)) { Text("Allow") }
+                }
             }
         }
     }
@@ -306,18 +330,17 @@ fun RemoteAccessCard(apps: Map<String, String>, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val v = LocalVerdicts.current
     RevedCard(modifier, color = v.dangerContainer) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.ScreenShare, null, tint = v.danger, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Eyebrow("Remote control installed", color = v.danger)
-        }
-        Spacer(Modifier.height(6.dp))
+        // The same anatomy as every danger card: chip, serif headline, body, one filled action.
+        ToneChip(Tone.Danger, "Remote control app", icon = Icons.Rounded.ScreenShare)
+        Spacer(Modifier.height(12.dp))
+        Text("Someone could control this phone.", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.height(8.dp))
         Text(
-            "${apps.values.joinToString(" and ")} can let someone else see and control this phone. Scammers ask people to install it. If a stranger asked you to, remove it.",
-            style = MaterialTheme.typography.bodyMedium,
+            "${apps.values.joinToString(" and ")} lets another person see and use this phone. Scammers ask people to install it. If a stranger asked you to, remove it.",
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(14.dp))
         apps.forEach { (pkg, appName) ->
             // The same filled, full-width red action as every other danger card.
             PrimaryButton(

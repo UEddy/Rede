@@ -3,6 +3,7 @@ package app.reved.ui.theme
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -50,11 +51,11 @@ fun fittedTypography(screenWidthDp: Int, fontScale: Float): Typography {
 }
 
 val Typography = Typography(
-    displayLarge = TextStyle(fontFamily = Serif, fontSize = 64.sp, lineHeight = 64.sp, letterSpacing = (-0.02).em),
-    displayMedium = TextStyle(fontFamily = Serif, fontSize = 52.sp, lineHeight = 54.sp, letterSpacing = (-0.02).em),
-    displaySmall = TextStyle(fontFamily = Serif, fontSize = 42.sp, lineHeight = 46.sp, letterSpacing = (-0.01).em),
-    headlineLarge = TextStyle(fontFamily = Serif, fontSize = 36.sp, lineHeight = 40.sp),
-    headlineMedium = TextStyle(fontFamily = Serif, fontSize = 30.sp, lineHeight = 34.sp),
+    displayLarge = TextStyle(fontFamily = Serif, fontSize = 64.sp, lineHeight = 64.sp, letterSpacing = (-0.02).em, lineBreak = LineBreak.Heading),
+    displayMedium = TextStyle(fontFamily = Serif, fontSize = 52.sp, lineHeight = 54.sp, letterSpacing = (-0.02).em, lineBreak = LineBreak.Heading),
+    displaySmall = TextStyle(fontFamily = Serif, fontSize = 42.sp, lineHeight = 46.sp, letterSpacing = (-0.01).em, lineBreak = LineBreak.Heading),
+    headlineLarge = TextStyle(fontFamily = Serif, fontSize = 36.sp, lineHeight = 40.sp, lineBreak = LineBreak.Heading),
+    headlineMedium = TextStyle(fontFamily = Serif, fontSize = 30.sp, lineHeight = 34.sp, lineBreak = LineBreak.Heading),
     headlineSmall = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp),
     titleLarge = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp),
     titleMedium = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),

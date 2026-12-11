@@ -308,9 +308,9 @@ fun Attribution(modifier: Modifier = Modifier, onchain: Boolean = false) {
         // A quiet underlined credit: no green dot fighting the coral and amber cards.
         Text(
             if (onchain) "Data provided by CoinGecko · GeckoTerminal" else "Data provided by CoinGecko",
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
             // Present on the card it credits, but a step back from what the card says.
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

@@ -222,6 +222,7 @@ class ScreenshotTest {
             ),
             pad, {}, {}, { _, _ -> }, {}, {}, {},
         )
+        Nav(0)
     }
 
     // Scrolled so the wallet card sits whole above the buttons.
@@ -237,7 +238,7 @@ class ScreenshotTest {
     // CoinGecko's pools price $GRO at 0.0041.
     @Test fun warningChat() = shot("08_warning_chat", dark = true, before = { compose.mainClock.advanceTimeBy(1_000) }) {
         WarningScreen(
-            "Solflare", listOf(Reason.Chat("Telegram", "Last chance, \$GRO at 0.012 USDT before it lists on Binance tonight. CA: 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "rushes you to buy a coin before a deadline")), stake, "", clock - 12_000,
+            "Solflare", listOf(Reason.Chat("Telegram", "Last chance, \$GRO at 0.012 USDT before it lists on Binance tonight. CA: 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "rushes you to buy a coin before a deadline")), stake, "Ada", clock - 12_000,
             {}, {}, {}, {}, clock = { clock },
             sent = Load.Ready(SentCheck("The coin in that message", "\$GRO", "Risky: \$GRO is 11 minutes old and has \$170 in its pools. Don't buy it because someone is rushing you.", Tone.Danger, onchain = true,
                 // ChatScanner.tokenPriceGap for that message, with the pool price below.
@@ -391,5 +392,42 @@ class ScreenshotTest {
         val fake = seeker.copy(lookalikes = listOf(FakeToken("ExQRYF7ha2C7dgJ9f1keMXwHpnJWub1A7jNJTQKDpump", "Seeker | Solana Mobile", "SKR", 900_000.0)))
         HomeScreen(signedIn.copy(seeker = Load.Ready(fake)), pad, {}, {})
         Nav(0)
+    }
+
+    // For the store: tall, with no nav, so make_screenshots.py can crop past the header to the part that matters.
+    private val storePad = PaddingValues(top = 40.dp, bottom = 40.dp)
+
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi")
+    fun storeToken() = shot("store/token", dark = true) {
+        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true, trustedName = "Ada"), checkPrefill = CheckPrefill(gro.mint), token = Load.Ready(gro)), CheckMode.Site, storePad, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi")
+    fun storeProfits() = shot("store/profits") {
+        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true), screenshot = Load.Ready(sampleCheck)), CheckMode.Screenshot, storePad, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi")
+    fun storeAutomatic() = shot("store/automatic") {
+        val now = System.currentTimeMillis()
+        val scans = listOf(
+            AutoScan("WhatsApp", "binance-support.net", "binance-support.net imitates Binance.", now - 3 * 60_000, true),
+            AutoScan("Telegram", "\$GRO", "Risky: \$GRO is 11 minutes old, \$170 in its pools.", now - 42 * 60_000, true),
+            AutoScan("Gmail", "kraken.com", "This is the real Kraken website.", now - 5 * 3_600_000, false),
+            AutoScan("SMS", "phantom-wallet-support.app", "phantom-wallet-support.app imitates Phantom.", now - 26 * 3_600_000, true),
+            AutoScan("WhatsApp", "\$BONK", "BONK is an established coin, traded for 3 years.", now - 49 * 3_600_000, false),
+        )
+        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(chats = true, scans = scans, scanCount = 23)), CheckMode.Site, storePad, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi")
+    fun storeFakeSkr() = shot("store/fake_skr") {
+        val fake = seeker.copy(lookalikes = listOf(FakeToken("ExQRYF7ha2C7dgJ9f1keMXwHpnJWub1A7jNJTQKDpump", "Seeker | Solana Mobile", "SKR", 900_000.0)))
+        HomeScreen(signedIn.copy(seeker = Load.Ready(fake)), storePad, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi")
+    fun storeAlerts() = shot("store/alerts") {
+        AlertsScreen(Load.Ready(alerts), storePad) {}
     }
 }

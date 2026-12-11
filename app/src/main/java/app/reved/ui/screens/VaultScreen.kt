@@ -177,7 +177,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
     RevedCard {
         Icon(Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(10.dp))
-        Text("Put savings where pressure can’t reach", style = MaterialTheme.typography.headlineMedium)
+        Text("Savings pressure can’t reach", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(
             "A Squads vault your wallet owns, with 0.05 free test SOL on devnet. Nobody can skip the wait, reved included.",

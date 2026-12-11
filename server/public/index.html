@@ -99,6 +99,8 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
   .card.flip .phone { order: 0; }
   /* Wider and shorter on phones: the top of the screen at a size its text can be read. */
   .card .phone { width: 100%; max-width: 400px; justify-self: center; aspect-ratio: 540 / 700; }
+  /* The short crop starts lower here, so the Seeker card itself shows. */
+  .card .phone img.seeker { object-position: 50% 84%; }
   .card { padding-bottom: 0; }
   .card h3 { font-size: 34px; }
   .hero .phone { max-width: 260px; }
@@ -135,52 +137,52 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
 <div class="wrap">
   <section style="padding-top:0">
     <div class="why">
-      <div><h3 class="serif">Scams run on deadlines</h3><p>"Pay the 0.5 SOL unlock fee within 30 minutes." "Support needs your recovery phrase to restore the account." The deadline is there so you don't stop to check.</p></div>
-      <div><h3 class="serif">A popup can't argue with a voice on the phone</h3><p>A caller who says "just tap continue" can talk you past any warning. So reved steps in at the moment your wallet opens, and the first button on the pause calls the person you trust.</p></div>
+      <div><h3 class="serif">Scams run on deadlines</h3><p>“Pay the 0.5 SOL unlock fee within 30 minutes.” “Support needs your recovery phrase to restore the account.” The deadline is there so you don’t stop to check.</p></div>
+      <div><h3 class="serif">A popup can’t argue with a voice on the phone</h3><p>A caller who says “just tap continue” can talk you past any warning. So reved steps in at the moment your wallet opens, and the first button on the pause calls the person you trust.</p></div>
     </div>
   </section>
 
   <section id="how">
     <h2 class="serif">What reved does</h2>
-    <p class="sub">Once it's set up, reved runs in the background and checks the links in your messages for you.</p>
+    <p class="sub">Once it’s set up, reved runs in the background and checks the links in your messages for you.</p>
     <div class="features">
       <div class="card forest">
         <div><span class="tag">Pressure guard</span><h3>A pause before your wallet opens</h3>
-          <p>Open a wallet during a call, or within an hour of a pushy message, and reved covers it with a pause. It quotes the message, shows what the wallet holds, and adds CoinGecko's verdict on any coin or link the message pushed.</p>
+          <p>Open a wallet during a call, or within an hour of a pushy message, and reved covers it with a pause. It quotes the message, shows what the wallet holds, and adds CoinGecko’s verdict on any coin or link the message pushed.</p>
           <p>Slow scams count too: a wrong-number hello, then warmth, then a trading tip adds up to a warning.</p></div>
         <div class="phone"><img src="/img/warning-coin.webp" alt="The pause, with CoinGecko's verdict on the coin a message pushed" width="540" height="1201" loading="lazy"></div>
       </div>
       <div class="card flip">
         <div><span class="tag">Reality check</span><h3>Fake sites and fake profits, checked against CoinGecko</h3>
-          <p>Links in your chats are compared with the close to 900 exchanges CoinGecko tracks, so binance-support.net doesn't pass for Binance. A pushed Solana token gets CoinGecko's onchain read: pool age, money in its pools, top holders, and whether its creator can still mint or freeze it.</p>
+          <p>Links in your chats are compared with the close to 900 exchanges CoinGecko tracks, so binance-support.net doesn’t pass for Binance. A pushed Solana token gets CoinGecko’s onchain read: pool age, money in its pools, top holders, and whether its creator can still mint or freeze it.</p>
           <p>Profit screenshots are read on your phone, and each price is compared with what the coin really traded at on that date.</p></div>
         <div class="phone"><img src="/img/check-profits.webp" alt="Profit screenshot check" width="540" height="1201" loading="lazy"></div>
       </div>
       <div class="card mint">
-        <div><span class="tag">Cool-off vault</span><h3>Savings that can't be rushed</h3>
-          <p>Move the SOL you're saving into a Squads v4 vault your own wallet owns. A withdrawal waits 24 hours, or 2 minutes to try it, and your trusted person can cancel it from their phone.</p>
+        <div><span class="tag">Cool-off vault</span><h3>Savings that can’t be rushed</h3>
+          <p>Move the SOL you’re saving into a Squads v4 vault your own wallet owns. A withdrawal waits 24 hours, or 2 minutes to try it, and your trusted person can cancel it from their phone.</p>
           <p>The wait is written into the vault on Solana, so neither the app nor you can shorten it.</p></div>
         <div class="phone"><img src="/img/vault.webp" alt="Vault withdrawal waiting" width="540" height="1201" loading="lazy"></div>
       </div>
       <div class="card amber flip">
         <div><span class="tag">Breach alerts</span><h3>Breach alerts, before the follo<span class="hy">w-</span>up scam</h3>
-          <p>After a leak like SafePal's, scammers send letters and calls that use your real name. reved says what to do, which fake messages to expect, and flags breaches that involve apps on your phone.</p></div>
+          <p>After a leak like SafePal’s, scammers send letters and calls that use your real name. reved says what to do, which fake messages to expect, and flags breaches that involve apps on your phone.</p></div>
         <div class="phone"><img src="/img/alerts.webp" alt="Breach alerts" width="540" height="1201" loading="lazy"></div>
       </div>
       <div class="card">
         <div><span class="tag">Made for Seeker</span><h3>A real Genesis Token, and no fake SKR</h3>
           <p>reved verifies your Seeker Genesis Token on-chain, prices your SKR with CoinGecko, and marks any copycat calling itself SKR as fake. Genesis holders also go first for a test vault.</p></div>
-        <div class="phone"><img src="/img/seeker.webp" alt="Seeker Genesis Token and SKR on the Home screen" width="540" height="1201" loading="lazy"></div>
+        <div class="phone"><img class="seeker" src="/img/seeker.webp" alt="Seeker Genesis Token and SKR on the Home screen" width="540" height="1201" loading="lazy"></div>
       </div>
     </div>
   </section>
 
   <section>
     <h2 class="serif">Setting it up</h2>
-    <p class="sub">There's no account to make. You sign in with your Solana wallet through Seeker Connect.</p>
+    <p class="sub">There’s no account to make. You sign in with your Solana wallet through Seeker Connect.</p>
     <div class="steps">
       <div><strong>Connect your wallet.</strong> reved uses it to show what a scammer would be after.</div>
-      <div><strong>Name a trusted person.</strong> The one you'd call before sending a large amount.</div>
+      <div><strong>Name a trusted person.</strong> The one you’d call before sending a large amount.</div>
       <div><strong>Turn on the guard.</strong> reved asks for call state, app usage and notification access, and says why for each.</div>
       <div><strong>Make a vault.</strong> Your wallet owns it. Move savings in from your wallet, and your trusted person can cancel a withdrawal while it waits.</div>
     </div>
@@ -191,9 +193,9 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
     <p class="sub">We made this vault on 11 December 2026, through the same API the app uses.</p>
     <div class="proof">
       <table>
-        <tr><td>03:55:36</td><td>Vault created with 0.05 SOL (<span class="ok">$2.89 at CoinGecko's price</span>), a 2 minute wait, and a trusted person who can cancel but not withdraw.</td></tr>
+        <tr><td>03:55:36</td><td>Vault created with 0.05 SOL (<span class="ok">$2.89 at CoinGecko’s price</span>), a 2 minute wait, and a trusted person who can cancel but not withdraw.</td></tr>
         <tr><td>03:55:38</td><td>The owner starts a withdrawal, the way a pressured victim would. It waits, with 119 seconds left.</td></tr>
-        <tr><td>03:55:38</td><td>The owner tries to send it right away. <span class="no">Solana refuses:</span> "The wait isn't over yet."</td></tr>
+        <tr><td>03:55:38</td><td>The owner tries to send it right away. <span class="no">Solana refuses:</span> “The wait isn’t over yet.”</td></tr>
         <tr><td>03:55:40</td><td>The trusted person cancels it with their own key: <span class="ok">cancelled.</span></td></tr>
         <tr><td>03:57:45</td><td>A second withdrawal, signed the way a wallet signs it with a priority fee added, waits out the 2 minutes and is <span class="ok">sent.</span></td></tr>
       </table>
@@ -205,10 +207,10 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
     <h2 class="serif">Your messages stay on your phone</h2>
     <p class="sub">reved reads your notifications so you never have to paste anything. Here is what it does with them.</p>
     <div class="privacy">
-      <div><h3>Message text never leaves the phone</h3><p>reved spots pressure with rules that run on your phone. Only a link's or a token's address goes to the server, to be checked against CoinGecko.</p></div>
+      <div><h3>Message text never leaves the phone</h3><p>reved spots pressure with rules that run on your phone. Only a link’s or a token’s address goes to the server, to be checked against CoinGecko.</p></div>
       <div><h3>Screenshots are read on the phone</h3><p>Text recognition runs on your phone. The server gets the coin, price and date it found, not the picture.</p></div>
       <div><h3>No account and no tracking</h3><p>You sign in with your wallet. There are no analytics or ads. The server keeps only abuse counters, with wallet addresses stored as one-way hashes.</p></div>
-      <div><h3>The server can't move your savings</h3><p>Your wallet signs vault transactions. The server builds them and pays the network fee, and that's all it can do.</p></div>
+      <div><h3>The server can’t move your savings</h3><p>Your wallet signs vault transactions. The server builds them and pays the network fee, and that’s all it can do.</p></div>
     </div>
   </section>
 </div>
@@ -222,7 +224,7 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
       <p class="small">Version 1.0 · 17 MB · Android 8 or later · Made for Seeker</p>
     </div>
   </section>
-  <details class="small" id="install"><summary>Installing from this page</summary><p>Android warns about any app installed from a file instead of a store, and Play Protect may hold it for a scan. The APK is signed, and the same build is going to the Solana dApp Store on Seeker. If the download stays blocked, pause "Scan apps with Play Protect" in the Play Store for the install, then switch it back on.</p></details>
+  <details class="small" id="install"><summary>Installing from this page</summary><p>Android warns about any app installed from a file instead of a store, and Play Protect may hold it for a scan. The APK is signed, and the same build is going to the Solana dApp Store on Seeker. If the download stays blocked, pause “Scan apps with Play Protect” in the Play Store for the install, then switch it back on.</p></details>
   <footer>
     <span>reved · Made for the Seeker Mobile Apps track · <a href="/privacy">Privacy note</a></span>
     <a class="cg" href="https://www.coingecko.com/en/api">Data provided by CoinGecko</a>

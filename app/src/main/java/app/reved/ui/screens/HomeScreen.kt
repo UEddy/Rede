@@ -1,9 +1,8 @@
 package app.reved.ui.screens
 
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.material3.OutlinedButton
 import app.reved.ui.components.toneAction
+import app.reved.ui.components.ToneChip
+import app.reved.ui.components.MarkIcon
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.border
 import androidx.compose.ui.unit.sp
@@ -159,7 +158,7 @@ fun HomeScreen(
         if (!urgent) item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 20.dp).appear(4)) }
         item {
             Text(
-                "Something feel off?",
+                "Something feels off?",
                 style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 30.sp),
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp),
             )
@@ -208,7 +207,7 @@ private fun GuardCard(guard: GuardStatus, onOpen: () -> Unit, modifier: Modifier
                         .clip(CircleShape)
                         .background(forest.accent.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Shield, null, tint = forest.accent) }
+                ) { Icon(MarkIcon, null, tint = forest.accent) }
             }
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
@@ -282,34 +281,29 @@ fun SeekerCard(seeker: SeekerStatus, modifier: Modifier = Modifier, credit: Bool
         if (fake != null) {
             val danger = toneColors(Tone.Danger)
             RevedCard(color = danger.bg) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Eyebrow("Fake SKR in this wallet", color = danger.fg)
-                }
+                // The same anatomy as every danger card: chip, serif headline, body, one filled action.
+                ToneChip(Tone.Danger, "Fake token in this wallet")
+                Spacer(Modifier.height(12.dp))
+                Text("This SKR is fake.", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(8.dp))
-                Text("This SKR is fake.", style = MaterialTheme.typography.headlineMedium)
-                Spacer(Modifier.height(6.dp))
                 Text(
                     "\u201c${fake.name}\u201d uses the symbol ${fake.symbol}, but its address is ${shortAddress(fake.mint)}. Real SKR is ${shortAddress(SeekerStatus.SKR_MINT)}. " +
                         "Don’t swap it, and ignore any site that asks you to claim or verify it.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 var how by rememberSaveable { mutableStateOf(false) }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(14.dp))
                 if (how) {
                     Text(
                         "Open your wallet’s token list, find ${fake.symbol} with the address above and hide it. Hiding is free and sends nothing.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 } else {
-                    // A how-to, not an emergency: outlined, in the card's red.
-                    OutlinedButton(
-                        onClick = { how = true },
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = CircleShape,
-                        border = BorderStroke(1.5.dp, danger.fg),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = danger.fg),
-                    ) { Text("How to hide it", style = MaterialTheme.typography.labelLarge) }
+                    val (fill, ink) = toneAction(Tone.Danger)
+                    PrimaryButton("How to hide it", onClick = { how = true }, container = fill, content = ink)
                 }
             }
             if (showSeeker) Spacer(Modifier.height(12.dp))
