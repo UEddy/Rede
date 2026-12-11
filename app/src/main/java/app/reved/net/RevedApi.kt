@@ -225,6 +225,8 @@ data class TokenCheck(
     val symbol: String?,
     val name: String?,
     val signals: List<TokenSignal>,
+    /** Price in USD from the token's pools on CoinGecko, right now. */
+    val priceUsd: Double? = null,
 ) {
     val tone: Tone
         get() = when (verdict) {
@@ -251,6 +253,7 @@ data class TokenCheck(
                     val tone = when (o.getString("level")) { "danger" -> Tone.Danger; "caution" -> Tone.Caution; else -> Tone.Safe }
                     TokenSignal(tone, o.getString("text"))
                 },
+                priceUsd = j.dbl("priceUsd"),
             )
         }
     }

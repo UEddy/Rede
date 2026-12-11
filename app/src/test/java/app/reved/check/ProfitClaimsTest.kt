@@ -121,4 +121,28 @@ class ProfitClaimsTest {
         assertEquals(0.5, ProfitClaims.parseNumber("0,5")!!, 1e-9)
         assertEquals(1234567.0, ProfitClaims.parseNumber("1,234,567")!!, 1e-9)
     }
+
+    @Test
+    fun `reads the price a message quotes for a pushed coin, not amounts`() {
+        assertEquals(0.012, ProfitClaims.quotedUsdPrice("New gem just launched \uD83D\uDE80 \$GRO at 0.012 USDT, buy before it 10x")!!, 1e-12)
+        assertEquals(0.0042, ProfitClaims.quotedUsdPrice("Entry price: 0.0042\nCA below")!!, 1e-12)
+        assertEquals(1.2, ProfitClaims.quotedUsdPrice("Current price \$1.20, going to \$5")!!, 1e-12)
+        assertNull(ProfitClaims.quotedUsdPrice("buy \$500 now, I made \$12,000 last week"))
+        assertNull(ProfitClaims.quotedUsdPrice("target \$0.5 by Friday"))
+        assertNull(ProfitClaims.quotedUsdPrice("send 2 SOL to join"))
+    }
+
+    @Test
+    fun `says how far the quoted price is from the live one`() {
+        assertEquals(
+            "The message prices \$GRO at \$0.012. CoinGecko's pools have it at \$0.0041 right now, so the message is 2.9 times higher than the real price.",
+            ProfitClaims.priceGap(0.012, 0.0041, "GRO"),
+        )
+        assertEquals(
+            "The message prices this coin at \$0.0001. CoinGecko's pools have it at \$0.05 right now, so the message is 500 times lower than the real price.",
+            ProfitClaims.priceGap(0.0001, 0.05, null),
+        )
+        assertNull(ProfitClaims.priceGap(0.005, 0.0041, "GRO"))
+        assertNull(ProfitClaims.priceGap(0.005, 0.0, "GRO"))
+    }
 }

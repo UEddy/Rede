@@ -179,6 +179,51 @@ object ProfitClaims {
         return claims.distinctBy { listOf(it.asset, it.price, it.gainPct, it.date) }.take(5)
     }
 
+    /**
+     * The price a message quotes for the coin it pushes, in USD: "now $0.0042", "0.0042 USDT",
+     * "price: 0.0042". Null when it quotes none, or when the only dollar figure is an amount
+     * ("buy $500 worth", "made $12,000").
+     */
+    fun quotedUsdPrice(text: String): Double? {
+        for (line in text.lines()) {
+            if (HYPOTHETICAL.containsMatchIn(line) || HOLDING.containsMatchIn(line)) continue
+            val label = PRICE_LABEL.find(line)
+            val after = label?.let { line.substring(it.range.last + 1) }
+            val labelled = after?.let { a ->
+                SIGNED_PRICE.find(a)?.takeIf { it.groupValues[1] == "$" }?.groupValues?.get(2)
+                    ?: CODED_PRICE.find(a)?.takeIf { it.groupValues[2].startsWith("USD") }?.groupValues?.get(1)
+                    ?: Regex("""^\W{0,3}($NUMBER)""").find(a)?.groupValues?.get(1)
+            }
+            // Unlabelled, only a figure under a dollar: that is a coin's price, not an amount.
+            val small = SIGNED_PRICE.findAll(line).filter { it.groupValues[1] == "$" }.map { it.groupValues[2] }
+                .plus(CODED_PRICE.findAll(line).filter { it.groupValues[2].startsWith("USD") }.map { it.groupValues[1] })
+                .firstOrNull { (parseNumber(it) ?: 1.0) < 1.0 }
+            (labelled ?: small)?.let { raw -> parseNumber(raw)?.takeIf { it > 0 }?.let { return it } }
+        }
+        return null
+    }
+
+    /**
+     * What to say when a message's price for a token is far from its live price on CoinGecko: a
+     * pump group quoting a "launch price" that is already gone, or a fake chart. Within half or
+     * double the live price says nothing, since small coins move that much in a day.
+     */
+    fun priceGap(quoted: Double, liveUsd: Double, symbol: String?): String? {
+        if (liveUsd <= 0) return null
+        val ratio = quoted / liveUsd
+        if (ratio in 0.5..2.0) return null
+        val coin = symbol?.let { "$$it" } ?: "this coin"
+        val times = if (ratio > 1) ratio else 1 / ratio
+        val how = if (times >= 10) "%.0f times".format(Locale.US, times) else "%.1f times".format(Locale.US, times)
+        val side = if (ratio > 1) "higher than" else "lower than"
+        return "The message prices $coin at ${usd(quoted)}. CoinGecko's pools have it at ${usd(liveUsd)} right now, so the message is $how $side the real price."
+    }
+
+    internal fun usd(p: Double): String = when {
+        p >= 1 -> "$" + "%,.2f".format(Locale.US, p)
+        else -> "$" + java.math.BigDecimal(p).round(java.math.MathContext(3)).stripTrailingZeros().toPlainString()
+    }
+
     private fun fmtPct(p: Double) = "+" + (if (p >= 100) "%.0f" else "%.1f").format(Locale.US, p) + "%"
 
     /** The coin a line names: "SOLUSDT", "SOL/USDT", "BTC-PERP", "Solana", "$BONK". */

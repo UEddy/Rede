@@ -68,6 +68,7 @@ import app.reved.ui.components.RevedCard
 import app.reved.ui.components.WavyProgress
 import app.reved.ui.components.ToneChip
 import app.reved.net.Tone
+import app.reved.chat.ChatScanner
 import app.reved.chat.PressureRules
 import app.reved.ui.components.formatMoney
 import app.reved.ui.rememberHaptics
@@ -113,9 +114,12 @@ class WarningActivity : ComponentActivity() {
                     sent = runCatching {
                         if (mint != null) {
                             val t = api.token(mint, store.currency)
+                            val gap = ChatScanner.tokenPriceGap(chat.quote, t)
                             SentCheck(
-                                "The coin in that message", t.symbol?.let { "$$it" } ?: "Token", t.headline, t.tone, onchain = true,
-                                also = if (t.tone == Tone.Danger) t.signals.filter { it.tone == Tone.Caution }.map { it.text }.take(2) else emptyList(),
+                                "The coin in that message", t.symbol?.let { "$$it" } ?: "Token", t.headline,
+                                if (gap != null && t.tone != Tone.Danger) Tone.Caution else t.tone, onchain = true,
+                                also = listOfNotNull(gap) +
+                                    (if (t.tone == Tone.Danger) t.signals.filter { it.tone == Tone.Caution }.map { it.text }.take(2) else emptyList()),
                             )
                         } else {
                             val r = api.platform(link!!)

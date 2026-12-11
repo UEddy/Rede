@@ -1,6 +1,7 @@
 package app.reved.chat
 
 import app.reved.net.PlatformResult
+import app.reved.net.TokenCheck
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -27,5 +28,16 @@ class ChatScannerTest {
         assertNull(ChatScanner.linkAlert(result("not_tracked", 20), cryptoTalk = false))
         assertNull(ChatScanner.linkAlert(result("not_tracked", 3000), cryptoTalk = true))
         assertNull(ChatScanner.linkAlert(result("known_exchange", 5000), cryptoTalk = true))
+    }
+
+    @Test
+    fun `a pushed coin quoted far from its live price is worth an alert`() {
+        val gro = TokenCheck("7xKX", "caution", "Young coin", "GRO", "Grow", emptyList(), priceUsd = 0.0041)
+        assertEquals(
+            "The message prices \$GRO at \$0.012. CoinGecko's pools have it at \$0.0041 right now, so the message is 2.9 times higher than the real price.",
+            ChatScanner.tokenPriceGap("Get \$GRO at 0.012 USDT before it lists", gro),
+        )
+        assertNull(ChatScanner.tokenPriceGap("Get \$GRO now at 0.0045 USDT", gro))
+        assertNull(ChatScanner.tokenPriceGap("Get \$GRO at 0.012 USDT", gro.copy(priceUsd = null)))
     }
 }

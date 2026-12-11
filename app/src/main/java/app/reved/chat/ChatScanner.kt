@@ -17,6 +17,7 @@ import app.reved.guard.ProtectionLog
 import app.reved.net.ClaimsResult
 import app.reved.net.PlatformResult
 import app.reved.net.RevedApi
+import app.reved.net.TokenCheck
 import java.util.Locale
 
 /**
@@ -63,6 +64,13 @@ object ChatScanner {
         else -> null
     }
 
+    /** The message's own price for the token it pushes, if far from CoinGecko's live price. */
+    fun tokenPriceGap(text: String, r: TokenCheck): String? {
+        val live = r.priceUsd ?: return null
+        val quoted = ProfitClaims.quotedUsdPrice(text) ?: return null
+        return ProfitClaims.priceGap(quoted, live, r.symbol)
+    }
+
     fun claimsAlert(r: ClaimsResult): String? {
         val bad = r.results.firstOrNull { it.verdict == "fake_price" || it.verdict == "inflated_gain" } ?: return null
         return bad.headline
@@ -107,11 +115,13 @@ object ChatScanner {
             prefs.edit { putLong("seen.$mint", now) }
             val r = runCatching { api.token(mint, store.currency ?: "usd") }.getOrNull() ?: continue
             if (r.verdict == "not_a_token") continue
-            store.recordScan(app, r.symbol?.let { "$$it" } ?: mint.take(6), r.headline, now, flagged = r.risky)
+            val gap = tokenPriceGap(text, r)
+            val flagged = r.risky || gap != null
+            store.recordScan(app, r.symbol?.let { "$$it" } ?: mint.take(6), gap ?: r.headline, now, flagged = flagged)
             log.add(ProtectionEvent.TokenChecked, now)
-            if (r.risky) {
+            if (flagged) {
                 log.add(ProtectionEvent.TokenCaught, now)
-                alert(context, store, app, noun, text, mint, r.headline, now)
+                alert(context, store, app, noun, text, mint, if (r.risky) r.headline else gap!!, now)
             }
         }
 
