@@ -85,20 +85,21 @@ Every CoinGecko call goes through the reved API, so the key never ships in the a
 
 ### Proof: a live run on devnet
 
-`npm run vault:live` in `server/` runs the whole flow against the deployed API. This is the run from 10 December 2026:
+`npm run vault:live` in `server/` runs the whole flow against the deployed API. The second withdrawal is signed the way a wallet signs through Seeker Connect (the whole transaction, with a priority fee added), so the wallet path runs on devnet too. This is the run from 11 December 2026:
 
 ```
-13:49:58 signed in vCZ7Fh
-13:49:59 vault created 27MjyCEntEPDqR3gJevowEQEXpj9SEBojPaWt5qaegdT
-13:50:00 balance 0.05 SOL = 3.01 USD; members owner,trusted
-13:50:01 withdrawal 1 status waiting ready in 119 s
-13:50:01 early send refused: The wait isn't over yet. Try again when the countdown ends.
-13:50:03 after Ada cancel: cancelled
-13:50:05 second withdrawal waiting 122 s
-13:52:08 sent 5rxgW2yN…DCgofTXdy status sent vault left 0.04 SOL
+03:55:35 signed in AfqibH
+03:55:36 vault created 3JmPXUAxvgUtfi5FQYEF9tXrkLTbyAQ7Bf5m3oTVV7fp
+03:55:37 balance 0.05 SOL = 2.89 USD; members owner,trusted
+03:55:38 withdrawal 1 status waiting ready in 119 s
+03:55:38 early send refused: Solana refused: the wait isn't over yet. Squads won't release it before the countdown ends.
+03:55:40 after Ada cancel: cancelled
+03:55:41 second withdrawal signed the wallet's way, with a priority fee
+03:55:41 second withdrawal waiting 122 s
+03:57:45 sent XrMuH2Tf…FbRPy7T5sAqG status sent vault left 0.04 SOL
 ```
 
-[See the vault on Solana Explorer](https://explorer.solana.com/address/27MjyCEntEPDqR3gJevowEQEXpj9SEBojPaWt5qaegdT?cluster=devnet)
+[See the vault on Solana Explorer](https://explorer.solana.com/address/3JmPXUAxvgUtfi5FQYEF9tXrkLTbyAQ7Bf5m3oTVV7fp?cluster=devnet)
 
 ## Architecture
 
