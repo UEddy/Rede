@@ -195,7 +195,7 @@ class MainActivity : ComponentActivity() {
             start = insets.calculateStartPadding(dir),
             end = insets.calculateEndPadding(dir),
             top = insets.calculateTopPadding() + 8.dp,
-            bottom = insets.calculateBottomPadding() + 104.dp,
+            bottom = insets.calculateBottomPadding() + 128.dp,
         )
 
         Box(Modifier.fillMaxSize()) {

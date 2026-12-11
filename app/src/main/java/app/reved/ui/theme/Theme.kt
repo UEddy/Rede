@@ -65,7 +65,8 @@ private val Dark = darkColorScheme(
 data class Forest(val bg: Color, val fg: Color, val accent: Color)
 
 private val LightForest = Forest(bg = Verde20, fg = Verde95, accent = Verde80)
-private val DarkForest = Forest(bg = Color(0xFF1C3B2D), fg = Verde95, accent = Verde80)
+// Darker than the dark cards, so the guard card stays the strongest thing on Home at night.
+private val DarkForest = Forest(bg = Color(0xFF0E2A1F), fg = Verde95, accent = Verde80)
 val LocalForest = staticCompositionLocalOf { LightForest }
 
 @Immutable
@@ -89,7 +90,8 @@ private val DarkVerdicts = Verdicts(
 val LocalVerdicts = staticCompositionLocalOf { LightVerdicts }
 
 val RevedShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
+    // Text fields use this: one 16dp field shape across the app.
+    extraSmall = RoundedCornerShape(16.dp),
     small = RoundedCornerShape(14.dp),
     medium = RoundedCornerShape(22.dp),
     large = RoundedCornerShape(30.dp),

@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.onFocusChanged
@@ -245,7 +246,6 @@ private fun InputField(value: String, onChange: (String) -> Unit, label: String,
         visualTransformation = if (!focused && value.length > 26) MiddleEllipsis else VisualTransformation.None,
         label = { Text(label) },
         singleLine = true,
-        shape = MaterialTheme.shapes.medium,
         keyboardOptions = KeyboardOptions(keyboardType = type, imeAction = ImeAction.Search, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions(onSearch = { if (value.isNotBlank()) onGo() }),
         trailingIcon = {
@@ -253,6 +253,7 @@ private fun InputField(value: String, onChange: (String) -> Unit, label: String,
                 onClick = onGo,
                 enabled = value.isNotBlank(),
                 modifier = Modifier.padding(end = 6.dp).size(48.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
                     disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ),

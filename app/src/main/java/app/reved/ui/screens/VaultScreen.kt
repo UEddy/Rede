@@ -125,7 +125,7 @@ fun VaultScreen(
         if (v.state !is Load.Ready) {
             Spacer(Modifier.height(6.dp))
             Text(
-                "Scams work by rushing you. Savings here can't be rushed: every withdrawal waits, and $trusted can cancel it from their own phone.",
+                "Withdrawals wait, and $trusted can cancel one from their own phone.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -179,7 +179,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
         Text("Put savings where pressure can't reach", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(
-            "A Squads vault your wallet owns, with 0.05 free test SOL on devnet. The wait is enforced on-chain: nobody can skip it, reved included.",
+            "A Squads vault your wallet owns, with 0.05 free test SOL on devnet. Nobody can skip the wait, reved included.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -203,16 +203,10 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
             value = friendKey,
             onValueChange = { friendKey = it.trim() },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Trusted person's reved key (optional)") },
+            label = { Text("Trusted person's reved key") },
+            supportingText = { Text("Optional. They'll find it at the bottom of their Vault tab. Leave it empty to try a stand-in.") },
             singleLine = true,
-            shape = MaterialTheme.shapes.medium,
             colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
-        )
-        Text(
-            "They'll find it at the bottom of their Vault tab. Leave it empty to try a stand-in.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 6.dp),
         )
         Spacer(Modifier.height(14.dp))
         PrimaryButton(
@@ -255,7 +249,7 @@ private fun DepositCard(busy: Boolean, onDeposit: (String) -> Unit) {
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             amount, { amount = it }, Modifier.fillMaxWidth(), label = { Text("Amount in SOL") }, singleLine = true,
-            shape = MaterialTheme.shapes.medium, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
         Spacer(Modifier.height(12.dp))
         PrimaryButton("Add to my vault", onClick = { onDeposit(amount) }, enabled = !busy)
@@ -334,7 +328,8 @@ private fun WithdrawalCard(
         "sent" -> Tone.Safe
         else -> Tone.Neutral
     }
-    RevedCard(Modifier.appear(1), color = toneColors(tone).bg) {
+    Column(Modifier.appear(1)) {
+    RevedCard(color = toneColors(tone).bg) {
         ToneChip(
             tone,
             when (status) {
@@ -369,9 +364,7 @@ private fun WithdrawalCard(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(12.dp))
-                // The one filled button on the card, in the card's own amber.
-                val amber = toneColors(Tone.Caution)
-                val darkUi = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                // Actions are forest green everywhere; amber only tints the card and its chip.
                 PrimaryButton(
                     "Tell $trusted",
                     onClick = {
@@ -380,44 +373,12 @@ private fun WithdrawalCard(
                         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
                     },
                     icon = Icons.Rounded.Share,
-                    container = amber.fg,
-                    content = if (darkUi) Color(0xFF2E1F00) else Color.White,
                 )
                 Spacer(Modifier.height(8.dp))
                 TextButton(
                     onClick = { onCancel(w.index, false) },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.textButtonColors(contentColor = amber.fg),
                 ) { Text("Cancel it myself") }
-                // Demo controls, set apart: play the trusted person, or watch Squads refuse an early send.
-                if (demoTrusted || w.isTransfer) {
-                    Spacer(Modifier.height(10.dp))
-                    val edge = amber.fg.copy(alpha = 0.45f)
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .drawBehind {
-                                drawRoundRect(
-                                    edge,
-                                    cornerRadius = CornerRadius(16.dp.toPx()),
-                                    style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
-                                )
-                            }
-                            .padding(12.dp),
-                    ) {
-                        Text("Demo · try it without the real people", style = MaterialTheme.typography.labelMedium, color = amber.fg)
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            val tonal = ButtonDefaults.filledTonalButtonColors(containerColor = amber.fg.copy(alpha = 0.14f), contentColor = amber.fg)
-                            if (demoTrusted) FilledTonalButton(onClick = { onCancel(w.index, true) }, colors = tonal, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) {
-                                Text("Cancel as $trusted", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            if (w.isTransfer) FilledTonalButton(onClick = { onTryEarly(w.index) }, colors = tonal, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) {
-                                Text("Send early", maxLines = 1)
-                            }
-                        }
-                    }
-                }
             }
             "ready" -> {
                 Spacer(Modifier.height(8.dp))
@@ -434,6 +395,24 @@ private fun WithdrawalCard(
             "sent" -> Text("It left the vault after the full wait.", style = MaterialTheme.typography.bodyMedium)
         }
     }
+    // Demo controls live under the card, quiet and apart from the real actions.
+    if (status == "waiting" && (demoTrusted || w.isTransfer)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("Try it", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.weight(1f))
+            if (demoTrusted) FilledTonalButton(onClick = { onCancel(w.index, true) }, modifier = Modifier.heightIn(min = 40.dp)) {
+                Text("Cancel as $trusted", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (w.isTransfer) FilledTonalButton(onClick = { onTryEarly(w.index) }, modifier = Modifier.heightIn(min = 40.dp)) {
+                Text("Send early", maxLines = 1)
+            }
+        }
+    }
+    }
 }
 
 @Composable
@@ -445,11 +424,11 @@ private fun WithdrawCard(state: AppState, busy: Boolean, onWithdraw: (String, St
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             amount, { amount = it }, Modifier.fillMaxWidth(), label = { Text("Amount in SOL") }, singleLine = true,
-            shape = MaterialTheme.shapes.medium, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
-            to, { to = it.trim() }, Modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.medium,
+            to, { to = it.trim() }, Modifier.fillMaxWidth(), singleLine = true,
             label = { Text("Send to") },
             placeholder = { Text(state.address?.let { "Your wallet, ${shortAddress(it)}" } ?: "A Solana address") },
         )

@@ -270,7 +270,7 @@ fun WarningScreen(
                     when {
                         coolOff != null -> AnnotatedString("You opened $wallet. It stays locked until the timer ends, however urgent anyone says it is.")
                         // With a coin card on screen, the amount at risk folds into this line instead of a card of its own.
-                        sent !is Load.Idle && stake is Load.Ready -> buildAnnotatedString {
+                        (sent !is Load.Idle || short) && stake is Load.Ready -> buildAnnotatedString {
                             append("You opened $wallet, with ")
                             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)) { append(formatMoney(stake.value.total, stake.value.currency)) }
                             append(" in it. Once it's sent, nobody can reverse it.")
@@ -314,7 +314,7 @@ fun WarningScreen(
                         }
                     }
                 }
-                val stakeInline = sent !is Load.Idle && stake is Load.Ready
+                val stakeInline = (sent !is Load.Idle || short) && stake is Load.Ready
                 if (!stakeInline) {
                 Spacer(Modifier.height(12.dp))
                 RevedCard(Modifier.appear(3), color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -372,12 +372,22 @@ fun WarningScreen(
                     if (trustedName.isNotBlank()) "Call $trustedName" else "Call someone you trust",
                     onClick = onCallTrusted,
                     icon = Icons.Rounded.Call,
+                    // Small phones get slimmer buttons so the reasons keep their room.
+                    modifier = if (short) Modifier.height(48.dp) else Modifier,
                 )
                 Spacer(Modifier.height(8.dp))
-                SecondaryButton("Check what they sent me", Icons.Rounded.TravelExplore, onCheck)
+                SecondaryButton("Check what they sent me", Icons.Rounded.TravelExplore, onCheck, height = if (short) 48.dp else 52.dp)
                 if (coolOff == null) {
-                    Spacer(Modifier.height(8.dp))
-                    SecondaryButton("Lock my wallets for 10 minutes", Icons.Rounded.Timer, onCoolOff)
+                    if (short) {
+                        TextButton(onClick = onCoolOff, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Rounded.Timer, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text("Lock my wallets for 10 minutes")
+                        }
+                    } else {
+                        Spacer(Modifier.height(8.dp))
+                        SecondaryButton("Lock my wallets for 10 minutes", Icons.Rounded.Timer, onCoolOff)
+                    }
                 }
                 when {
                     continueAt == null -> Text(
@@ -464,13 +474,13 @@ private fun WhyRow(r: Reason, now: Long, danger: Color, coinShown: Boolean = fal
 }
 
 @Composable
-private fun SecondaryButton(text: String, icon: ImageVector, onClick: () -> Unit) {
+private fun SecondaryButton(text: String, icon: ImageVector, onClick: () -> Unit, height: androidx.compose.ui.unit.Dp = 52.dp) {
     val haptics = rememberHaptics()
     OutlinedButton(
         onClick = { haptics.tick(); onClick() },
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(height),
         shape = CircleShape,
     ) {
         Icon(icon, null, modifier = Modifier.size(18.dp))

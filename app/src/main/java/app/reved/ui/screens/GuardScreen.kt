@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.SpanStyle
@@ -206,7 +207,13 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, next: Boolea
             Text("$n", style = MaterialTheme.typography.labelLarge, color = if (done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
         }
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
+        // The whole description toggles "Why?", so the target is the size of the text, not one small word.
+        Column(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .then(if (more != null) Modifier.clickable(onClickLabel = if (open) "Hide why" else "Why this step") { open = !open } else Modifier),
+        ) {
             Spacer(Modifier.height(5.dp))
             Text(title, style = MaterialTheme.typography.titleSmall)
             // "Why?" runs on from the description instead of floating on a line of its own.

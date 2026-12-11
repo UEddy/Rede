@@ -1,5 +1,7 @@
 package app.reved.ui.screens
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.border
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.HorizontalDivider
@@ -106,7 +108,9 @@ fun HomeScreen(
                                 .background(MaterialTheme.colorScheme.primary),
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text(shortAddress(it), style = MaterialTheme.typography.labelMedium)
+                        // Capped near 14sp at large font sizes, so the chip never outweighs the wordmark.
+                        val d = androidx.compose.ui.platform.LocalDensity.current
+                        Text(shortAddress(it), style = MaterialTheme.typography.labelMedium.copy(fontSize = (12f * minOf(d.fontScale, 1.17f) / d.fontScale).sp))
                     }
                 }
             }
@@ -176,7 +180,13 @@ private fun GuardCard(guard: GuardStatus, onOpen: () -> Unit, modifier: Modifier
         }
         else -> "Not switched on yet" to "reved can step in when your wallet opens during a call, after a remote-control app or after a pushy message. Setup takes a minute."
     }
-    RevedCard(modifier, color = forest.bg, onClick = onOpen) {
+    // At night a faint mint edge keeps the deep green card from sinking into the page.
+    val night = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    RevedCard(
+        if (night) modifier.border(1.dp, forest.accent.copy(alpha = 0.24f), MaterialTheme.shapes.large) else modifier,
+        color = forest.bg,
+        onClick = onOpen,
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Pulse(active = guard.on && guard.ready, color = forest.accent, size = 56.dp, modifier = Modifier.padding(end = 0.dp)) {
                 Box(

@@ -97,25 +97,36 @@ fun SafetyNewsCard(alerts: Load<AlertsFeed>, onOpen: () -> Unit, modifier: Modif
     val feed = (alerts as? Load.Ready)?.value ?: return
     val top = feed.alerts.firstOrNull { it.onPhone } ?: feed.alerts.firstOrNull() ?: return
     val mine = feed.alerts.count { it.onPhone }
-    RevedCard(modifier, color = if (top.onPhone) toneColors(Tone.Caution).bg else MaterialTheme.colorScheme.surfaceContainerLowest, onClick = onOpen) {
+    // A compact row: on Home it points to the alert, the Breach alerts screen tells the story.
+    val amber = toneColors(Tone.Caution)
+    RevedCard(modifier, color = if (top.onPhone) amber.bg else MaterialTheme.colorScheme.surfaceContainerLowest, onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Eyebrow("Breach alerts")
-            Spacer(Modifier.weight(1f))
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).background(amber.fg.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(amber.icon, null, tint = amber.fg, modifier = Modifier.size(20.dp)) }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    when {
+                        mine > 1 -> "$mine breach alerts on your phone"
+                        top.onPhone -> "Breach alert · on your phone"
+                        else -> "Breach alert · ${month(top.date)}"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = amber.fg,
+                )
+                Text(
+                    top.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Spacer(Modifier.height(8.dp))
-        if (top.onPhone) ToneChip(Tone.Caution, "On your phone")
-        // Two lines at most: on Home this card supports the guard, it doesn't outshout it.
-        Text(top.title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 23.sp, lineHeight = 27.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
-        Spacer(Modifier.height(4.dp))
-        Text(
-            when {
-                mine > 1 -> "$mine alerts touch apps on your phone. See what to do."
-                else -> "${month(top.date)} · What to do, and the scam messages that follow it."
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -160,7 +171,7 @@ private fun AlertCard(a: SafetyAlert, modifier: Modifier = Modifier) {
             if (a.onPhone) ToneChip(Tone.Caution, "On your phone", pill = true)
         }
         Spacer(Modifier.height(6.dp))
-        Text(a.title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 32.sp))
+        Text(a.title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp, lineHeight = 28.sp))
         Spacer(Modifier.height(6.dp))
         var more by remember(a.id) { mutableStateOf(false) }
         Text(

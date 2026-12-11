@@ -292,7 +292,7 @@ fun Attribution(modifier: Modifier = Modifier, onchain: Boolean = false) {
             if (onchain) "Data provided by CoinGecko · GeckoTerminal" else "Data provided by CoinGecko",
             style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline),
             // Present on the card it credits, but a step back from what the card says.
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
         )
     }
 }
@@ -306,8 +306,13 @@ fun NavScrim(modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxWidth()
-            .height(124.dp)
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.18f to bg, 1f to bg)),
+            .height(150.dp)
+            // An eased ramp over the top 60dp: content fades out instead of meeting a hard edge.
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to bg.copy(alpha = 0f), 0.13f to bg.copy(alpha = 0.45f), 0.27f to bg.copy(alpha = 0.85f), 0.4f to bg, 1f to bg,
+                ),
+            ),
     )
 }
 
@@ -331,8 +336,8 @@ fun PillNav(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, modifi
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(30.dp),
+        // No drop shadow: the scrim behind already sets the pill apart, and a shadow left a pale rim under it.
         color = LocalForest.current.bg,
-        shadowElevation = 10.dp,
     ) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             items.forEachIndexed { i, item ->
