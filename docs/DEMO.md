@@ -43,7 +43,7 @@ Each shot gives what to do, then what to say over it.
 
 ## 3. Savings that can't be rushed (1:45 to 2:45)
 
-**Do:** Vault tab. Pick "2 min, to try it" and tap "Make my vault". Approve in your wallet. Show "Owner: Your wallet" and the balance priced by CoinGecko. A Seeker Genesis Token or SKR in the wallet gets 0.05 test SOL.
+**Do:** Vault tab. Pick "2 min, to try it" and tap "Make my vault". Approve in your wallet. Show "Owner: Your wallet" and the balance priced by CoinGecko. A Seeker Genesis Token, or 1,000 SKR or more in the wallet, gets 0.05 test SOL.
 
 **Say:** "If a scammer talks me past the warnings, there's one thing they still can't rush. My savings sit in a Squads v4 vault on Solana that my own wallet owns. Withdrawals wait: 24 hours for real savings, 2 minutes for this video. The wait is on-chain, so nobody can skip it, reved included."
 

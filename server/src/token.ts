@@ -66,8 +66,8 @@ function money(n: number, currency: string): string {
 }
 
 function age(hours: number): string {
-  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} minutes`;
-  if (hours < 48) return `${Math.round(hours)} hours`;
+  if (hours < 1) { const m = Math.max(1, Math.round(hours * 60)); return m === 1 ? "1 minute" : `${m} minutes`; }
+  if (hours < 48) { const h = Math.round(hours); return h === 1 ? "an hour" : `${h} hours`; }
   const days = hours / 24;
   if (days < 365) return `${Math.round(days)} days`;
   const years = Math.floor(days / 365);

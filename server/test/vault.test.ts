@@ -12,6 +12,7 @@ import { mockFetch } from "./mock.js";
 import {
   type Chain,
   createVault,
+  explain,
   DEMO_SAVINGS_LAMPORTS,
   DEMO_TIME_LOCK,
   feePayer,
@@ -411,5 +412,15 @@ describe("vault API", () => {
     expect(state.value).toEqual({ amount: 5_000, currency: "ngn", solPrice: 100_000 });
     expect(state.attribution.text).toBe("Data provided by CoinGecko");
     expect((await app.request("/v1/vault/not-an-address")).status).toBe(400);
+  });
+});
+
+describe("explain", () => {
+  it("names the Squads error by its exact code and keeps the rest traceable", () => {
+    expect(explain("Program log: AnchorError ... custom program error: 0x1785")).toMatch(/^Solana refused: the wait isn't over yet/);
+    expect(explain('Transaction failed: {"InstructionError":[0,{"Custom":6008}]}')).toBe("That withdrawal was already sent or cancelled.");
+    // Another Squads error in the old 0x177_ range no longer reads as "already sent".
+    expect(explain("custom program error: 0x1779")).toMatch(/^Solana devnet refused the transaction \(custom program error: 0x1779\)/);
+    expect(explain("Blockhash not found")).toBe("That took too long. Try again.");
   });
 });

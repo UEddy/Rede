@@ -408,14 +408,44 @@ export async function prepareDeposit(chain: Chain, multisigS: unknown, fromS: un
   return { tx: b64(new VersionedTransaction(message).serialize()), vault: vaultPda.toBase58() };
 }
 
-/** Squads errors in words people understand. */
+/** Squads v4 error codes (Anchor custom errors from 6000) that people can act on. */
+const SQUADS_ERRORS: Record<number, string> = {
+  6021: "Solana refused: the wait isn't over yet. Squads won't release it before the countdown ends.",
+  6008: "That withdrawal was already sent or cancelled.",
+  6012: "That withdrawal was already cancelled.",
+  6010: "That withdrawal was already approved.",
+  6004: "That key isn't allowed to do this in this vault.",
+  6005: "That key isn't a member of this vault.",
+  6007: "A newer withdrawal replaced that one. Start it again.",
+};
+
+/**
+ * Squads and Solana errors in words people understand. Anything unrecognised keeps a short piece
+ * of the raw error, so a failure can still be traced.
+ */
 export function explain(raw: string): string {
-  if (/TimeLockNotReleased|0x1781|6017/.test(raw)) return "Solana refused: the wait isn't over yet. Squads won't release it before the countdown ends.";
-  if (/InvalidProposalStatus|0x177[0-9a-f]|already/i.test(raw)) return "That withdrawal was already sent or cancelled.";
-  if (/insufficient|0x1\b/i.test(raw)) return "Not enough devnet SOL for that.";
+  const custom = /custom program error: 0x([0-9a-f]+)|"Custom":(\d+)/i.exec(raw);
+  const code = custom ? (custom[1] ? parseInt(custom[1], 16) : Number(custom[2])) : null;
+  if (code != null && SQUADS_ERRORS[code]) return SQUADS_ERRORS[code];
+  if (/TimeLockNotReleased/.test(raw)) return SQUADS_ERRORS[6021];
+  if (/InvalidProposalStatus/.test(raw)) return SQUADS_ERRORS[6008];
+  if (/insufficient (funds|lamports)|custom program error: 0x1\b/i.test(raw)) return "Not enough devnet SOL for that.";
   if (/Blockhash not found|block height exceeded/i.test(raw)) return "That took too long. Try again.";
-  return "Solana devnet refused the transaction.";
+  return `Solana devnet refused the transaction (${raw.replace(/\s+/g, " ").slice(0, 160)}).`;
 }
+
+/** Base58, as Solana writes signatures. */
+function bs58encode(bytes: Uint8Array): string {
+  const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  let n = BigInt("0x" + (Buffer.from(bytes).toString("hex") || "0"));
+  let out = "";
+  while (n > 0n) { out = alphabet[Number(n % 58n)] + out; n /= 58n; }
+  for (const b of bytes) { if (b !== 0) break; out = "1" + out; }
+  return out;
+}
+
+/** Errors that mean the RPC node we reached is behind, not that the transaction is wrong. */
+const LAGGING = /Blockhash not found|AccountNotInitialized|0xbc4\b|could not find account|AccountNotFound/i;
 
 /** Solana RPC over fetch, for the Worker. */
 export function rpcChain(url: string, fetcher: typeof fetch = fetch): Chain {
@@ -438,7 +468,21 @@ export function rpcChain(url: string, fetcher: typeof fetch = fetch): Chain {
       return { data: Buffer.from(r.value.data[0], "base64"), owner: new PublicKey(r.value.owner), lamports: r.value.lamports, executable: r.value.executable, rentEpoch: r.value.rentEpoch };
     },
     send: async (tx) => {
-      const sig = await call<string>("sendTransaction", [b64(tx.serialize()), { encoding: "base64", preflightCommitment: "confirmed" }]);
+      // Devnet's public RPC is several nodes behind one address, and the one that simulates can lag
+      // the one that confirmed the vault a second ago. The same signed transaction can be sent again.
+      let sig = "";
+      for (let attempt = 0; ; attempt++) {
+        try {
+          sig = await call<string>("sendTransaction", [b64(tx.serialize()), { encoding: "base64", preflightCommitment: "confirmed" }]);
+          break;
+        } catch (e) {
+          const message = String((e as Error)?.message ?? e);
+          // Sent before (a retry after a lost answer): its fate is in the signature status below.
+          if (/already been processed/i.test(message)) { sig = bs58encode(tx.signatures[0]); break; }
+          if (attempt >= 3 || !LAGGING.test(message)) throw e;
+          await new Promise((r) => setTimeout(r, 1500));
+        }
+      }
       for (let i = 0; i < 30; i++) {
         const st = await call<{ value: ({ confirmationStatus?: string; err: unknown } | null)[] }>("getSignatureStatuses", [[sig]]);
         const s = st.value[0];
