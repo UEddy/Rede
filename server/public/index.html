@@ -45,8 +45,9 @@ h2 { font-size: clamp(36px, 5vw, 54px); line-height: 1.05; margin: 0 0 12px; }
 .why h3 { font-size: 30px; line-height: 1.15; margin: 0 0 10px; color: var(--verde80); }
 .why p { margin: 0; color: #d7e7dc; }
 .features { display: grid; gap: 20px; }
-.card { background: #fff; border-radius: 36px; padding: 44px 56px; display: grid; grid-template-columns: 1fr 320px; gap: 64px; align-items: start; }
-.card > div:first-child { padding-top: 56px; }
+.card { background: #fff; border-radius: 36px; padding: 44px 56px 0; display: grid; grid-template-columns: 1fr 320px; gap: 64px; align-items: center; }
+.card .phone { align-self: end; aspect-ratio: 540 / 900; }
+.card .phone img { object-fit: cover; object-position: top; height: 100%; }
 .card.flip { grid-template-columns: 320px 1fr; }
 .card.flip .phone { order: -1; }
 .card > div:first-child { max-width: 36em; }
@@ -60,7 +61,7 @@ h2 { font-size: clamp(36px, 5vw, 54px); line-height: 1.05; margin: 0 0 12px; }
 .card .tag { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sage30); }
 .card h3 { font-size: 40px; margin: 8px 0 14px; line-height: 1.05; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; }
 .card p { margin: 0 0 12px; color: var(--sage30); font-size: 17px; }
-.card .phone { border-width: 6px; border-radius: 26px; box-shadow: 0 24px 48px -24px rgba(11, 58, 36, 0.35); }
+.card .phone { border-width: 6px 6px 0; border-radius: 26px 26px 0 0; box-shadow: 0 24px 48px -24px rgba(11, 58, 36, 0.35); }
 .steps { counter-reset: s; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 .steps div { background: var(--sage95); border-radius: 24px; padding: 24px; }
 .steps div::before { counter-increment: s; content: counter(s); font-family: "Figtree", system-ui, sans-serif; font-weight: 700; font-size: 15px; color: #fff; background: var(--verde40); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; line-height: 1; margin-bottom: 14px; }
@@ -90,13 +91,17 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
   .card, .card.flip { grid-template-columns: 1fr; padding: 32px 24px; gap: 28px; }
   .card.flip .phone { order: 0; }
   .card .phone { width: 86%; max-width: 320px; justify-self: center; }
-  .card > div:first-child { padding-top: 0; }
+  .card { padding-bottom: 0; }
   .card h3 { font-size: 34px; }
   .hero .phone { max-width: 260px; }
   .cta { padding: 48px 24px; }
   header nav { display: none; }
   .btn.ghost { margin: 10px 0 0; }
   .hero .btn { width: 100%; justify-content: center; box-sizing: border-box; }
+  .proof td { display: block; padding: 0; }
+  .proof td:first-child { padding-top: 14px; }
+  .proof tr { display: block; }
+  .proof td + td { border-top: 0; padding-bottom: 12px; }
 }
 </style>
 </head>

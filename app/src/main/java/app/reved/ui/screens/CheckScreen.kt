@@ -65,6 +65,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Lock
@@ -126,7 +128,9 @@ fun CheckScreen(
     // A fresh answer scrolls up to meet you, so the verdict is never left under the fold.
     var resultTop by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
-    val lead = with(density) { (12.dp - contentPadding.calculateTopPadding()).roundToPx() }
+    // The tabs land just below the status bar's fade, with the card above them fully out of sight.
+    val status = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val lead = with(density) { (status + 24.dp - contentPadding.calculateTopPadding()).roundToPx() }
     LaunchedEffect(current) {
         if (current is Load.Ready) {
             withFrameNanos { }
@@ -151,6 +155,8 @@ fun CheckScreen(
         Spacer(Modifier.height(16.dp))
         AutoChecks(state.guard, onTurnOnAuto, compact = current !is Load.Idle)
         Spacer(Modifier.height(24.dp))
+        // A fresh answer scrolls to here: the tabs, the field and the verdict together, with clear space above.
+        Box(Modifier.onGloballyPositioned { resultTop = it.positionInParent().y.toInt() })
         Eyebrow("Got it some other way? Check it here")
         Spacer(Modifier.height(10.dp))
         Segmented(mode, onMode)
@@ -161,7 +167,6 @@ fun CheckScreen(
                 // The go button lives in the field: no greyed-out slab sitting above an answer.
                 InputField(site, { site = it }, "A website or token address", KeyboardType.Uri) { keyboard?.hide(); onCheckSite(site) }
                 Spacer(Modifier.height(16.dp))
-                Box(Modifier.onGloballyPositioned { resultTop = it.positionInParent().y.toInt() })
                 if (state.token !is Load.Idle) {
                     Result(state.token, haptics::confirm, haptics::reject, { it.tone }) { TokenCard(it, state.guard.trustedName) }
                 } else {
@@ -172,7 +177,6 @@ fun CheckScreen(
                 // Once there's an answer it comes first; the picker moves under it for the next one.
                 val answered = state.screenshot !is Load.Idle
                 if (!answered) ScreenshotPicker(onScreenshot, onSampleScreenshot, compact = false)
-                Box(Modifier.onGloballyPositioned { resultTop = it.positionInParent().y.toInt() })
                 Result(state.screenshot, haptics::confirm, haptics::reject, { it.result?.tone ?: Tone.Neutral }) { ScreenshotCard(it) }
                 if (answered) {
                     Spacer(Modifier.height(16.dp))
@@ -180,7 +184,8 @@ fun CheckScreen(
                 }
             }
         }
-        Spacer(Modifier.height(24.dp))
+        // Room to scroll the answer up to the top even when it's short.
+        Spacer(Modifier.height(if (current !is Load.Idle) 320.dp else 24.dp))
     }
 }
 
@@ -554,7 +559,10 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolea
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(12.dp))
-                PrimaryButton("Turn on automatic checks", onClick = onTurnOn)
+                // Outlined: the filled button on this screen belongs to the check you came to do.
+                OutlinedButton(onClick = onTurnOn, modifier = Modifier.fillMaxWidth().height(52.dp), shape = CircleShape, border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)) {
+                    Text("Turn on automatic checks", style = MaterialTheme.typography.labelLarge)
+                }
             }
             guard.scans.isEmpty() -> Text(
                 "Nothing to check yet. When a message or a screenshot brings a link, a token address or a profit claim, the result shows here.",

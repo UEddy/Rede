@@ -67,6 +67,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import app.reved.net.Tone
 import app.reved.ui.rememberHaptics
 import app.reved.ui.theme.LocalForest
@@ -277,16 +279,10 @@ fun Attribution(modifier: Modifier = Modifier, onchain: Boolean = false) {
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(6.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-        )
-        Spacer(Modifier.width(6.dp))
+        // A quiet underlined credit: no green dot fighting the coral and amber cards.
         Text(
             if (onchain) "Data provided by CoinGecko · GeckoTerminal" else "Data provided by CoinGecko",
-            style = MaterialTheme.typography.labelMedium.copy(textDecoration = TextDecoration.Underline),
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

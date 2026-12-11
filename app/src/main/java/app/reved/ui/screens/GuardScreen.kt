@@ -1,5 +1,12 @@
 package app.reved.ui.screens
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import app.reved.ui.components.appear
 import android.Manifest
@@ -88,15 +95,11 @@ fun GuardScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
+            // The same header as Breach alerts: back arrow and serif title on one line.
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-                Eyebrow("Pressure guard")
+                Text("Set up your guard", style = MaterialTheme.typography.headlineLarge)
             }
-            Text(
-                "Set up your guard",
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.padding(horizontal = 20.dp),
-            )
             Text(
                 "reved steps in when a wallet opens during a call, after a remote-control app, or after a pushy message. Everything it notices stays on this phone.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -106,25 +109,27 @@ fun GuardScreen(
         }
         item {
             RevedCard(Modifier.padding(horizontal = 20.dp).appear(0)) {
-                Step(1, "See when a wallet opens", "Usage access: which app is in front, never the screen.", guard.usageAccess) {
+                // The first required step still to do gets the one filled button.
+                val next = listOf(guard.usageAccess, guard.overlay, guard.notifications, guard.chats).indexOfFirst { !it } + 1
+                Step(1, "See when a wallet opens", "Usage access: which app is in front, never the screen.", guard.usageAccess, next = next == 1, optional = false) {
                     open(Settings.ACTION_USAGE_ACCESS_SETTINGS)
                 }
                 // Newer Android versions restrict usage access for downloaded apps too.
                 if (!guard.usageAccess && Build.VERSION.SDK_INT >= 33) RestrictedSettingsHelp(step = 1)
-                Step(2, "Show the pause over a wallet", "Display over other apps.", guard.overlay) {
+                Step(2, "Show the pause over a wallet", "Display over other apps.", guard.overlay, next = next == 2, optional = false) {
                     open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
                 }
-                Step(3, "Keep the guard running", "A quiet notification while it's on.", guard.notifications) {
+                Step(3, "Keep the guard running", "A quiet notification while it's on.", guard.notifications, next = next == 3, optional = false) {
                     if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                Step(4, "Check chats and email", "Notification access. Messages stay on the phone.", guard.chats, more = "reved reads chat and email apps only, spots pushy messages on this phone, and checks links, tokens and quoted profits against CoinGecko by itself. Only a site's name, or a coin with its price, leaves the phone. Never the message.") {
+                Step(4, "Check chats and email", "Notification access. Messages stay on the phone.", guard.chats, next = next == 4, optional = false, more = "reved reads chat and email apps only, spots pushy messages on this phone, and checks links, tokens and quoted profits against CoinGecko by itself. Only a site's name, or a coin with its price, leaves the phone. Never the message.") {
                     open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 }
                 if (!guard.chats && Build.VERSION.SDK_INT >= 33 && guard.usageAccess) RestrictedSettingsHelp(step = 4)
-                Step(5, "Check new screenshots", "Optional. Photo access. Pictures stay on the phone.", guard.pictures, more = "When you take a screenshot, or save a picture from WhatsApp, Telegram and the like, reved reads its text on this phone and checks any profit, link or token in it. Camera photos are left alone.") {
+                Step(5, "Check new screenshots", "Optional. Photo access. Pictures stay on the phone.", guard.pictures, next = next == 5, optional = true, more = "When you take a screenshot, or save a picture from WhatsApp, Telegram and the like, reved reads its text on this phone and checks any profit, link or token in it. Camera photos are left alone.") {
                     ask.launch(PictureWatcher.permission)
                 }
-                Step(6, "Catch held calls too", "Optional. Phone state.", guard.phone, more = "reved already notices calls from the phone's sound mode. This adds calls on hold.") {
+                Step(6, "Catch held calls too", "Optional. Phone state.", guard.phone, next = next == 6, optional = true, more = "reved already notices calls from the phone's sound mode. This adds calls on hold.") {
                     ask.launch(Manifest.permission.READ_PHONE_STATE)
                 }
             }
@@ -190,9 +195,9 @@ private fun RestrictedSettingsHelp(step: Int) {
 }
 
 @Composable
-private fun Step(n: Int, title: String, why: String, done: Boolean, more: String? = null, onAllow: () -> Unit) {
+private fun Step(n: Int, title: String, why: String, done: Boolean, next: Boolean = false, optional: Boolean = false, more: String? = null, onAllow: () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
         Box(
             Modifier
                 .size(30.dp)
@@ -205,19 +210,26 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, more: String
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
+            Spacer(Modifier.height(5.dp))
             Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(why, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (more != null) {
-                Text(
-                    if (open) more else "Why?",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (open) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
-                    // A 48dp tall tap area around a short word.
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clickable(onClickLabel = if (open) "Hide" else "Why reved asks") { open = !open }
-                        .padding(vertical = 14.dp, horizontal = 0.dp),
-                )
+            // "Why?" runs on from the description instead of floating on a line of its own.
+            val link = MaterialTheme.colorScheme.primary
+            Text(
+                buildAnnotatedString {
+                    append(why)
+                    if (more != null) {
+                        append(" ")
+                        withLink(LinkAnnotation.Clickable("why", TextLinkStyles(SpanStyle(color = link, fontWeight = FontWeight.SemiBold))) { open = !open }) {
+                            append(if (open) "Hide" else "Why?")
+                        }
+                    }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (more != null && open) {
+                Spacer(Modifier.height(4.dp))
+                Text(more, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Spacer(Modifier.width(8.dp))
@@ -234,6 +246,10 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, more: String
                     Spacer(Modifier.width(4.dp))
                     Text("Allowed", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
+            } else if (next) {
+                Button(onClick = onAllow, modifier = Modifier.fillMaxWidth()) { Text("Allow") }
+            } else if (optional) {
+                TextButton(onClick = onAllow, modifier = Modifier.fillMaxWidth()) { Text("Allow") }
             } else {
                 FilledTonalButton(onClick = onAllow, modifier = Modifier.fillMaxWidth()) { Text("Allow") }
             }

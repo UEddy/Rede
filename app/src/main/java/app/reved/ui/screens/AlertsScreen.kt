@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.itemsIndexed
 import app.reved.ui.components.appear
 import androidx.compose.foundation.background
@@ -153,11 +154,13 @@ fun AlertsScreen(alerts: Load<AlertsFeed>, contentPadding: PaddingValues, onBack
 @Composable
 private fun AlertCard(a: SafetyAlert, modifier: Modifier = Modifier) {
     val uri = LocalUriHandler.current
-    RevedCard(modifier, color = if (a.onPhone) toneColors(Tone.Caution).bg else MaterialTheme.colorScheme.surfaceContainerLowest) {
+    // A long read sits on white; the amber edge and pill say it concerns an app on this phone.
+    val edge = if (a.onPhone) Modifier.border(1.5.dp, toneColors(Tone.Caution).fg.copy(alpha = 0.55f), MaterialTheme.shapes.large) else Modifier
+    RevedCard(modifier.then(edge)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Eyebrow("${a.who} · ${month(a.date)}")
             Spacer(Modifier.weight(1f))
-            if (a.onPhone) ToneChip(Tone.Caution, "On your phone")
+            if (a.onPhone) ToneChip(Tone.Caution, "On your phone", pill = true)
         }
         Spacer(Modifier.height(6.dp))
         Text(a.title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 32.sp))

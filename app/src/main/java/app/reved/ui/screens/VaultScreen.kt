@@ -112,12 +112,15 @@ fun VaultScreen(
             .padding(horizontal = 20.dp),
     ) {
         Text(tightHyphens("Cool-off vault"), style = MaterialTheme.typography.displaySmall)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Scams work by rushing you. Savings here can't be rushed: every withdrawal waits, and $trusted can cancel it from their own phone.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // The pitch is for people without a vault; once there is one, the vault itself comes first.
+        if (v.state !is Load.Ready) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Scams work by rushing you. Savings here can't be rushed: every withdrawal waits, and $trusted can cancel it from their own phone.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Spacer(Modifier.height(20.dp))
 
         GuardedCard(v, now, onCancelGuarded)
@@ -366,18 +369,24 @@ private fun WithdrawalCard(
                     icon = Icons.Rounded.Share,
                 )
                 Spacer(Modifier.height(8.dp))
-                if (demoTrusted) {
-                    // Full width: "Cancel as your trusted person" doesn't fit half a card.
-                    OutlinedButton(onClick = { onCancel(w.index, true) }, modifier = Modifier.fillMaxWidth().height(48.dp), shape = CircleShape) {
-                        Text("Cancel as $trusted", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // One filled action; the two ways to cancel share a quieter row.
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (demoTrusted) {
+                        OutlinedButton(onClick = { onCancel(w.index, true) }, modifier = Modifier.weight(1f).height(48.dp), shape = CircleShape) {
+                            Text("Cancel as $trusted", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    OutlinedButton(onClick = { onCancel(w.index, false) }, modifier = Modifier.weight(1f).height(48.dp), shape = CircleShape) {
+                        Text("Cancel it myself", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { onCancel(w.index, false) }, modifier = Modifier.weight(1f)) { Text("Cancel it myself") }
-                    // Lets you see for yourself that the wait is enforced on-chain, not by this app.
-                    if (w.isTransfer) {
-                        TextButton(onClick = { onTryEarly(w.index) }, modifier = Modifier.weight(1f)) { Text("Try to send it now") }
-                    }
+                // Lets you see for yourself that the wait is enforced on-chain, not by this app.
+                if (w.isTransfer) {
+                    TextButton(
+                        onClick = { onTryEarly(w.index) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                    ) { Text("Try to send it early (Squads will refuse)") }
                 }
             }
             "ready" -> {

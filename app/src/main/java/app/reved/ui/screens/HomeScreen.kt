@@ -110,6 +110,10 @@ fun HomeScreen(
         }
         item { GuardCard(state.guard, onGuard, Modifier.padding(horizontal = 20.dp).appear(0)) }
         val urgent = (state.alerts as? Load.Ready)?.value?.alerts?.any { it.onPhone } == true
+        // A fake SKR already in the wallet is the most urgent thing on Home, so it comes straight after the guard.
+        (state.seeker as? Load.Ready)?.value?.takeIf { it.lookalikes.isNotEmpty() }?.let { seeker ->
+            item { SeekerCard(seeker, Modifier.padding(horizontal = 20.dp).appear(1), showSeeker = false) }
+        }
         if (urgent) item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 20.dp).appear(1)) }
         if (state.guard.on) item { WeeklyCard(state.week, Modifier.padding(horizontal = 20.dp).appear(1)) }
         if (state.guard.remoteAccess.isNotEmpty()) {
@@ -133,7 +137,7 @@ fun HomeScreen(
             }
         }
         (state.seeker as? Load.Ready)?.value?.let { seeker ->
-            item { SeekerCard(seeker, Modifier.padding(horizontal = 20.dp).appear(3), credit = !state.signedIn) }
+            item { SeekerCard(seeker, Modifier.padding(horizontal = 20.dp).appear(3), credit = !state.signedIn, showFake = false) }
         }
         if (!urgent) item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 20.dp).appear(4)) }
         item {
@@ -235,8 +239,8 @@ private fun WalletCard(state: AppState, onRefresh: () -> Unit, modifier: Modifie
 
 /** Seeker Genesis Token, SKR in your currency, and a separate warning card if the wallet holds fake SKR. */
 @Composable
-fun SeekerCard(seeker: SeekerStatus, modifier: Modifier = Modifier, credit: Boolean = true) {
-    val fake = seeker.lookalikes.firstOrNull()
+fun SeekerCard(seeker: SeekerStatus, modifier: Modifier = Modifier, credit: Boolean = true, showFake: Boolean = true, showSeeker: Boolean = true) {
+    val fake = seeker.lookalikes.firstOrNull()?.takeIf { showFake }
     Column(modifier) {
         if (fake != null) {
             val danger = toneColors(Tone.Danger)
@@ -266,9 +270,9 @@ fun SeekerCard(seeker: SeekerStatus, modifier: Modifier = Modifier, credit: Bool
                     PrimaryButton("How to hide it", onClick = { how = true }, container = danger.fg, content = Color.White)
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            if (showSeeker) Spacer(Modifier.height(12.dp))
         }
-        RevedCard {
+        if (showSeeker) RevedCard {
             Eyebrow("Seeker")
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -292,7 +296,7 @@ fun SeekerCard(seeker: SeekerStatus, modifier: Modifier = Modifier, credit: Bool
             Spacer(Modifier.height(16.dp))
             Text("Real SKR", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("%,.0f SKR".format(seeker.skrAmount), style = MaterialTheme.typography.headlineSmall)
+                Text("%,.0f SKR".format(seeker.skrAmount), style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.width(10.dp))
                 seeker.skrValue?.let {
                     Text(formatMoney(it, seeker.currency), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 2.dp))

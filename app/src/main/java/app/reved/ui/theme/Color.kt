@@ -19,7 +19,7 @@ val Sage95 = Color(0xFFEDF2E8)
 val Sage92 = Color(0xFFE5ECDF)
 val Sage90 = Color(0xFFDDE5D6)
 val Sage80 = Color(0xFFC1CBBA)
-val Sage50 = Color(0xFF6F7A6B)
+val Sage50 = Color(0xFF5A6557)
 val Sage30 = Color(0xFF424C40)
 val Ink = Color(0xFF13201A)
 

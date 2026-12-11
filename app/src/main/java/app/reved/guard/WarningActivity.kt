@@ -245,8 +245,8 @@ fun WarningScreen(
                             append(if (coolOff != null) tightHyphens("a cool-off.") else androidx.compose.ui.text.AnnotatedString("rushing you."))
                         }
                     },
-                    // A smaller headline when a coin or link card needs the room.
-                    style = if (short || sent !is Load.Idle) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
+                    // One headline size on every pause; only a small phone gets the smaller one.
+                    style = if (short) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 if (coolOff != null) {
@@ -261,7 +261,9 @@ fun WarningScreen(
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "You opened $wallet. Real banks, exchanges and support teams never need you to send or buy crypto while they wait.",
+                    // With a coin or link card below, the reasons do the explaining: keep this to a line.
+                    if (sent !is Load.Idle) "You opened $wallet. Nobody real needs you to buy or send in a hurry."
+                    else "You opened $wallet. Real banks, exchanges and support teams never need you to send or buy crypto while they wait.",
                     style = if (short || sent !is Load.Idle) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -238,7 +238,7 @@ class ScreenshotTest {
         WarningScreen(
             "Solflare", listOf(Reason.Chat("Telegram", "Last chance, \$GRO at 0.012 USDT before it lists on Binance tonight. CA: 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "rushes you to buy a coin before a deadline")), stake, "", clock - 12_000,
             {}, {}, {}, {}, clock = { clock },
-            sent = Load.Ready(SentCheck("The coin in that message", "\$GRO", "Risky: \$GRO is 5 minutes old and has \$170 in its pools. Don't buy it because someone is rushing you.", Tone.Danger, onchain = true,
+            sent = Load.Ready(SentCheck("The coin in that message", "\$GRO", "Risky: \$GRO is 11 minutes old and has \$170 in its pools. Don't buy it because someone is rushing you.", Tone.Danger, onchain = true,
                 // ChatScanner.tokenPriceGap for that message, with the pool price below.
                 also = listOfNotNull(ProfitClaims.priceGap(0.012, 0.0041, "GRO")))),
         )
@@ -284,6 +284,8 @@ class ScreenshotTest {
             AutoScan("WhatsApp", "binance-support.net", "binance-support.net imitates Binance.", now - 3 * 60_000, true),
             AutoScan("Telegram", "\$GRO", "Risky: \$GRO is 11 minutes old, \$170 in its pools.", now - 42 * 60_000, true),
             AutoScan("Gmail", "kraken.com", "This is the real Kraken website.", now - 5 * 3_600_000, false),
+            AutoScan("SMS", "phantom-wallet-support.app", "phantom-wallet-support.app imitates Phantom.", now - 26 * 3_600_000, true),
+            AutoScan("WhatsApp", "\$BONK", "BONK is an established coin, traded for 3 years.", now - 49 * 3_600_000, false),
         )
         val guard = signedIn.guard.copy(chats = true, scans = scans, scanCount = 23)
         CheckScreen(signedIn.copy(guard = guard), CheckMode.Site, pad, {}, {})
@@ -385,11 +387,8 @@ class ScreenshotTest {
     }
 
     @Test fun seekerFakeSkr() = shot("16_fake_skr") {
-        Column(Modifier.padding(top = 48.dp)) {
-            SeekerCard(
-                seeker.copy(lookalikes = listOf(FakeToken("ExQRYF7ha2C7dgJ9f1keMXwHpnJWub1A7jNJTQKDpump", "Seeker | Solana Mobile", "SKR", 900_000.0))),
-                Modifier.padding(horizontal = 20.dp),
-            )
-        }
+        val fake = seeker.copy(lookalikes = listOf(FakeToken("ExQRYF7ha2C7dgJ9f1keMXwHpnJWub1A7jNJTQKDpump", "Seeker | Solana Mobile", "SKR", 900_000.0)))
+        HomeScreen(signedIn.copy(seeker = Load.Ready(fake)), pad, {}, {})
+        Nav(0)
     }
 }
