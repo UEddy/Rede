@@ -62,7 +62,7 @@ Every CoinGecko call goes through the reved API, so the key never ships in the a
 | `/coins/{id}/market_chart` | Profit check: the real price range on the day in the screenshot, and the real gain since then |
 | `/coins/{id}/market_chart/range` | Profit check for screenshots dated more than 85 days back |
 | `/onchain/networks/solana/tokens/{address}/info` | Token check: holders, top 10 share, mint and freeze authority, honeypot flag, CoinGecko listing |
-| `/onchain/networks/solana/tokens/{address}/pools` | Token check: when its pools opened and how much liquidity they hold |
+| `/onchain/networks/solana/tokens/{address}/pools` | Token check: when its pools opened, how much liquidity they hold, and the last day of trading (how many wallets traded, sellers against buyers, the price move), which catches a few wallets faking volume |
 | `/simple/price` | What a wallet or vault is worth in your currency |
 | `/onchain/wallets/{address}/balances` | What a scammer is after: every token in the wallet, priced |
 | `/onchain/simple/networks/solana/token_price/{addresses}` | Fallback pricing for Solana tokens by mint |
@@ -157,7 +157,7 @@ A signed release needs `revedStoreFile`, `revedStorePassword`, `revedKeyAlias` a
 ```
 cd server
 npm install
-npm test                  # 100 tests, including the real Squads v4 program running in LiteSVM
+npm test                  # 101 tests, including the real Squads v4 program running in LiteSVM
 npm run dev               # local server on Node
 npm run vault:live        # live vault run on devnet (about 2.5 minutes)
 ```
@@ -168,7 +168,7 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 
 ## Tests
 
-- **API: 100 tests.**
+- **API: 101 tests.**
   - Fake-site scoring, including wallets, Solana apps, short brands and plain words that must not be flagged.
   - Profit-claim checks, including dateless entries, dated gains, old dates and leverage.
   - Seeker Genesis Token checks and fake SKR, from recorded mainnet data.

@@ -40,6 +40,15 @@ describe("checkToken (F7)", () => {
     expect(r.signals[0]!.level).toBe("danger");
   });
 
+  it("reads the last day of trading: few wallets, many trades, a falling price", async () => {
+    const r = await checkToken(cg(), FRESH, "usd", AT);
+    expect(r.signals.some((s) => s.text.startsWith("Only 16 wallets made 232 trades in the last day."))).toBe(true);
+    expect(r.signals.some((s) => s.text === "It fell 75% in the last day.")).toBe(true);
+    // An ordinary young pool with many traders gets neither.
+    const m = await checkToken(cg(), METEORA, "usd", AT);
+    expect(m.signals.some((s) => /wallets made|fell|up \d+%/.test(s.text))).toBe(false);
+  });
+
   it("gives liquidity in your currency", async () => {
     const r = await checkToken(cg(), FRESH, "ngn", AT);
     expect(r.liquidity!.currency).toBe("ngn");
