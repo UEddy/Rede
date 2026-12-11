@@ -198,12 +198,12 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 
 ## Tested on a real phone
 
-On 11 December 2026, on an Android 17 phone with Phantom in Testnet mode, installed from the APK link:
+On 11 December 2026, on a Samsung Galaxy S10 running Android 17, with Phantom in Testnet mode, installed from the APK link. The whole app works on it:
 
 - The pause came up over Phantom during a simulated call, so Android 15 and later still let the guard show it.
 - Phantom connected on devnet and now owns the vault reved made for it.
 - Phantom signed a withdrawal. "Try to send it now" got Solana's refusal ("the wait isn't over yet"), with nothing to sign. After the 2-minute wait, Phantom signed the send and the SOL left the vault.
-- Adding SOL from the wallet stalled: Phantom never showed the request to sign and send. Adding SOL now asks the wallet only to sign, like every other step, and reved sends it.
+- Adding SOL from the wallet stalled: Phantom never showed the request to sign and send. Adding SOL now asks the wallet only to sign, like every other step, and reved sends it. Tested again after that change, it works.
 - Both usage access and notification access were greyed out until "Allow restricted settings" was turned on, and Play Protect blocked the first install. The guard screen and the download note above cover both.
 
 ## Honest limits
