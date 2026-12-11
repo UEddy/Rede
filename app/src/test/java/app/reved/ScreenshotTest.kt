@@ -165,6 +165,21 @@ class ScreenshotTest {
         compose.mainClock.advanceTimeBy(1_500)
         before()
         compose.onRoot().captureRoboImage("../docs/screens/$name.png")
+        dumpTargets(name)
+    }
+
+    /** Where each tappable thing sits, in the picture's pixels, for the walkthrough video (tools/walkthrough.py). */
+    private fun dumpTargets(name: String) {
+        val out = org.json.JSONArray()
+        compose.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes().forEach { node ->
+            val c = node.config
+            val texts = c.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }?.map { it.text }.orEmpty()
+            val described = c.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }.orEmpty()
+            val text = (texts + described).joinToString(" ")
+            val b = node.boundsInRoot
+            out.put(org.json.JSONObject().put("text", text).put("l", b.left).put("t", b.top).put("r", b.right).put("b", b.bottom))
+        }
+        java.io.File("build/walkthrough/$name.json").apply { parentFile?.mkdirs() }.writeText(out.toString(1))
     }
 
     @Composable
