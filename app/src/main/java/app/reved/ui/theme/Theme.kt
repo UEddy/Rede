@@ -2,6 +2,7 @@ package app.reved.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -100,11 +101,14 @@ fun RevedTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable 
         LocalVerdicts provides if (darkTheme) DarkVerdicts else LightVerdicts,
         LocalForest provides if (darkTheme) DarkForest else LightForest,
     ) {
+        val scheme = if (darkTheme) Dark else Light
         MaterialTheme(
-            colorScheme = if (darkTheme) Dark else Light,
+            colorScheme = scheme,
             typography = fittedTypography(LocalConfiguration.current.screenWidthDp, LocalDensity.current.fontScale),
             shapes = RevedShapes,
-            content = content,
-        )
+        ) {
+            // Text outside any Surface takes the theme's colour, not Compose's default black.
+            CompositionLocalProvider(LocalContentColor provides scheme.onBackground, content = content)
+        }
     }
 }

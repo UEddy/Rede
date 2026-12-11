@@ -298,21 +298,22 @@ class ScreenshotTest {
     }
 
     /** A token pushed in a chat: the real result for a pump.fun token, recorded 11 minutes after launch. */
+    private val gro = TokenCheck(
+        mint = "4tiefphNHJ5yX42SL8sbXVtMK9y2VZ5F48QN7j6rpump",
+        verdict = "risky",
+        headline = "Risky: \$GRO is 11 minutes old and has 170 USD in its pools.",
+        symbol = "GRO",
+        name = "Get Rich Once",
+        signals = listOf(
+            TokenSignal(Tone.Danger, "It started trading 11 minutes ago."),
+            TokenSignal(Tone.Danger, "Only 170 USD sits in its pools. A few sellers would crash the price."),
+            TokenSignal(Tone.Caution, "Only 16 wallets made 232 trades in the last day. That looks like a few wallets trading with each other to fake interest."),
+            TokenSignal(Tone.Caution, "It fell 75% in the last day."),
+        ),
+    )
+
     // The screen scrolls itself to a fresh verdict, as after tapping "Check it".
     @Test fun checkToken() = shot("17_check_token") {
-        val gro = TokenCheck(
-            mint = "4tiefphNHJ5yX42SL8sbXVtMK9y2VZ5F48QN7j6rpump",
-            verdict = "risky",
-            headline = "Risky: \$GRO is 11 minutes old and has 170 USD in its pools.",
-            symbol = "GRO",
-            name = "Get Rich Once",
-            signals = listOf(
-                TokenSignal(Tone.Danger, "It started trading 11 minutes ago."),
-                TokenSignal(Tone.Danger, "Only 170 USD sits in its pools. A few sellers would crash the price."),
-                TokenSignal(Tone.Caution, "Only 16 wallets made 232 trades in the last day. That looks like a few wallets trading with each other to fake interest."),
-                TokenSignal(Tone.Caution, "It fell 75% in the last day."),
-            ),
-        )
         CheckScreen(signedIn.copy(token = Load.Ready(gro)), CheckMode.Site, pad, {}, {})
         Nav(1)
     }
@@ -342,6 +343,18 @@ class ScreenshotTest {
         val v = VaultUi(multisig = vault.multisig, state = Load.Ready(vault), demoTrusted = true, myKey = vault.owner, owner = "FYJAsn9TGJmA3WDBYfchsV6pj39rJSsB4JCm95NcVhy3", ownerIsWallet = true)
         VaultScreen(signedIn.copy(vault = v, guard = signedIn.guard.copy(trustedName = "Ada")), pad, clock = { vaultNow })
         Nav(2)
+    }
+
+    // Dark mode on a real phone once showed black text on the amber card; this keeps it in view.
+    @Test fun vaultWaitingDark() = shot("11_vault_waiting_dark", dark = true) {
+        val v = VaultUi(multisig = vault.multisig, state = Load.Ready(vault), demoTrusted = true, myKey = vault.owner, owner = "FYJAsn9TGJmA3WDBYfchsV6pj39rJSsB4JCm95NcVhy3", ownerIsWallet = true)
+        VaultScreen(signedIn.copy(vault = v, guard = signedIn.guard.copy(trustedName = "Ada")), pad, clock = { vaultNow })
+        Nav(2)
+    }
+
+    @Test fun checkTokenDark() = shot("17_check_token_dark", dark = true) {
+        CheckScreen(signedIn.copy(token = Load.Ready(gro)), CheckMode.Site, pad, {}, {})
+        Nav(1)
     }
 
     @Test fun vaultGuarded() = shot("12_vault_trusted_person") {
