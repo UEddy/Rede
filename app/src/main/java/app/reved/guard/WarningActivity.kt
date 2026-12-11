@@ -1,5 +1,7 @@
 package app.reved.guard
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
 import app.reved.ui.components.appear
 import app.reved.ui.components.Pulse
 import android.content.Intent
@@ -256,14 +258,23 @@ fun WarningScreen(
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text("%d:%02d".format(left / 60, left % 60), style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.onBackground)
                         Spacer(Modifier.width(12.dp))
-                        Text("until your wallets\nreopen", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
+                        Text("until your wallets reopen", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
                     }
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
                     // With a coin or link card below, the reasons do the explaining: keep this to a line.
-                    if (sent !is Load.Idle) "You opened $wallet. Nobody real needs you to buy or send in a hurry."
-                    else "You opened $wallet. Real banks, exchanges and support teams never need you to send or buy crypto while they wait.",
+                    when {
+                        coolOff != null -> AnnotatedString("You opened $wallet. It stays locked until the timer ends, however urgent anyone says it is.")
+                        // With a coin card on screen, the amount at risk folds into this line instead of a card of its own.
+                        sent !is Load.Idle && stake is Load.Ready -> buildAnnotatedString {
+                            append("You opened $wallet, with ")
+                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)) { append(formatMoney(stake.value.total, stake.value.currency)) }
+                            append(" in it. Once it's sent, nobody can reverse it.")
+                        }
+                        sent !is Load.Idle -> AnnotatedString("You opened $wallet. Nobody real rushes you to buy.")
+                        else -> AnnotatedString("You opened $wallet. Real banks, exchanges and support teams never need you to send or buy crypto while they wait.")
+                    },
                     style = if (short || sent !is Load.Idle) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -289,14 +300,19 @@ fun WarningScreen(
                                     Spacer(Modifier.height(6.dp))
                                     Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Spacer(Modifier.height(8.dp))
-                                Attribution(onchain = sent.value.onchain)
+                                // One CoinGecko credit per screen, on this card once the amount card steps aside.
+                                if (stake is Load.Ready) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Attribution(onchain = true)
+                                }
                             }
                             is Load.Failed -> Text(sent.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             else -> WavyProgress(Modifier.padding(vertical = 14.dp))
                         }
                     }
                 }
+                val stakeInline = sent !is Load.Idle && stake is Load.Ready
+                if (!stakeInline) {
                 Spacer(Modifier.height(12.dp))
                 RevedCard(Modifier.appear(3), color = MaterialTheme.colorScheme.surfaceContainer) {
                     val elsewhere = wallet in Packages.NOT_THE_SIGNED_IN_WALLET
@@ -323,6 +339,7 @@ fun WarningScreen(
                         is Load.Failed -> Text(stake.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Load.Idle -> Text("Sign in to reved to see your wallet's value here.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                }
                 }
             }
             // Scrolled text fades out at both edges instead of being sliced mid-line.

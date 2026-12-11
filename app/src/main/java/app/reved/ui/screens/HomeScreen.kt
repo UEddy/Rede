@@ -246,8 +246,6 @@ fun SeekerCard(seeker: SeekerStatus, modifier: Modifier = Modifier, credit: Bool
             val danger = toneColors(Tone.Danger)
             RevedCard(color = danger.bg) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.GppMaybe, null, tint = danger.fg, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
                     Eyebrow("Fake SKR in this wallet", color = danger.fg)
                 }
                 Spacer(Modifier.height(8.dp))

@@ -102,7 +102,7 @@ fun GuardScreen(
             }
             // Indented to start under the title's first letter, not under the back arrow.
             Text(
-                "reved steps in when a wallet opens during a call, after a remote-control app, or after a pushy message. What it notices stays on this phone.",
+                "reved steps in when a wallet opens at a risky moment. Nothing it notices leaves this phone.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 56.dp, end = 20.dp, top = 8.dp, bottom = 6.dp),
@@ -117,7 +117,7 @@ fun GuardScreen(
                 }
                 // Newer Android versions restrict usage access for downloaded apps too.
                 if (!guard.usageAccess && Build.VERSION.SDK_INT >= 33) RestrictedSettingsHelp(step = 1)
-                Step(2, "Show the pause over a wallet", "Display over other apps.", guard.overlay, next = next == 2, optional = false) {
+                Step(2, "Show the pause", "Display over other apps.", guard.overlay, next = next == 2, optional = false) {
                     open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
                 }
                 Step(3, "Keep the guard running", "A quiet notification while it's on.", guard.notifications, next = next == 3, optional = false) {
@@ -234,7 +234,7 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, next: Boolea
         }
         Spacer(Modifier.width(8.dp))
         // Same width either way, so the right-hand column lines up.
-        Box(Modifier.width(96.dp), contentAlignment = Alignment.CenterEnd) {
+        Box(Modifier.width(96.dp).align(Alignment.CenterVertically), contentAlignment = Alignment.CenterEnd) {
             if (done) {
                 Row(
                     Modifier

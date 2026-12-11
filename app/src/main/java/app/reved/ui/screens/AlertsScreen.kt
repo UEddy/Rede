@@ -69,12 +69,11 @@ private fun month(date: String) = runCatching { LocalDate.parse(date).format(MON
 fun WeeklyCard(week: WeekSummary, modifier: Modifier = Modifier) {
     RevedCard(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Insights, null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(10.dp))
             Eyebrow("Your week")
         }
         Spacer(Modifier.height(8.dp))
-        Text(week.headline, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 30.sp))
+        // The serif is saved for weeks with news; a quiet week is said plainly.
+        Text(week.headline, style = if (week.caught > 0 || week.paused > 0) MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 30.sp) else MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(2.dp))
         week.lines.forEach { line ->
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Top) {
@@ -100,8 +99,6 @@ fun SafetyNewsCard(alerts: Load<AlertsFeed>, onOpen: () -> Unit, modifier: Modif
     val mine = feed.alerts.count { it.onPhone }
     RevedCard(modifier, color = if (top.onPhone) toneColors(Tone.Caution).bg else MaterialTheme.colorScheme.surfaceContainerLowest, onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Campaign, null, tint = MaterialTheme.colorScheme.onSurface)
-            Spacer(Modifier.width(10.dp))
             Eyebrow("Breach alerts")
             Spacer(Modifier.weight(1f))
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
@@ -135,7 +132,7 @@ fun AlertsScreen(alerts: Load<AlertsFeed>, contentPadding: PaddingValues, onBack
                 Text("Breach alerts", style = MaterialTheme.typography.headlineLarge)
             }
             Text(
-                "After every hack or leak, scammers send fake refunds and \"move your funds\" messages. Here's what really happened and what to do.",
+                "What really happened, what to do, and the scam messages that follow.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 // Starts under the title, past the back arrow.

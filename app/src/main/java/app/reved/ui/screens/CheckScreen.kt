@@ -1,5 +1,10 @@
 package app.reved.ui.screens
 
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import app.reved.ui.components.countUp
 import app.reved.ui.components.appear
 import androidx.compose.animation.AnimatedContent
@@ -139,22 +144,17 @@ fun CheckScreen(
             .padding(contentPadding)
             .padding(horizontal = 20.dp),
     ) {
+        // The tabs sit in the same place in every state: right under the title.
         Text("Reality check", style = MaterialTheme.typography.displaySmall)
         if (!answered) {
             Spacer(Modifier.height(6.dp))
             Text(
-                "Links, coins and profit claims in your messages, checked as they arrive.",
+                "Paste a link or coin, or choose a profits screenshot.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(16.dp))
-            AutoChecks(state.guard, onTurnOnAuto, compact = false)
-            Spacer(Modifier.height(24.dp))
-            Eyebrow("Got it some other way? Check it here")
-            Spacer(Modifier.height(10.dp))
-        } else {
-            Spacer(Modifier.height(16.dp))
         }
+        Spacer(Modifier.height(16.dp))
         Segmented(mode, onMode)
         Spacer(Modifier.height(18.dp))
 
@@ -180,9 +180,10 @@ fun CheckScreen(
                 }
             }
         }
-        if (answered) {
-            Spacer(Modifier.height(16.dp))
-            AutoChecks(state.guard, onTurnOnAuto, compact = true)
+        // What came in by itself lives under the manual check, and steps aside while an answer is shown.
+        if (!answered) {
+            Spacer(Modifier.height(28.dp))
+            AutoChecks(state.guard, onTurnOnAuto, compact = false)
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -223,10 +224,12 @@ private fun Segmented(mode: CheckMode, onMode: (CheckMode) -> Unit) {
 
 @Composable
 private fun InputField(value: String, onChange: (String) -> Unit, label: String, type: KeyboardType, onGo: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+        visualTransformation = if (!focused && value.length > 26) MiddleEllipsis else VisualTransformation.None,
         label = { Text(label) },
         singleLine = true,
         shape = MaterialTheme.shapes.medium,
@@ -593,5 +596,20 @@ private fun ago(at: Long, now: Long = System.currentTimeMillis()): String {
         min < 60 -> "$min min ago"
         min < 24 * 60 -> "${min / 60} h ago"
         else -> "${min / (24 * 60)} d ago"
+    }
+}
+
+/** "4tiefphNHJ5y…Z5F4pump": the start and end of a long address, for display only. */
+private object MiddleEllipsis : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val t = text.text
+        val shown = t.take(12) + "\u2026" + t.takeLast(8)
+        return TransformedText(
+            AnnotatedString(shown),
+            object : OffsetMapping {
+                override fun originalToTransformed(offset: Int) = offset.coerceAtMost(shown.length)
+                override fun transformedToOriginal(offset: Int) = offset.coerceAtMost(t.length)
+            },
+        )
     }
 }

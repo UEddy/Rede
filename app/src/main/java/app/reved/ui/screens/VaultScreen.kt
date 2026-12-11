@@ -1,5 +1,9 @@
 package app.reved.ui.screens
 
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.FilterChip
 import app.reved.ui.components.appear
@@ -183,6 +187,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
                     selected = wait == secs,
                     onClick = { wait = secs },
                     label = { Text(label, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
+                    leadingIcon = if (wait == secs) { { Icon(Icons.Rounded.Check, null, Modifier.size(16.dp)) } } else null,
                     shape = CircleShape,
                     modifier = Modifier.weight(1f).height(44.dp),
                 )
@@ -199,7 +204,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
             colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         )
         Text(
-            "Someone you'd trust with a no. They find the key at the bottom of their Vault tab. Leave it empty to try a stand-in on this phone.",
+            "They'll find it at the bottom of their Vault tab. Leave it empty to try a stand-in.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp),
@@ -359,42 +364,35 @@ private fun WithdrawalCard(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(12.dp))
-                // Outlined in the card's own amber: no third colour on the peach card.
+                // The one filled button on the card, in the card's own amber.
                 val amber = toneColors(Tone.Caution)
-                OutlinedButton(
+                val darkUi = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                PrimaryButton(
+                    "Tell $trusted",
                     onClick = {
                         val link = apiBase.trimEnd('/') + "/v/" + s.multisig
                         val text = "I started a withdrawal of $amount from my reved vault. If anyone is pressuring me, please cancel it before the wait ends: $link"
                         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
                     },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = CircleShape,
-                    border = androidx.compose.foundation.BorderStroke(2.dp, amber.fg),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = amber.fg),
-                ) {
-                    Icon(Icons.Rounded.Share, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Tell $trusted", style = MaterialTheme.typography.labelLarge)
-                }
+                    icon = Icons.Rounded.Share,
+                    container = amber.fg,
+                    content = if (darkUi) Color(0xFF2E1F00) else Color.White,
+                )
                 Spacer(Modifier.height(8.dp))
-                // One filled action; the two ways to cancel share a quieter row.
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (demoTrusted) {
-                        OutlinedButton(onClick = { onCancel(w.index, true) }, modifier = Modifier.weight(1f).height(48.dp), shape = CircleShape) {
-                            Text("Cancel as $trusted", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
+                TextButton(
+                    onClick = { onCancel(w.index, false) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.textButtonColors(contentColor = amber.fg),
+                ) { Text("Cancel it myself") }
+                // Demo controls, set apart: play the trusted person, or watch Squads refuse an early send.
+                if (demoTrusted || w.isTransfer) {
+                    HorizontalDivider(Modifier.padding(vertical = 6.dp), color = amber.fg.copy(alpha = 0.25f))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Try it", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 4.dp))
+                        val quiet = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (demoTrusted) TextButton(onClick = { onCancel(w.index, true) }, colors = quiet) { Text("Cancel as $trusted", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        if (w.isTransfer) TextButton(onClick = { onTryEarly(w.index) }, colors = quiet) { Text("Send early", maxLines = 1) }
                     }
-                    OutlinedButton(onClick = { onCancel(w.index, false) }, modifier = Modifier.weight(1f).height(48.dp), shape = CircleShape) {
-                        Text("Cancel it myself", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                // Lets you see for yourself that the wait is enforced on-chain, not by this app.
-                if (w.isTransfer) {
-                    TextButton(
-                        onClick = { onTryEarly(w.index) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-                    ) { Text("Try to send it early (Squads will refuse)") }
                 }
             }
             "ready" -> {
