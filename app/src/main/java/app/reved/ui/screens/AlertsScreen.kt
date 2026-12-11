@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.reved.Load
 import app.reved.guard.WeekSummary
 import app.reved.net.AlertsFeed
@@ -71,7 +72,7 @@ fun WeeklyCard(week: WeekSummary, modifier: Modifier = Modifier) {
             Eyebrow("Your week")
         }
         Spacer(Modifier.height(8.dp))
-        Text(week.headline, style = MaterialTheme.typography.titleLarge)
+        Text(week.headline, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 30.sp))
         Spacer(Modifier.height(2.dp))
         week.lines.forEach { line ->
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Top) {
@@ -105,7 +106,7 @@ fun SafetyNewsCard(alerts: Load<AlertsFeed>, onOpen: () -> Unit, modifier: Modif
         }
         Spacer(Modifier.height(8.dp))
         if (top.onPhone) ToneChip(Tone.Caution, "On your phone")
-        Text(top.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 6.dp))
+        Text(top.title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 30.sp), modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(4.dp))
         Text(
             when {
@@ -159,7 +160,7 @@ private fun AlertCard(a: SafetyAlert, modifier: Modifier = Modifier) {
             if (a.onPhone) ToneChip(Tone.Caution, "On your phone")
         }
         Spacer(Modifier.height(6.dp))
-        Text(a.title, style = MaterialTheme.typography.headlineSmall)
+        Text(a.title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 32.sp))
         Spacer(Modifier.height(6.dp))
         var more by remember(a.id) { mutableStateOf(false) }
         Text(

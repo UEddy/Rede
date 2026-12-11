@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -166,7 +167,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
         Text("Put savings where pressure can't reach", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(
-            "A Squads vault on Solana devnet, owned by your wallet, with 0.05 free test SOL to try it. Squads enforces the wait on-chain, so nobody can skip it, reved included.",
+            "A Squads vault your wallet owns, with 0.05 free test SOL on devnet. The wait is enforced on-chain: nobody can skip it, reved included.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -178,8 +179,9 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
                 FilterChip(
                     selected = wait == secs,
                     onClick = { wait = secs },
-                    label = { Text(label) },
+                    label = { Text(label, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
                     shape = CircleShape,
+                    modifier = Modifier.weight(1f).height(44.dp),
                 )
             }
         }
@@ -329,6 +331,8 @@ private fun WithdrawalCard(
                 "cancelled" -> "Cancelled"
                 else -> "Not approved"
             },
+            // A wait you chose is a timer, not a warning.
+            icon = if (status == "waiting") Icons.Rounded.HourglassTop else null,
         )
         Spacer(Modifier.height(10.dp))
         if (w.isTransfer) {
@@ -352,20 +356,16 @@ private fun WithdrawalCard(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(12.dp))
-                FilledTonalButton(
+                PrimaryButton(
+                    "Tell $trusted",
                     onClick = {
                         val link = apiBase.trimEnd('/') + "/v/" + s.multisig
                         val text = "I started a withdrawal of $amount from my reved vault. If anyone is pressuring me, please cancel it before the wait ends: $link"
                         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    // Amber on the amber card, not a stray mint button.
-                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = toneColors(Tone.Caution).fg, contentColor = MaterialTheme.colorScheme.surface),
-                ) {
-                    Icon(Icons.Rounded.Share, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Tell $trusted")
-                }
+                    icon = Icons.Rounded.Share,
+                )
+                Spacer(Modifier.height(8.dp))
                 if (demoTrusted) {
                     // Full width: "Cancel as your trusted person" doesn't fit half a card.
                     OutlinedButton(onClick = { onCancel(w.index, true) }, modifier = Modifier.fillMaxWidth().height(48.dp), shape = CircleShape) {
@@ -436,19 +436,25 @@ private fun GuardedCard(v: VaultUi, now: Long, onCancelGuarded: (Int) -> Unit) {
                 pending.forEach { w ->
                     val left = ((w.readyAt ?: now) - now).coerceAtLeast(0)
                     Text(
-                        (if (w.isTransfer) "${String.format(Locale.US, "%.4f SOL", (w.lamports ?: 0) / 1e9)} is waiting to leave their vault" else "A change is waiting: it would ${w.change ?: "change the vault's settings"}") +
-                            if (left > 0) " (${countdown(left)} left)." else ".",
+                        if (w.isTransfer) "${String.format(Locale.US, "%.4f SOL", (w.lamports ?: 0) / 1e9)} is waiting to leave their vault." else "A change is waiting: it would ${w.change ?: "change the vault's settings"}.",
                         style = MaterialTheme.typography.titleMedium,
                     )
+                    // The time left is what you act on, so it's the biggest thing on the card.
+                    if (left > 0) {
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(countdown(left), style = MaterialTheme.typography.displayMedium)
+                            Spacer(Modifier.width(10.dp))
+                            Text("left to cancel", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 10.dp))
+                        }
+                    }
                     Spacer(Modifier.height(6.dp))
                     Text("Call them first. If someone is pushing them, cancel it and the SOL stays put.", style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
                     PrimaryButton(
                         if (w.isTransfer) "Cancel this withdrawal" else "Cancel this change",
                         onClick = { onCancelGuarded(w.index) },
                         enabled = !v.busy,
-                        container = toneColors(Tone.Caution).fg,
-                        content = MaterialTheme.colorScheme.surface,
                     )
                 }
             }

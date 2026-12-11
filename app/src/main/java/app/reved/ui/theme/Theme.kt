@@ -78,7 +78,7 @@ data class Verdicts(
 private val LightVerdicts = Verdicts(
     safe = Verde40, onSafe = Color.White, safeContainer = Verde95,
     caution = Amber40, cautionContainer = Amber90,
-    danger = Coral50, onDanger = Color.White, dangerContainer = Coral90,
+    danger = Coral40, onDanger = Color.White, dangerContainer = Coral90,
 )
 private val DarkVerdicts = Verdicts(
     safe = Verde80, onSafe = Verde20, safeContainer = Color(0xFF16352A),

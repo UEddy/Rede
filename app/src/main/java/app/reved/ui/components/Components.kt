@@ -232,13 +232,13 @@ fun toneColors(tone: Tone): ToneColors {
  * the card's text; [pill] gives it its own background for use on neutral surfaces.
  */
 @Composable
-fun ToneChip(tone: Tone, text: String, modifier: Modifier = Modifier, pill: Boolean = false) {
+fun ToneChip(tone: Tone, text: String, modifier: Modifier = Modifier, pill: Boolean = false, icon: ImageVector? = null) {
     val c = toneColors(tone)
     Row(
         if (pill) modifier.clip(CircleShape).background(c.bg).padding(horizontal = 12.dp, vertical = 6.dp) else modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(c.icon, contentDescription = null, tint = c.fg, modifier = Modifier.size(16.dp))
+        Icon(icon ?: c.icon, contentDescription = null, tint = c.fg, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
         Text(text, style = MaterialTheme.typography.labelMedium, color = c.fg)
     }
@@ -302,7 +302,7 @@ fun NavScrim(modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .height(124.dp)
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.28f to bg.copy(alpha = 0.97f), 1f to bg)),
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.18f to bg, 1f to bg)),
     )
 }
 

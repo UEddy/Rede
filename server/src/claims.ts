@@ -65,6 +65,8 @@ function isoDay(t: number): string {
 
 function fmt(n: number, currency: string): string {
   const digits = n >= 10 ? 2 : n >= 1 ? 4 : 8;
+  // Dollars read as "$182.40", like the screenshots they're checked against; other currencies keep their code.
+  if (currency.toLowerCase() === "usd") return `$${n.toLocaleString("en-US", { minimumFractionDigits: n >= 1 ? 2 : 0, maximumFractionDigits: digits })}`;
   return `${n.toLocaleString("en-US", { maximumFractionDigits: digits })} ${currency.toUpperCase()}`;
 }
 

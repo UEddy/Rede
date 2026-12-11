@@ -15,10 +15,10 @@ SHOTS = [
     ("screenshot-1-warning", "07_warning", "A pause", "before you pay."),
     ("screenshot-2-fake-site", "03_check_site", "That isn't", "Binance."),
     ("screenshot-3-fake-profits", "04_check_screenshot", "Profits checked", "against real prices."),
-    ("screenshot-4-vault", "11_vault_waiting", "Savings that", "can't be rushed."),
+    ("screenshot-4-vault", "sizes/vault_waiting_scrolled", "Savings that", "can't be rushed."),
     ("screenshot-5-checked-for-you", "18_check_automatic", "Your chats, checked", "as they arrive."),
     ("screenshot-6-seeker", "15_home_seeker", "Made for", "Seeker."),
-    ("screenshot-7-token", "17_check_token", "A new coin,", "seen through."),
+    ("screenshot-7-breach-alerts", "14_breach_alerts", "After a breach,", "the scam that follows."),
     ("screenshot-8-coin-on-pause", "08_warning_chat", "The coin they pushed,", "checked by CoinGecko."),
 ]
 

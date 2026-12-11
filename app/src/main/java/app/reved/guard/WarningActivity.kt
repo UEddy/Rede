@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -219,12 +220,13 @@ fun WarningScreen(
     ) {
         val short = maxHeight < 720.dp
         // The choices stay pinned on screen; only the explanation above them scrolls on small phones.
-        Column(Modifier.fillMaxSize()) {
+        // A cool-off has little to say, so its stack sits in the middle instead of leaving a gap above the buttons.
+        Column(Modifier.fillMaxSize(), verticalArrangement = if (coolOff != null) Arrangement.Center else Arrangement.Top) {
           val scroll = rememberScrollState()
-          Box(Modifier.weight(1f)) {
+          Box(Modifier.weight(1f, fill = coolOff == null)) {
             Column(
                 Modifier
-                    .fillMaxSize()
+                    .then(if (coolOff == null) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
                     .verticalScroll(scroll)
                     .padding(horizontal = 24.dp, vertical = 16.dp),
             ) {
@@ -247,6 +249,16 @@ fun WarningScreen(
                     style = if (short || sent !is Load.Idle) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
+                if (coolOff != null) {
+                    // The time left is the answer to "when can I", so it gets its own line.
+                    val left = ((coolOff.untilMs - now) / 1000).coerceAtLeast(0)
+                    Spacer(Modifier.height(14.dp))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text("%d:%02d".format(left / 60, left % 60), style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.onBackground)
+                        Spacer(Modifier.width(12.dp))
+                        Text("until your wallets\nreopen", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
+                    }
+                }
                 Spacer(Modifier.height(10.dp))
                 Text(
                     "You opened $wallet. Real banks, exchanges and support teams never need you to send or buy crypto while they wait.",
@@ -347,9 +359,10 @@ fun WarningScreen(
                 }
                 when {
                     continueAt == null -> Text(
-                        "Your wallets reopen when the cool-off ends.",
+                        "Only your wallets are locked. The rest of your phone works as usual.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 14.dp),
@@ -385,7 +398,7 @@ private fun WhyRow(r: Reason, now: Long, danger: Color) {
             if (r.why.isNotBlank()) "A message in ${r.app} ${r.why}: “${r.quote}”" else "A message in ${r.app} looked like pressure: “${r.quote}”"
         is Reason.CoolingOff -> {
             val left = ((r.untilMs - now) / 1000).coerceAtLeast(0)
-            Icons.Rounded.Timer to "Cool-off: %d:%02d left. You chose this so nobody could rush you.".format(left / 60, left % 60)
+            Icons.Rounded.Timer to (if (left > 0) "You chose this cool-off so nobody could rush you." else "Your cool-off has ended.")
         }
     }
     Row(Modifier.padding(vertical = 7.dp), verticalAlignment = Alignment.Top) {

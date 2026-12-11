@@ -33,6 +33,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.BorderStroke
+import android.content.Intent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -150,15 +158,14 @@ fun CheckScreen(
 
         when (mode) {
             CheckMode.Site -> {
+                // The go button lives in the field: no greyed-out slab sitting above an answer.
                 InputField(site, { site = it }, "A website or token address", KeyboardType.Uri) { keyboard?.hide(); onCheckSite(site) }
-                Spacer(Modifier.height(12.dp))
-                PrimaryButton("Check it", onClick = { keyboard?.hide(); onCheckSite(site) }, enabled = site.isNotBlank(), icon = Icons.Rounded.Search)
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(16.dp))
                 Box(Modifier.onGloballyPositioned { resultTop = it.positionInParent().y.toInt() })
                 if (state.token !is Load.Idle) {
-                    Result(state.token, haptics::confirm, haptics::reject, { it.tone }) { TokenCard(it) }
+                    Result(state.token, haptics::confirm, haptics::reject, { it.tone }) { TokenCard(it, state.guard.trustedName) }
                 } else {
-                    Result(state.platform, haptics::confirm, haptics::reject, { it.tone }) { PlatformCard(it) }
+                    Result(state.platform, haptics::confirm, haptics::reject, { it.tone }) { PlatformCard(it, state.guard.trustedName) }
                 }
             }
             CheckMode.Screenshot -> {
@@ -221,6 +228,23 @@ private fun InputField(value: String, onChange: (String) -> Unit, label: String,
         shape = MaterialTheme.shapes.medium,
         keyboardOptions = KeyboardOptions(keyboardType = type, imeAction = ImeAction.Search, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions(onSearch = { if (value.isNotBlank()) onGo() }),
+        trailingIcon = {
+            FilledIconButton(
+                onClick = onGo,
+                enabled = value.isNotBlank(),
+                modifier = Modifier.padding(end = 6.dp).size(48.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ),
+            ) {
+                // Named outright: the field's own icon colour would otherwise grey out the arrow.
+                Icon(
+                    Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = "Check it",
+                    tint = if (value.isNotBlank()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -260,7 +284,7 @@ private fun <T> Result(
 }
 
 @Composable
-private fun VerdictCard(tone: Tone, chip: String, title: String, detail: String?, onchain: Boolean = false, body: @Composable () -> Unit) {
+private fun VerdictCard(tone: Tone, chip: String, title: String, detail: String?, onchain: Boolean = false, tell: Tell? = null, body: @Composable () -> Unit) {
     val c = toneColors(tone)
     RevedCard(Modifier.appear(), color = c.bg) {
         ToneChip(tone, chip)
@@ -280,13 +304,37 @@ private fun VerdictCard(tone: Tone, chip: String, title: String, detail: String?
         }
         Spacer(Modifier.height(12.dp))
         body()
-        Spacer(Modifier.height(10.dp))
+        // A warning ends with something to do: send it to the person you'd ask anyway.
+        if (tell != null && tone != Tone.Safe) {
+            val context = LocalContext.current
+            Spacer(Modifier.height(14.dp))
+            OutlinedButton(
+                onClick = { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, tell.text), null)) },
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = CircleShape,
+                border = BorderStroke(1.5.dp, c.fg),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = c.fg),
+            ) {
+                Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(tell.label, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
         Attribution(onchain = onchain)
     }
 }
 
+/** What a warning's share button says, and the message it sends. */
+private class Tell(val label: String, val text: String)
+
+private fun tell(trusted: String, what: String) = Tell(
+    if (trusted.isNotBlank()) "Tell $trusted" else "Send this to someone you trust",
+    "reved flagged this before I sent anything: $what If someone is pushing me to use it, please call me.",
+)
+
 @Composable
-private fun PlatformCard(r: PlatformResult) {
+private fun PlatformCard(r: PlatformResult, trusted: String = "") {
     val chip = when (r.verdict) {
         "known_exchange" -> "Real exchange"
         "known_app" -> if (r.appKind == "wallet") "Real wallet" else "Real app"
@@ -294,7 +342,7 @@ private fun PlatformCard(r: PlatformResult) {
         "not_tracked" -> "Unknown site"
         else -> "Can't read that"
     }
-    VerdictCard(r.tone, chip, r.headline, null) {
+    VerdictCard(r.tone, chip, r.headline, null, tell = tell(trusted, "${r.domain ?: "a site"}. ${r.headline}")) {
         r.domain?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Spacer(Modifier.height(6.dp))
         r.reasons.forEachIndexed { i, reason ->
@@ -306,7 +354,7 @@ private fun PlatformCard(r: PlatformResult) {
 
 /** F7: a token someone is pushing, read from CoinGecko's onchain data. */
 @Composable
-internal fun TokenCard(r: TokenCheck) {
+internal fun TokenCard(r: TokenCheck, trusted: String = "") {
     val chip = when (r.verdict) {
         "risky", "no_pools" -> "Risky token"
         "caution" -> "Be careful"
@@ -321,7 +369,7 @@ internal fun TokenCard(r: TokenCheck) {
         else -> "That isn't a token."
     }
     val detail = if (r.risky) null else r.headline.replace(Regex("^[A-Z][a-z]+: "), "")
-    VerdictCard(r.tone, chip, title, detail, onchain = true) {
+    VerdictCard(r.tone, chip, title, detail, onchain = true, tell = tell(trusted, "${r.symbol?.let { "$$it" } ?: "a token"}. ${r.headline}")) {
         Text(
             listOfNotNull(r.name, r.mint.take(4) + "…" + r.mint.takeLast(4)).joinToString(" · "),
             style = MaterialTheme.typography.titleMedium,
@@ -329,7 +377,10 @@ internal fun TokenCard(r: TokenCheck) {
         )
         Spacer(Modifier.height(6.dp))
         r.signals.forEach { ReasonRow(it.tone, it.text) }
-        if (r.risky) ReasonRow(Tone.Caution, "Someone rushing you to buy a token like this is the scam. Don't send anything.")
+        if (r.risky) {
+            Spacer(Modifier.height(8.dp))
+            Text("If someone is rushing you to buy it, that's the scam. Don't send anything.", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        }
     }
 }
 
@@ -518,7 +569,7 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolea
                 )
                 Spacer(Modifier.height(4.dp))
                 guard.scans.take(4).forEach { scan ->
-                    ReasonRow(if (scan.flagged) Tone.Danger else if (scan.headline.startsWith("This is the real")) Tone.Safe else Tone.Neutral, "${scan.app} · ${scan.what}, ${ago(scan.at)}\n${scan.headline}")
+                    ReasonRow(if (scan.flagged) Tone.Danger else if (scan.headline.startsWith("This is the real")) Tone.Safe else Tone.Neutral, "${scan.app} · ${scan.what}, ${ago(scan.at)}\n${scan.headline.removePrefix(scan.what + " ").replaceFirstChar { it.uppercase() }}")
                 }
             }
         }

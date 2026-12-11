@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import androidx.compose.material3.ButtonDefaults
 import app.reved.ui.components.appear
 import android.Manifest
 import android.content.Intent
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -210,9 +212,11 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, more: String
                     if (open) more else "Why?",
                     style = MaterialTheme.typography.bodySmall,
                     color = if (open) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                    // A 48dp tall tap area around a short word.
                     modifier = Modifier
+                        .heightIn(min = 48.dp)
                         .clickable(onClickLabel = if (open) "Hide" else "Why reved asks") { open = !open }
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = 14.dp, horizontal = 0.dp),
                 )
             }
         }
@@ -289,6 +293,9 @@ fun RemoteAccessCard(apps: Map<String, String>, modifier: Modifier = Modifier) {
                     }
                 },
                 shape = CircleShape,
+                // A filled coral pill: a grey outline vanished on the pink card.
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = v.danger, contentColor = v.onDanger),
+                border = null,
             ) { Text("Review $appName") }
         }
     }

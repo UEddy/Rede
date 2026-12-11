@@ -1,5 +1,12 @@
 package app.reved.ui.screens
 
+import app.reved.ui.components.PrimaryButton
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import app.reved.ui.components.Pulse
 import app.reved.ui.components.appear
 import app.reved.net.SeekerStatus
@@ -134,7 +141,7 @@ fun HomeScreen(
         }
         item {
             Column(Modifier.padding(horizontal = 20.dp).appear(5), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                CheckTile(Icons.Rounded.Language, "Is this trading site real?", "Compared with every exchange CoinGecko tracks") { onCheck(CheckMode.Site) }
+                CheckTile(Icons.Rounded.Language, "Is this trading site real?", "Against CoinGecko's list of exchanges") { onCheck(CheckMode.Site) }
                 CheckTile(Icons.Rounded.Screenshot, "Are these profits real?", "Screenshot prices against real history") { onCheck(CheckMode.Screenshot) }
             }
         }
@@ -247,6 +254,17 @@ fun SeekerCard(seeker: SeekerStatus, modifier: Modifier = Modifier, credit: Bool
                         "Don't swap it, and ignore any site that asks you to claim or verify it.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                var how by rememberSaveable { mutableStateOf(false) }
+                Spacer(Modifier.height(10.dp))
+                if (how) {
+                    Text(
+                        "Open your wallet's token list, find ${fake.symbol} with the address above and hide it. Hiding is free and sends nothing.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                } else {
+                    PrimaryButton("How to hide it", onClick = { how = true }, container = danger.fg, content = Color.White)
+                }
             }
             Spacer(Modifier.height(12.dp))
         }

@@ -1,5 +1,6 @@
 package app.reved
 
+import app.reved.CheckPrefill
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -100,9 +101,9 @@ class ScreenshotTest {
         ClaimsResult(
             "fake_price",
             listOf(
-                ClaimCheck(entry, "fake_price", "SOL never traded at 182.40 USD in that period. The real range was 58.76 USD to 60.69 USD, so the screen shows 3 times the real price.",
+                ClaimCheck(entry, "fake_price", "SOL never traded at \$182.40 in that period. The real range was \$58.76 to \$60.69, so the screen shows 3 times the real price.",
                     "Solana", "SOL", 58.759, 60.686, "usd", "2026-12-08", "2026-12-09", 1.03),
-                ClaimCheck(mark, "fake_price", "SOL never traded at 245.85 USD in that period. The real range was 53.95 USD to 69.76 USD, so the screen shows 3.5 times the real price.",
+                ClaimCheck(mark, "fake_price", "SOL never traded at \$245.85 in that period. The real range was \$53.95 to \$69.76, so the screen shows 3.5 times the real price.",
                     "Solana", "SOL", 53.947, 69.758, "usd", "2026-12-03", "2026-12-10", -6.74),
                 ClaimCheck(gain, "inflated_gain", "The screen shows +696% at 20x, which needs SOL to rise 34.8%, but SOL actually moved +1.0% since 2026-12-08.",
                     "Solana", "SOL", 58.759, 62.879, "usd", "2026-12-08", "2026-12-10", 1.00),
@@ -202,7 +203,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
     fun checkSmallPhone() = shot("sizes/check_site_360x640") {
-        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true), platform = Load.Ready(fakeBinance)), CheckMode.Site, pad, {}, {})
+        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true, trustedName = "Ada"), checkPrefill = CheckPrefill("binance-support.net"), platform = Load.Ready(fakeBinance)), CheckMode.Site, pad, {}, {})
         Nav(1)
     }
 
@@ -237,7 +238,7 @@ class ScreenshotTest {
         WarningScreen(
             "Solflare", listOf(Reason.Chat("Telegram", "Last chance, \$GRO at 0.012 USDT before it lists on Binance tonight. CA: 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "rushes you to buy a coin before a deadline")), stake, "", clock - 12_000,
             {}, {}, {}, {}, clock = { clock },
-            sent = Load.Ready(SentCheck("The coin in that message", "\$GRO", "Risky: \$GRO is 5 minutes old and has 170 USD in its pools. Don't buy it because someone is rushing you.", Tone.Danger, onchain = true,
+            sent = Load.Ready(SentCheck("The coin in that message", "\$GRO", "Risky: \$GRO is 5 minutes old and has \$170 in its pools. Don't buy it because someone is rushing you.", Tone.Danger, onchain = true,
                 // ChatScanner.tokenPriceGap for that message, with the pool price below.
                 also = listOfNotNull(ProfitClaims.priceGap(0.012, 0.0041, "GRO")))),
         )
@@ -272,7 +273,7 @@ class ScreenshotTest {
     }
 
     @Test fun checkSite() = shot("03_check_site") {
-        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true), platform = Load.Ready(fakeBinance)), CheckMode.Site, pad, {}, {})
+        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true, trustedName = "Ada"), checkPrefill = CheckPrefill("binance-support.net"), platform = Load.Ready(fakeBinance)), CheckMode.Site, pad, {}, {})
         Nav(1)
     }
 
@@ -281,7 +282,7 @@ class ScreenshotTest {
         val now = System.currentTimeMillis()
         val scans = listOf(
             AutoScan("WhatsApp", "binance-support.net", "binance-support.net imitates Binance.", now - 3 * 60_000, true),
-            AutoScan("Telegram", "\$GRO", "Risky: \$GRO is 11 minutes old, 170 USD in its pools.", now - 42 * 60_000, true),
+            AutoScan("Telegram", "\$GRO", "Risky: \$GRO is 11 minutes old, \$170 in its pools.", now - 42 * 60_000, true),
             AutoScan("Gmail", "kraken.com", "This is the real Kraken website.", now - 5 * 3_600_000, false),
         )
         val guard = signedIn.guard.copy(chats = true, scans = scans, scanCount = 23)
@@ -293,12 +294,12 @@ class ScreenshotTest {
     private val gro = TokenCheck(
         mint = "4tiefphNHJ5yX42SL8sbXVtMK9y2VZ5F48QN7j6rpump",
         verdict = "risky",
-        headline = "Risky: \$GRO is 11 minutes old and has 170 USD in its pools.",
+        headline = "Risky: \$GRO is 11 minutes old and has \$170 in its pools.",
         symbol = "GRO",
         name = "Get Rich Once",
         signals = listOf(
             TokenSignal(Tone.Danger, "It started trading 11 minutes ago."),
-            TokenSignal(Tone.Danger, "Only 170 USD sits in its pools. A few sellers would crash the price."),
+            TokenSignal(Tone.Danger, "Only \$170 sits in its pools. A few sellers would crash the price."),
             TokenSignal(Tone.Caution, "Only 16 wallets made 232 trades in the last day. That looks like a few wallets trading with each other to fake interest."),
             TokenSignal(Tone.Caution, "It fell 75% in the last day."),
         ),
@@ -306,7 +307,7 @@ class ScreenshotTest {
 
     // The screen scrolls itself to a fresh verdict, as after tapping "Check it".
     @Test fun checkToken() = shot("17_check_token") {
-        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true), token = Load.Ready(gro)), CheckMode.Site, pad, {}, {})
+        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true, trustedName = "Ada"), checkPrefill = CheckPrefill(gro.mint), token = Load.Ready(gro)), CheckMode.Site, pad, {}, {})
         Nav(1)
     }
 
@@ -337,6 +338,16 @@ class ScreenshotTest {
         Nav(2)
     }
 
+    /** For the store: scrolled so the waiting withdrawal and its buttons sit whole above the nav. */
+    @Test fun vaultWaitingScrolled() = shot("sizes/vault_waiting_scrolled", before = {
+        compose.onRoot().performTouchInput { swipeUp(startY = bottom * 0.75f, endY = bottom * 0.45f, durationMillis = 800) }
+        compose.mainClock.advanceTimeBy(1_500)
+    }) {
+        val v = VaultUi(multisig = vault.multisig, state = Load.Ready(vault), demoTrusted = true, myKey = vault.owner, owner = "FYJAsn9TGJmA3WDBYfchsV6pj39rJSsB4JCm95NcVhy3", ownerIsWallet = true)
+        VaultScreen(signedIn.copy(vault = v, guard = signedIn.guard.copy(trustedName = "Ada")), pad, clock = { vaultNow })
+        Nav(2)
+    }
+
     // Dark mode on a real phone once showed black text on the amber card; this keeps it in view.
     @Test fun vaultWaitingDark() = shot("11_vault_waiting_dark", dark = true) {
         val v = VaultUi(multisig = vault.multisig, state = Load.Ready(vault), demoTrusted = true, myKey = vault.owner, owner = "FYJAsn9TGJmA3WDBYfchsV6pj39rJSsB4JCm95NcVhy3", ownerIsWallet = true)
@@ -345,7 +356,7 @@ class ScreenshotTest {
     }
 
     @Test fun checkTokenDark() = shot("17_check_token_dark", dark = true) {
-        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true), token = Load.Ready(gro)), CheckMode.Site, pad, {}, {})
+        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true, trustedName = "Ada"), checkPrefill = CheckPrefill(gro.mint), token = Load.Ready(gro)), CheckMode.Site, pad, {}, {})
         Nav(1)
     }
 

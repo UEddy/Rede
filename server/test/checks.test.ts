@@ -162,7 +162,7 @@ describe("checkClaim (F6)", () => {
     const fake = await checkClaim(c, { asset: "SOL", price: 182.4, since: "2026-11-15" }, RECORDED_AT);
     expect(fake.verdict).toBe("fake_price");
     // No date on the screen: it says "hasn't traded since", not "never".
-    expect(fake.headline).toMatch(/^SOL hasn't traded at 182\.4 USD since 2026-11-15/);
+    expect(fake.headline).toMatch(/^SOL hasn't traded at \$182\.40 since 2026-11-15/);
   });
 
   it("quotes a leveraged gain as the screen showed it", async () => {

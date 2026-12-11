@@ -64,6 +64,7 @@ const num = (v: string | number | null | undefined) => (v == null || v === "" ? 
 function money(n: number, currency: string): string {
   const c = currency.toUpperCase();
   const digits = n >= 100 ? 0 : 2;
+  if (c === "USD") return `$${n.toLocaleString("en-US", { maximumFractionDigits: digits })}`;
   return `${n.toLocaleString("en-US", { maximumFractionDigits: digits })} ${c}`;
 }
 
