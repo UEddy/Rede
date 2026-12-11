@@ -25,7 +25,7 @@ The server keeps no database of people. It caches CoinGecko answers for a few mi
 
 ## What reved keeps on your phone
 
-- Your settings, your trusted person's name and number, and your sign-in session.
+- Your settings, your trusted person's name and number, and your sign-in session. The session token is encrypted with a key held in Android Keystore.
 - The last pushy message reved spotted. It's kept so the warning can quote it, and each new one replaces it.
 - The last 12 things checked for you (the app, the site, token or coin, and the result), listed on the Check tab.
 - Which withdrawals from vaults you guard reved already told you about, so it tells you once.

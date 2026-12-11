@@ -133,7 +133,7 @@ reved API (TypeScript, Hono, on Cloudflare Workers; also runs on Node)
 - Starting a withdrawal needs a signed-in session, and each wallet can start 12 an hour, so nobody can drain the fee payer by asking for transactions. This limit, the test SOL grants and used sign-in codes are kept in one Durable Object, so they hold across every Worker instance.
 - Each sign-in message works once.
 - The server's devnet fee payer is derived from the session secret. It can pay fees, but it isn't a member of any vault.
-- Sign-in nonces are signed by the server, expire after 10 minutes and can be used once. Sessions last 7 days.
+- Sign-in nonces are signed by the server, expire after 10 minutes and can be used once. Sessions last 7 days, and the phone stores its session token encrypted with a key held in Android Keystore.
 
 ## Privacy
 
@@ -179,7 +179,7 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
   - Wallet pricing.
   - The breach feed.
   - The vault, run against the real Squads v4 program in LiteSVM: create, wait, early send refused, cancel by the trusted person, send after the wait, refusals for non-members and foreign signers, a wallet-signed vault that refuses changed or unsigned transactions, and deposits.
-- **App: 89 tests.**
+- **App: 100 tests.**
   - Pressure rules, against tuned, holdout and blind scam sets, real ordinary SMS, and whole conversations.
   - Conversation memory and the slow-scam demo.
   - Screenshot parsing.

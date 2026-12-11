@@ -43,9 +43,25 @@ class GuardStore(context: Context) {
         set(v) = prefs.edit { if (v == null) remove("address") else putString("address", v) }
 
     /** The API session, so the warning can price the signed-in wallet. */
+    // Kept in memory too, so a phone whose Keystore refuses still works until the app restarts.
+    @Volatile private var sessionCache: String? = null
+
+    /** The API session token, stored sealed by Android Keystore ([Sealed]), never as plain text. */
     var session: String?
-        get() = prefs.getString("session", null)
-        set(v) = prefs.edit { if (v == null) remove("session") else putString("session", v) }
+        get() {
+            sessionCache?.let { return it }
+            val stored = prefs.getString("session", null) ?: return null
+            // A token saved in plain text by an older version is sealed the first time it's read.
+            val token = if (stored.startsWith(Sealed.PREFIX)) Sealed.open(stored) else stored.also { session = it }
+            if (token == null) prefs.edit { remove("session") }
+            sessionCache = token
+            return token
+        }
+        set(v) {
+            sessionCache = v
+            val sealed = v?.let(Sealed::seal)
+            prefs.edit { if (sealed == null) remove("session") else putString("session", sealed) }
+        }
 
     var currency: String
         get() = prefs.getString("currency", "usd") ?: "usd"

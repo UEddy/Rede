@@ -226,12 +226,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         super.onCleared()
     }
 
+    // Older versions kept the session token in plain text here; it moves into GuardStore, sealed.
+    private val migrated = prefs.getString("session", null)?.let {
+        guardStore.session = it
+        prefs.edit().remove("session").apply()
+    }
+
     private val _state = MutableStateFlow(
         AppState(
             currency = prefs.getString("currency", null) ?: localCurrency(),
             apiBase = prefs.getString("apiBase", null) ?: BuildConfig.API_BASE,
-            signedIn = prefs.getString("session", null) != null,
-            address = prefs.getString(K_SESSION_ADDRESS, null)?.takeIf { prefs.getString("session", null) != null },
+            signedIn = guardStore.session != null,
+            address = prefs.getString(K_SESSION_ADDRESS, null)?.takeIf { guardStore.session != null },
         ),
     )
     val state: StateFlow<AppState> = _state.asStateFlow()
@@ -240,7 +246,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var walletJob: Job? = null
 
     init {
-        guardStore.session = prefs.getString("session", null)
         // The session belongs to the address that signed in, so that address wins while it lasts.
         // Seeker Connect's authorization starts out empty after the app restarts; that isn't a
         // sign-out. Only disconnect() or an expired session signs you out.
@@ -436,7 +441,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val b64 = { b: ByteArray -> Base64.encodeToString(b, Base64.NO_WRAP) }
         val session = runCatching { api.signIn(result.address, b64(result.signedMessage), b64(result.signature)) }
         session.onSuccess { s ->
-            prefs.edit().putString("session", s.token).putString(K_SESSION_ADDRESS, result.address).apply()
+            prefs.edit().putString(K_SESSION_ADDRESS, result.address).apply()
             guardStore.session = s.token
             _state.update { it.copy(address = result.address, signedIn = true, guest = false) }
             refreshWallet()
@@ -536,7 +541,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun disconnect() = viewModelScope.launch {
         runCatching { seekerConnect.disconnect() }
         phantom.forget()
-        prefs.edit().remove("session").remove(K_SESSION_ADDRESS).apply()
+        prefs.edit().remove(K_SESSION_ADDRESS).apply()
         guardStore.session = null
         _state.update { it.copy(address = null, signedIn = false, wallet = Load.Idle, seeker = Load.Idle) }
     }
@@ -546,10 +551,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         walletJob?.cancel()
         walletJob = viewModelScope.launch {
             _state.update { it.copy(wallet = Load.Loading) }
-            val r = runCatching { api.walletValue(address, _state.value.currency, prefs.getString("session", null)) }
+            val r = runCatching { api.walletValue(address, _state.value.currency, guardStore.session) }
             // An expired or missing session: ask for a fresh sign-in rather than showing a broken card.
             if ((r.exceptionOrNull() as? ApiException)?.status == 401) {
-                prefs.edit().remove("session").remove(K_SESSION_ADDRESS).apply()
+                prefs.edit().remove(K_SESSION_ADDRESS).apply()
                 guardStore.session = null
                 _state.update { it.copy(signedIn = false, wallet = Load.Idle, message = "Please sign in again.") }
                 return@launch
@@ -561,7 +566,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Seeker Genesis Token, SKR and fake SKR for the signed-in wallet. Quietly hidden if it fails. */
     private suspend fun loadSeeker(address: String) {
-        val r = runCatching { api.seeker(address, _state.value.currency, prefs.getString("session", null)) }
+        val r = runCatching { api.seeker(address, _state.value.currency, guardStore.session) }
         _state.update { s -> s.copy(seeker = r.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "") })) }
     }
 
@@ -700,7 +705,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** A new or reset phone: the wallet still owns its vault, so look it up by the signed-in wallet. */
     private suspend fun findOwnedVault() {
         val owner = _state.value.address?.takeIf { _state.value.signedIn } ?: return
-        val multisig = runCatching { api.owned(owner, prefs.getString("session", null)).lastOrNull() }.getOrNull() ?: return
+        val multisig = runCatching { api.owned(owner, guardStore.session).lastOrNull() }.getOrNull() ?: return
         prefs.edit().putString(K_VAULT, multisig).putString(K_VAULT_OWNER, owner)
             .putBoolean(K_VAULT_WALLET, true).putBoolean(K_VAULT_DEMO, false).apply()
         updateVault { it.copy(multisig = multisig, owner = owner, ownerIsWallet = true, demoTrusted = false, message = "Found your vault from your wallet.") }
@@ -744,7 +749,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             null
         }
-        val made = api.createVault(owner, trusted, prefs.getString("session", null), waitSeconds, proof)
+        val made = api.createVault(owner, trusted, guardStore.session, waitSeconds, proof)
         val multisig = made.multisig
         prefs.edit()
             .putString(K_VAULT, multisig).putBoolean(K_VAULT_DEMO, trustedKey.isBlank())
@@ -768,7 +773,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val sol = amountSol.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 } ?: throw IllegalArgumentException("Enter an amount of SOL.")
         val dest = to.trim().ifEmpty { _state.value.address ?: throw IllegalArgumentException("Enter where to send it.") }
         val owner = v.owner ?: myKey.address
-        ownerSigns(host) { api.prepareWithdrawal(multisig, owner, dest, Math.round(sol * 1e9), prefs.getString("session", null)) }
+        ownerSigns(host) { api.prepareWithdrawal(multisig, owner, dest, Math.round(sol * 1e9), guardStore.session) }
         alertTrustedSoon()
         "Withdrawal started. It waits before it can be sent."
     }
