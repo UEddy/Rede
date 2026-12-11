@@ -82,10 +82,12 @@ export async function seekerStatus(
       const info = acc.account.data.parsed.info;
       if (info.tokenAmount.amount === "0") continue;
       const prev = held.get(info.mint);
+      // A mint can sit in more than one account: add them up, and it's an NFT only if one unit in all.
+      const amount = (prev?.amount ?? 0) + (info.tokenAmount.uiAmount ?? 0);
       held.set(info.mint, {
-        amount: (prev?.amount ?? 0) + (info.tokenAmount.uiAmount ?? 0),
-        nft: info.tokenAmount.decimals === 0 && info.tokenAmount.amount === "1",
-        program: i === 0 ? TOKEN_PROGRAM : TOKEN_2022,
+        amount,
+        nft: info.tokenAmount.decimals === 0 && amount === 1,
+        program: prev?.program ?? (i === 0 ? TOKEN_PROGRAM : TOKEN_2022),
       });
     }
   });
@@ -144,7 +146,6 @@ export async function seekerStatus(
   };
 }
 
-/** The wallet's Seeker Genesis Token, if it holds a real one. Reads Token-2022 accounts only. */
 /** How much SKR [owner] holds on mainnet, whichever token program its accounts use. */
 export async function skrHeld(fetchImpl: FetchLike, rpcUrl: string, owner: string): Promise<number> {
   if (!isSolanaAddress(owner)) return 0;

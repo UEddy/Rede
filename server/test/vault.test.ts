@@ -270,8 +270,12 @@ describe("vault signed by the user's wallet (Mobile Wallet Adapter)", () => {
     const before = Number(svm.getBalance(addr(wallet.publicKey)));
     const d = await prepareDeposit(chain, payer, v.multisig, wallet.publicKey.toBase58(), 250_000_000);
     expect(d.signer).toBe(wallet.publicKey.toBase58());
-    // The wallet only signs; reved sends it and pays the fee.
-    await submitSigned(chain, payer, walletSigns(d.tx), d.seal);
+    // The wallet only signs; reved sends it and pays the fee. A wallet that adds a priority fee is fine.
+    const original = VersionedTransaction.deserialize(Buffer.from(d.tx, "base64"));
+    const m = TransactionMessage.decompile(original.message);
+    const withFee = new VersionedTransaction(new TransactionMessage({ ...m, instructions: [ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 5_000 }), ...m.instructions] }).compileToV0Message());
+    withFee.sign([wallet]);
+    await submitSigned(chain, payer, Buffer.from(withFee.serialize()).toString("base64"), d.seal);
     expect((await vaultState(chain, v.multisig)).lamports).toBe(DEMO_SAVINGS_LAMPORTS + 250_000_000);
     expect(Number(svm.getBalance(addr(wallet.publicKey)))).toBe(before - 250_000_000);
     await expect(prepareDeposit(chain, payer, v.multisig, wallet.publicKey.toBase58(), 9_000_000_000)).rejects.toThrow("faucet.solana.com");

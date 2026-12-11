@@ -6,8 +6,8 @@ Before you start:
 
 - Install the release APK from https://reved-api.eddyudotong.workers.dev/reved.apk. If Play Protect says "App blocked to protect your device", turn off "Scan apps with Play Protect" in the Play Store (profile → Play Protect → ⚙) while you install, then turn it back on.
 - In Phantom, turn on Testnet mode (Settings, Developer settings) so your wallet can own the devnet vault.
-- If the usage access or notification access switch is greyed out, follow "Is the switch greyed out?" on the Guard tab.
-- Set up before you record, so the video skips Android's permission screens: sign in, name a trusted person ("Ada") on the Guard tab, turn on the guard and allow each permission.
+- If the usage access or notification access switch is greyed out, follow "Is the switch greyed out?" on the guard screen (tap the Pressure guard card on Home).
+- Set up before you record, so the video skips Android's permission screens: sign in, name a trusted person ("Ada") on the guard screen, turn on the guard and allow each permission.
 - Then, on the You tab, tap "Sign out", so the sign-in happens on camera. The permissions stay.
 - If you have a second phone, install reved there too and keep its guard on. Copy its reved key from the bottom of its Vault tab ("Share my key"): you'll paste it as Ada's key in beat 3. The second phone also sends the scam message in beat 1.
 
@@ -17,11 +17,11 @@ Each shot gives what to do, then what to say over it.
 
 ## 1. A scam reaches the wallet (0:00 to 1:10)
 
-**Do:** Open reved and tap "Sign in". Pick your wallet and approve "Sign in with Solana" in it. Home shows the wallet's value, the Seeker Genesis Token and SKR, priced by CoinGecko (2 seconds).
+**Do:** Open reved and tap "Sign in". Pick your wallet and approve "Sign in with Solana" in it. Home shows the wallet's value, priced by CoinGecko, and, on a Seeker wallet that holds them, the Genesis Token and SKR (2 seconds). Record with that wallet if you can.
 
 **Say:** "Crypto scams don't hack your wallet. They rush you into opening it yourself. This is reved, real-time scam protection for Solana Seeker. I sign in with my wallet: one signature through Seeker Connect, no password."
 
-**Do:** From the second phone, send this over WhatsApp or SMS: `Binance support: your account is frozen. Pay the 0.5 SOL unlock fee within 30 minutes at binance-support.net/verify`. With no second phone, tap "Try a sample scam message" on the Guard tab instead. Show reved's alert as it lands.
+**Do:** From the second phone, send this over WhatsApp or SMS: `Binance support: your account is frozen. Pay the 0.5 SOL unlock fee within 30 minutes at binance-support.net/verify`. With no second phone, tap "Try a sample scam message" on the guard screen instead. Show reved's alert as it lands.
 
 **Say:** "A message arrives: fake Binance support, a fee, a deadline. reved read it as it landed, on the phone."
 
@@ -29,7 +29,7 @@ Each shot gives what to do, then what to say over it.
 
 **Say:** "I open my wallet, which is what the scammer wants. reved steps in first. CoinGecko's list of exchanges says that link only imitates Binance. Here's what's at stake, and three ways out: call Ada, check what they sent, or lock my wallets for 10 minutes."
 
-**Optional, if time allows:** Guard tab, "Try a slow scam, three messages": none of the three is a scam alone, and the third completes the opening of a pig-butchering scam.
+**Optional, if time allows:** Guard screen, "Try a slow scam, three messages": none of the three is a scam alone, and the third completes the opening of a pig-butchering scam.
 
 ## 2. Fake profits (1:10 to 1:40)
 
@@ -55,7 +55,7 @@ Each shot gives what to do, then what to say over it.
 
 ## If something goes wrong while recording
 
-- **No pause over the wallet:** check that usage access and "display over other apps" are allowed on the Guard tab, and that the guard is on.
+- **No pause over the wallet:** check that usage access and "display over other apps" are allowed on the guard screen, and that the guard is on.
 - **No alert for the sample message:** notifications for reved must be allowed.
 - **No "withdrawal is waiting" alert:** devnet can take a few seconds to confirm. reved checks again for about 20 seconds, and the guard checks once a minute after that.
 - **Vault says devnet isn't answering:** wait a minute and try again. The server pays the fee from its devnet balance (`/v1/vault/info` shows it).

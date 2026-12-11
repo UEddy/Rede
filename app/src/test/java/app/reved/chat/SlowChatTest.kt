@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** The Guard tab's slow-scam demo must be caught by conversation memory, and only on its last message. */
+/** The guard screen's slow-scam demo must be caught by conversation memory, and only on its last message. */
 class SlowChatTest {
     @Test fun eachMessageIsQuietAlone() {
         MainViewModel.SLOW_CHAT.forEach { assertNull(it, PressureRules.check(it)) }

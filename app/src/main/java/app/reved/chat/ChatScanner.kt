@@ -142,7 +142,7 @@ object ChatScanner {
     }
 
     private fun alert(context: Context, store: GuardStore, app: String, noun: String, text: String, check: String, why: String, now: Long) =
-        warn(context, store, app, noun, text, check, why, why, now, source = "Data from CoinGecko")
+        warn(context, store, app, noun, text, check, why, why, now, source = "Data provided by CoinGecko")
 
     /**
      * Raises the alert at once, as a heads-up notification, and counts the message as pressure for

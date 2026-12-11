@@ -121,7 +121,8 @@ async function onlyFeesAdded(payer: Keypair, tx: VersionedTransaction, sealS: un
     } else if (program === LIGHTHOUSE) {
       // Lighthouse checks only read accounts; one that names reved's fee payer could spend its SOL.
       if (ix.accountKeyIndexes.includes(0)) return false;
-    } else if (program !== multisig.PROGRAM_ID.toBase58()) return false;
+    } else if (program !== multisig.PROGRAM_ID.toBase58() && program !== SystemProgram.programId.toBase58()) return false;
+    // Squads and System Program instructions are reved's own: the seal below proves they're unchanged.
   }
   // Unit price is in micro-lamports per unit.
   if (unitLimit > 1_400_000n || (unitPrice * unitLimit) / 1_000_000n > MAX_PRIORITY_LAMPORTS) return false;

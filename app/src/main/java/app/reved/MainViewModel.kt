@@ -543,6 +543,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun disconnect() = viewModelScope.launch {
         runCatching { seekerConnect.disconnect() }
+        // The devnet connection keeps its own authorization; forget it too, so the next wallet starts fresh.
+        runCatching { vaultWallet.disconnect() }
         phantom.forget()
         prefs.edit().remove(K_SESSION_ADDRESS).apply()
         guardStore.session = null
@@ -751,7 +753,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 updateVault { it.copy(walletNeedsDevnet = true) }
                 throw IllegalStateException(DEVNET_HELP)
             }
-            auth.accounts.firstOrNull()?.address ?: throw IllegalStateException(DEVNET_HELP)
+            val picked = auth.accounts.firstOrNull()?.address ?: throw IllegalStateException(DEVNET_HELP)
+            // Sign-in (mainnet) and the vault (devnet) are two wallet prompts; a different account
+            // in the second would be refused by the server, so say so here, in plain words.
+            val signedInAs = prefs.getString(K_SESSION_ADDRESS, null)
+            if (signedInAs != null && picked != signedInAs) {
+                runCatching { vaultWallet.disconnect() }
+                throw IllegalStateException(
+                    "Your wallet offered ${picked.take(4)}\u2026${picked.takeLast(4)}, but you signed in with " +
+                        "${signedInAs.take(4)}\u2026${signedInAs.takeLast(4)}. Make the vault again and pick that account.",
+                )
+            }
+            picked
         }
         // reved's own key agrees, in a signature, to own a vault made by the signed-in wallet.
         val signedIn = prefs.getString(K_SESSION_ADDRESS, null)
