@@ -100,7 +100,8 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
   .hero .btn { width: 100%; justify-content: center; box-sizing: border-box; }
   .proof td { display: block; padding: 0; }
   .proof td:first-child { padding-top: 14px; }
-  .proof tr { display: block; }
+  .proof tr { display: block; border-top: 1px solid var(--sage95); }
+  .proof td, .proof td:first-child { width: auto; border-top: 0; }
   .proof td + td { border-top: 0; padding-bottom: 12px; }
 }
 </style>
@@ -117,7 +118,7 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
       <h1 class="serif">Rea<span class="hy">l-</span>time scam protection <em>for Solana Seeker.</em></h1>
       <p class="lead">Someone on the phone wants you to send SOL in the next ten minutes. reved puts a pause over your wallet, checks what they sent against CoinGecko, and keeps your savings where withdrawals have to wait.</p>
       <a class="btn primary" href="/reved.apk">Download for Android</a><a class="btn ghost" href="#how">See how it works</a>
-      <p class="small">Version 1.0 · 17 MB · Android 8 or later · Made for Seeker<br>If Play Protect blocks the download, pause "Scan apps with Play Protect" in the Play Store while you install.</p>
+      <p class="small">Version 1.0 · 17 MB · Android 8 or later · Made for Seeker · <a href="#install">Install help</a></p>
     </div>
     <div class="phone"><img src="/img/warning.webp" alt="reved's warning over a wallet during a phone call" width="540" height="1201"></div>
   </div>
@@ -213,6 +214,7 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
       <p class="small">Version 1.0 · 17 MB · Android 8 or later · Made for Seeker</p>
     </div>
   </section>
+  <p class="small" id="install">Install help: if Play Protect stops the download, pause "Scan apps with Play Protect" in the Play Store while you install, then switch it back on.</p>
   <footer>
     <span>reved · Made for the Seeker Mobile Apps track · <a href="/privacy">Privacy note</a></span>
     <a class="cg" href="https://www.coingecko.com/en/api">Data provided by CoinGecko</a>

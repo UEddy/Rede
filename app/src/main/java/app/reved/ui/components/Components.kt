@@ -168,7 +168,13 @@ fun PrimaryButton(
             .height(56.dp)
             .pressable(interaction),
         shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
+        // A disabled button still reads: dark enough text on a pale fill.
+        colors = ButtonDefaults.buttonColors(
+            containerColor = container,
+            contentColor = content,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -234,10 +240,11 @@ fun toneColors(tone: Tone): ToneColors {
  * the card's text; [pill] gives it its own background for use on neutral surfaces.
  */
 @Composable
-fun ToneChip(tone: Tone, text: String, modifier: Modifier = Modifier, pill: Boolean = false, icon: ImageVector? = null) {
+fun ToneChip(tone: Tone, text: String, modifier: Modifier = Modifier, pill: Boolean = true, icon: ImageVector? = null) {
     val c = toneColors(tone)
+    // A tint of the tone's own colour, so the pill shows on white and on its own tinted card alike.
     Row(
-        if (pill) modifier.clip(CircleShape).background(c.bg).padding(horizontal = 12.dp, vertical = 6.dp) else modifier,
+        if (pill) modifier.clip(CircleShape).background(c.fg.copy(alpha = 0.13f)).padding(horizontal = 10.dp, vertical = 5.dp) else modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon ?: c.icon, contentDescription = null, tint = c.fg, modifier = Modifier.size(16.dp))

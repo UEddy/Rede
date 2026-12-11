@@ -100,11 +100,12 @@ fun GuardScreen(
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
                 Text("Set up your guard", style = MaterialTheme.typography.headlineLarge)
             }
+            // Indented to start under the title's first letter, not under the back arrow.
             Text(
-                "reved steps in when a wallet opens during a call, after a remote-control app, or after a pushy message. Everything it notices stays on this phone.",
+                "reved steps in when a wallet opens during a call, after a remote-control app, or after a pushy message. What it notices stays on this phone.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                modifier = Modifier.padding(start = 56.dp, end = 20.dp, top = 8.dp, bottom = 6.dp),
             )
         }
         item {
@@ -139,19 +140,18 @@ fun GuardScreen(
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
                 PrimaryButton(
-                    if (guard.on) "Switch the guard off" else "Switch the guard on",
+                    when {
+                        guard.on -> "Switch the guard off"
+                        guard.ready -> "Switch the guard on"
+                        // Names exactly what's missing.
+                        else -> listOfNotNull(1.takeIf { !guard.usageAccess }, 2.takeIf { !guard.overlay })
+                            .let { if (it.size == 1) "Allow step ${it[0]} to switch on" else "Allow steps 1 and 2 to switch on" }
+                    },
                     onClick = { onSwitch(!guard.on) },
                     enabled = guard.on || guard.ready,
                     icon = Icons.Rounded.Shield,
                 )
-                if (!guard.ready) {
-                    Text(
-                        "Allow steps 1 and 2 first.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 6.dp, start = 8.dp),
-                    )
-                }
+
             }
         }
         item { TryIt(guard, onSimulateCall, onPreview, onSampleChat, onClearChat, slowDemo, onSlowChat, Modifier.padding(horizontal = 20.dp).appear(3)) }
@@ -234,7 +234,7 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, next: Boolea
         }
         Spacer(Modifier.width(8.dp))
         // Same width either way, so the right-hand column lines up.
-        Box(Modifier.width(96.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.width(96.dp), contentAlignment = Alignment.CenterEnd) {
             if (done) {
                 Row(
                     Modifier
@@ -246,12 +246,10 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, next: Boolea
                     Spacer(Modifier.width(4.dp))
                     Text("Allowed", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
-            } else if (next) {
-                Button(onClick = onAllow, modifier = Modifier.fillMaxWidth()) { Text("Allow") }
-            } else if (optional) {
-                TextButton(onClick = onAllow, modifier = Modifier.fillMaxWidth()) { Text("Allow") }
             } else {
-                FilledTonalButton(onClick = onAllow, modifier = Modifier.fillMaxWidth()) { Text("Allow") }
+                // One pill for every step still to allow; the next required one is filled.
+                if (next) Button(onClick = onAllow, modifier = Modifier.fillMaxWidth().height(40.dp)) { Text("Allow") }
+                else FilledTonalButton(onClick = onAllow, modifier = Modifier.fillMaxWidth().height(40.dp)) { Text("Allow") }
             }
         }
     }

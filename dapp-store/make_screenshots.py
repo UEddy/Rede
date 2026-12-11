@@ -48,6 +48,8 @@ def make(name, screen, line1, line2):
     top = 470
     frame = Image.new("RGB", (pw + bezel * 2, H - top + 80), (2, 9, 5))
     frame = rounded(frame, 70)
+    # A thin lighter rim, so the frame reads as a phone and not a flat slab.
+    ImageDraw.Draw(frame).rounded_rectangle((1, 1, frame.width - 2, frame.height + 70), 70, outline=(70, 92, 80), width=3)
     screen_mask = Image.new("L", (pw, shot.height), 0)
     ImageDraw.Draw(screen_mask).rounded_rectangle((0, 0, pw - 1, shot.height + 60), 58, fill=255)
     frame.paste(shot, (bezel, bezel), screen_mask)

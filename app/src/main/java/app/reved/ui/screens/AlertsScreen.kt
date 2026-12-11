@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.itemsIndexed
 import app.reved.ui.components.appear
@@ -107,7 +108,8 @@ fun SafetyNewsCard(alerts: Load<AlertsFeed>, onOpen: () -> Unit, modifier: Modif
         }
         Spacer(Modifier.height(8.dp))
         if (top.onPhone) ToneChip(Tone.Caution, "On your phone")
-        Text(top.title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 30.sp), modifier = Modifier.padding(top = 6.dp))
+        // Two lines at most: on Home this card supports the guard, it doesn't outshout it.
+        Text(top.title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 23.sp, lineHeight = 27.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
         Spacer(Modifier.height(4.dp))
         Text(
             when {
@@ -136,7 +138,8 @@ fun AlertsScreen(alerts: Load<AlertsFeed>, contentPadding: PaddingValues, onBack
                 "After every hack or leak, scammers send fake refunds and \"move your funds\" messages. Here's what really happened and what to do.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                // Starts under the title, past the back arrow.
+                modifier = Modifier.padding(start = 56.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
             )
         }
         when (alerts) {
@@ -182,15 +185,36 @@ private fun AlertCard(a: SafetyAlert, modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(10.dp))
         Text("What to do", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        a.steps.forEach { ReasonRow(Tone.Safe, it) }
+        // Numbered, not ticked: these are things to do, not things already done.
+        a.steps.forEachIndexed { i, step ->
+            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
+                Box(
+                    Modifier.size(22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center,
+                ) { Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
+                Spacer(Modifier.width(12.dp))
+                Text(step, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            }
+        }
         if (a.expect.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
             Text("Scams to expect", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             a.expect.forEach { ReasonRow(Tone.Danger, it) }
         }
-        Spacer(Modifier.height(4.dp))
-        FlowRow(Modifier.offset(x = (-12).dp)) {
-            a.sources.forEach { (name, url) -> TextButton(onClick = { uri.openUri(url) }) { Text("Source: $name") } }
+        Spacer(Modifier.height(8.dp))
+        // One quiet caption row of sources, each opening the original report.
+        FlowRow(verticalArrangement = Arrangement.Center) {
+            Text("Sources:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+            a.sources.forEach { (name, url) ->
+                Row(
+                    Modifier.clip(CircleShape).clickable { uri.openUri(url) }.padding(horizontal = 8.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(name, style = MaterialTheme.typography.bodySmall.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(3.dp))
+                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(12.dp))
+                }
+            }
         }
     }
 }

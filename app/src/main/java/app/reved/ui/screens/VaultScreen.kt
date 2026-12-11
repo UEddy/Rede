@@ -193,7 +193,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
             value = friendKey,
             onValueChange = { friendKey = it.trim() },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Their reved key (optional)") },
+            label = { Text("Trusted person's reved key (optional)") },
             singleLine = true,
             shape = MaterialTheme.shapes.medium,
             colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -289,7 +289,7 @@ private fun BalanceCard(s: VaultState, trustedName: String, v: VaultUi) {
 @Composable
 private fun Fact(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f), modifier = Modifier.weight(1f))
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.86f), modifier = Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
     }
 }
@@ -359,15 +359,23 @@ private fun WithdrawalCard(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(12.dp))
-                PrimaryButton(
-                    "Tell $trusted",
+                // Outlined in the card's own amber: no third colour on the peach card.
+                val amber = toneColors(Tone.Caution)
+                OutlinedButton(
                     onClick = {
                         val link = apiBase.trimEnd('/') + "/v/" + s.multisig
                         val text = "I started a withdrawal of $amount from my reved vault. If anyone is pressuring me, please cancel it before the wait ends: $link"
                         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
                     },
-                    icon = Icons.Rounded.Share,
-                )
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = CircleShape,
+                    border = androidx.compose.foundation.BorderStroke(2.dp, amber.fg),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = amber.fg),
+                ) {
+                    Icon(Icons.Rounded.Share, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Tell $trusted", style = MaterialTheme.typography.labelLarge)
+                }
                 Spacer(Modifier.height(8.dp))
                 // One filled action; the two ways to cancel share a quieter row.
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -82,7 +82,7 @@ private val LightVerdicts = Verdicts(
 )
 private val DarkVerdicts = Verdicts(
     safe = Verde80, onSafe = Verde20, safeContainer = Color(0xFF16352A),
-    caution = Color(0xFFFFB951), cautionContainer = Color(0xFF3A2712),
+    caution = Color(0xFFFFB951), cautionContainer = Color(0xFF2E2618),
     danger = Color(0xFFFF8A6B), onDanger = Color(0xFF3D0700), dangerContainer = Color(0xFF4A160A),
 )
 

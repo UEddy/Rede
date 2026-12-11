@@ -125,17 +125,11 @@ fun CheckScreen(
         CheckMode.Site -> if (state.token !is Load.Idle) state.token else state.platform
         CheckMode.Screenshot -> state.screenshot
     }
-    // A fresh answer scrolls up to meet you, so the verdict is never left under the fold.
-    var resultTop by remember { mutableIntStateOf(0) }
-    val density = LocalDensity.current
-    // The tabs land just below the status bar's fade, with the card above them fully out of sight.
-    val status = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val lead = with(density) { (status + 24.dp - contentPadding.calculateTopPadding()).roundToPx() }
+    // With an answer on screen the page tightens up: title, tabs, field, verdict. The intro and the
+    // automatic checks move under the verdict, so the page opens at the top with nothing cut off.
+    val answered = current !is Load.Idle
     LaunchedEffect(current) {
-        if (current is Load.Ready) {
-            withFrameNanos { }
-            if (resultTop > 0) scroll.animateScrollTo((resultTop - lead).coerceAtLeast(0))
-        }
+        if (current is Load.Ready) scroll.animateScrollTo(0)
     }
 
     Column(
@@ -146,19 +140,21 @@ fun CheckScreen(
             .padding(horizontal = 20.dp),
     ) {
         Text("Reality check", style = MaterialTheme.typography.displaySmall)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Links, coins and profit claims in your messages, checked as they arrive.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(16.dp))
-        AutoChecks(state.guard, onTurnOnAuto, compact = current !is Load.Idle)
-        Spacer(Modifier.height(24.dp))
-        // A fresh answer scrolls to here: the tabs, the field and the verdict together, with clear space above.
-        Box(Modifier.onGloballyPositioned { resultTop = it.positionInParent().y.toInt() })
-        Eyebrow("Got it some other way? Check it here")
-        Spacer(Modifier.height(10.dp))
+        if (!answered) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Links, coins and profit claims in your messages, checked as they arrive.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(16.dp))
+            AutoChecks(state.guard, onTurnOnAuto, compact = false)
+            Spacer(Modifier.height(24.dp))
+            Eyebrow("Got it some other way? Check it here")
+            Spacer(Modifier.height(10.dp))
+        } else {
+            Spacer(Modifier.height(16.dp))
+        }
         Segmented(mode, onMode)
         Spacer(Modifier.height(18.dp))
 
@@ -184,8 +180,11 @@ fun CheckScreen(
                 }
             }
         }
-        // Room to scroll the answer up to the top even when it's short.
-        Spacer(Modifier.height(if (current !is Load.Idle) 320.dp else 24.dp))
+        if (answered) {
+            Spacer(Modifier.height(16.dp))
+            AutoChecks(state.guard, onTurnOnAuto, compact = true)
+        }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -470,7 +469,7 @@ private fun ScreenshotCard(check: ScreenshotCheck) {
         else -> "Can't tell"
     }
     VerdictCard(result.tone, chip, verdictTitle(result.verdict), worst.headline) {
-        Eyebrow("What reved read in ${check.source}")
+        Eyebrow("Read from ${check.source}")
         Spacer(Modifier.height(4.dp))
         result.results.forEach { ClaimRow(it) }
         if (result.verdict == "consistent") {
@@ -537,7 +536,7 @@ internal fun price(amount: Double, currency: String): String {
 private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolean = false) {
     if (compact) {
         RevedCard(padding = 0.dp) {
-            Row(Modifier.padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(start = 22.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Checked for you", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 ToneChip(if (guard.autoChecks) Tone.Safe else Tone.Neutral, if (guard.autoChecks) "On" else "Off", pill = true)
                 if (!guard.autoChecks) TextButton(onClick = onTurnOn) { Text("Turn on") } else Spacer(Modifier.width(10.dp).height(48.dp))
@@ -545,7 +544,7 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolea
         }
         return
     }
-    RevedCard(padding = 18.dp) {
+    RevedCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Checked for you", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             ToneChip(if (guard.autoChecks) Tone.Safe else Tone.Neutral, if (guard.autoChecks) "On" else "Off", pill = true)
@@ -576,7 +575,7 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolea
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(4.dp))
-                guard.scans.take(4).forEach { scan ->
+                guard.scans.take(5).forEach { scan ->
                     ReasonRow(if (scan.flagged) Tone.Danger else if (scan.headline.startsWith("This is the real")) Tone.Safe else Tone.Neutral, "${scan.app} · ${scan.what}, ${ago(scan.at)}\n${scan.headline.removePrefix(scan.what + " ").replaceFirstChar { it.uppercase() }}")
                 }
             }

@@ -235,7 +235,7 @@ fun WarningScreen(
                         Icon(Icons.Rounded.Shield, null, tint = danger, modifier = Modifier.size(18.dp))
                     }
                     Spacer(Modifier.width(2.dp))
-                    Eyebrow("reved · Pause", color = danger)
+                    Eyebrow("Pause", color = danger)
                 }
                 Spacer(Modifier.height(if (short) 10.dp else 18.dp))
                 Text(
@@ -269,7 +269,7 @@ fun WarningScreen(
                 )
                 Spacer(Modifier.height(if (short || sent !is Load.Idle) 12.dp else 18.dp))
                 RevedCard(Modifier.appear(1), color = MaterialTheme.colorScheme.surfaceContainer) {
-                    Eyebrow("Why reved stepped in")
+                    Eyebrow("Why this pause")
                     Spacer(Modifier.height(6.dp))
                     reasons.forEach { r -> WhyRow(r, now, danger) }
                 }
