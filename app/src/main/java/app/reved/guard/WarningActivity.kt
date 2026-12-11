@@ -378,15 +378,11 @@ fun WarningScreen(
                 Spacer(Modifier.height(8.dp))
                 SecondaryButton("Check what they sent me", Icons.Rounded.TravelExplore, onCheck, height = if (short) 48.dp else 52.dp)
                 if (coolOff == null) {
-                    if (short) {
-                        TextButton(onClick = onCoolOff, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Rounded.Timer, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Text("Lock my wallets for 10 minutes")
-                        }
-                    } else {
-                        Spacer(Modifier.height(8.dp))
-                        SecondaryButton("Lock my wallets for 10 minutes", Icons.Rounded.Timer, onCoolOff)
+                    // A quieter third choice: one filled, one outlined, then this.
+                    TextButton(onClick = onCoolOff, modifier = Modifier.fillMaxWidth().padding(top = 2.dp)) {
+                        Icon(Icons.Rounded.Timer, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text("Lock my wallets for 10 minutes")
                     }
                 }
                 when {

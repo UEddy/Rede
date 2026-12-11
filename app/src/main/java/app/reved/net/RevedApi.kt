@@ -449,6 +449,8 @@ data class SafetyAlert(
     val sources: List<Pair<String, String>>,
     /** One of the affected apps is installed on this phone. */
     val onPhone: Boolean = false,
+    /** The one-line title for Home; falls back to the full title. */
+    val short: String = title,
 )
 
 data class AlertsFeed(val alerts: List<SafetyAlert>, val basics: List<String>) {
@@ -463,6 +465,7 @@ data class AlertsFeed(val alerts: List<SafetyAlert>, val basics: List<String>) {
                         a.getString("id"), a.getString("date"), a.getString("who"), a.getString("title"), a.getString("what"),
                         a.optJSONArray("steps").strings(), a.optJSONArray("expect").strings(), a.optJSONArray("packages").strings(),
                         List(src.length()) { k -> src.getJSONObject(k).let { it.getString("name") to it.getString("url") } },
+                        short = a.optString("short").ifBlank { a.getString("title") },
                     )
                 },
                 j.optJSONArray("basics").strings(),

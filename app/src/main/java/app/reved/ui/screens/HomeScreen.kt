@@ -115,8 +115,12 @@ fun HomeScreen(
                 }
             }
         }
+        val alertOnPhone = (state.alerts as? Load.Ready)?.value?.alerts?.any { it.onPhone } == true
+        val fakeSkr = (state.seeker as? Load.Ready)?.value?.lookalikes?.isNotEmpty() == true
+        // "A quiet week" only when nothing on Home says otherwise.
         val news = state.week.caught > 0 || state.week.paused > 0
-        item { GuardCard(state.guard, onGuard, Modifier.padding(horizontal = 20.dp).appear(0), week = state.week.headline.takeIf { state.guard.on && !news }) }
+        val quiet = !news && !alertOnPhone && !fakeSkr && state.guard.remoteAccess.isEmpty()
+        item { GuardCard(state.guard, onGuard, Modifier.padding(horizontal = 20.dp).appear(0), week = state.week.headline.takeIf { state.guard.on && quiet }) }
         val urgent = (state.alerts as? Load.Ready)?.value?.alerts?.any { it.onPhone } == true
         // A fake SKR already in the wallet is the most urgent thing on Home, so it comes straight after the guard.
         (state.seeker as? Load.Ready)?.value?.takeIf { it.lookalikes.isNotEmpty() }?.let { seeker ->

@@ -14,6 +14,8 @@ export interface SafetyAlert {
   /** Short name of who was hit, as people know it. */
   who: string;
   title: string;
+  /** A title short enough for one line on Home. */
+  short: string;
   /** What happened, in two or three plain sentences. */
   what: string;
   /** What to do now. */
@@ -31,6 +33,7 @@ export const ALERTS: SafetyAlert[] = [
     date: "2026-11-28",
     who: "SafePal",
     title: "SafePal customers' names and addresses leaked, and scammers are using them",
+    short: "SafePal customer data leaked",
     what:
       "A flaw in SafePal's order tracking exposed the names, addresses and contact details of people who bought SafePal devices. It was disclosed in August with 39,798 orders and widened in November by 37,542 older orders. SafePal says seed phrases and private keys were not exposed.",
     steps: [
@@ -55,6 +58,7 @@ export const ALERTS: SafetyAlert[] = [
     date: "2026-10-29",
     who: "Binance",
     title: "Binance hot wallets hacked; withdrawals paused, then restored",
+    short: "Binance hot wallets hacked",
     what:
       "Attackers sent billions of dollars out of Binance's hot wallets on 29 October, with reported losses between about $5.7 and $6.3 billion. Binance paused deposits and withdrawals, restored them in stages from 1 November, and said it would cover user losses.",
     steps: [
@@ -78,6 +82,7 @@ export const ALERTS: SafetyAlert[] = [
     date: "2026-10-09",
     who: "Ledger (bought from CryptoBilis)",
     title: "Thefts from Ledger devices sold by one reseller",
+    short: "Thefts from resold Ledger devices",
     what:
       "Ledger warned customers who bought devices from the reseller CryptoBilis after suspected thefts of over $86 million in Southeast Asia. How the thefts happened has not been confirmed.",
     steps: [
@@ -94,6 +99,7 @@ export const ALERTS: SafetyAlert[] = [
     date: "2026-08-05",
     who: "Coldcard",
     title: "Coldcard firmware flaw: move bitcoin from seeds made on the device",
+    short: "Coldcard seed flaw: move your bitcoin",
     what:
       "A flaw in Coldcard hardware wallets led to bitcoin being drained from wallets whose seed was generated on the device. Reported losses range from $38 million to over $100 million. Coinkite told affected users to move their funds.",
     steps: [
@@ -112,6 +118,7 @@ export const ALERTS: SafetyAlert[] = [
     date: "2025-12-26",
     who: "Trust Wallet (browser extension)",
     title: "A bad Trust Wallet extension update stole about $7 million",
+    short: "Trust Wallet extension theft",
     what:
       "A compromised update to the Trust Wallet Chrome extension drained wallets. Users of the extension were told to move their funds to a new wallet with a new recovery phrase.",
     steps: [

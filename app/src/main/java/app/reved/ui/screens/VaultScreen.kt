@@ -260,16 +260,17 @@ private fun DepositCard(busy: Boolean, onDeposit: (String) -> Unit) {
 private fun BalanceCard(s: VaultState, trustedName: String, v: VaultUi) {
     val demoTrusted = v.demoTrusted
     val uri = LocalUriHandler.current
-    RevedCard(Modifier.appear(0), color = MaterialTheme.colorScheme.primaryContainer) {
-        Eyebrow("In your vault", color = MaterialTheme.colorScheme.onPrimaryContainer)
+    // A plain card with the green kept for the amount: amber stays the only coloured block, for the wait.
+    RevedCard(Modifier.appear(0)) {
+        Eyebrow("In your vault")
         Spacer(Modifier.height(6.dp))
-        Text(String.format(Locale.US, "%.4f SOL", s.sol), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        Text(String.format(Locale.US, "%.4f SOL", s.sol), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
         if (s.value != null && s.currency != null) {
             // Devnet SOL has no value: show what the same amount of real SOL is worth.
             Text(
                 "Test SOL. The same in real SOL: ${formatMoney(s.value, s.currency)}",
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Spacer(Modifier.height(12.dp))
@@ -293,8 +294,8 @@ private fun BalanceCard(s: VaultState, trustedName: String, v: VaultUi) {
 @Composable
 private fun Fact(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.86f), modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -395,20 +396,24 @@ private fun WithdrawalCard(
             "sent" -> Text("It left the vault after the full wait.", style = MaterialTheme.typography.bodyMedium)
         }
     }
-    // Demo controls live under the card, quiet and apart from the real actions.
+    // Demo controls live in their own labelled card under the real one.
     if (status == "waiting" && (demoTrusted || w.isTransfer)) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text("Try it", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.weight(1f))
-            if (demoTrusted) FilledTonalButton(onClick = { onCancel(w.index, true) }, modifier = Modifier.heightIn(min = 40.dp)) {
-                Text("Cancel as $trusted", maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            if (w.isTransfer) FilledTonalButton(onClick = { onTryEarly(w.index) }, modifier = Modifier.heightIn(min = 40.dp)) {
-                Text("Send early", maxLines = 1)
+        Spacer(Modifier.height(12.dp))
+        RevedCard(color = MaterialTheme.colorScheme.surfaceContainer, padding = 18.dp) {
+            Text("Demo controls", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Play the other side without a second phone.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (demoTrusted) FilledTonalButton(onClick = { onCancel(w.index, true) }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) {
+                    Text("Cancel as $trusted", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (w.isTransfer) FilledTonalButton(onClick = { onTryEarly(w.index) }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) {
+                    Text("Send early", maxLines = 1)
+                }
             }
         }
     }

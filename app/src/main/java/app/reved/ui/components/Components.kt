@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -303,14 +304,17 @@ data class NavItem(val label: String, val icon: ImageVector)
 @Composable
 fun NavScrim(modifier: Modifier = Modifier) {
     val bg = MaterialTheme.colorScheme.background
+    // Only as tall as the nav plus a short 24dp ramp, so live buttons above it never look disabled.
+    val bottom = androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val total = bottom + 112.dp
+    val ramp = 24.dp / total
     Box(
         modifier
             .fillMaxWidth()
-            .height(150.dp)
-            // An eased ramp over the top 60dp: content fades out instead of meeting a hard edge.
+            .height(total)
             .background(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to bg.copy(alpha = 0f), 0.13f to bg.copy(alpha = 0.45f), 0.27f to bg.copy(alpha = 0.85f), 0.4f to bg, 1f to bg,
+                    0f to bg.copy(alpha = 0f), ramp * 0.5f to bg.copy(alpha = 0.7f), ramp to bg, 1f to bg,
                 ),
             ),
     )

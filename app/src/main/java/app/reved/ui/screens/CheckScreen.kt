@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.ui.graphics.Color
@@ -589,17 +590,36 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolea
             else -> {
                 Text(
                     "${countUp(guard.scanCount)} checked so far. Only a link's domain, a token address or a coin's price and date left the phone.",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(4.dp))
                 guard.scans.take(5).forEach { scan ->
-                    ReasonRow(if (scan.flagged) Tone.Danger else if (scan.headline.startsWith("This is the real")) Tone.Safe else Tone.Neutral, "${scan.app} · ${scan.what}, ${ago(scan.at)}\n${scan.headline.removePrefix(scan.what + " ").replaceFirstChar { it.uppercase() }}")
+                    val tone = if (scan.flagged) Tone.Danger else if (scan.headline.startsWith("This is the real")) Tone.Safe else Tone.Neutral
+                    ScanRow(tone, scan.headline.removePrefix(scan.what + " ").replaceFirstChar { it.uppercase() }, "${scan.app} · ${scan.what} · ${ago(scan.at)}")
                 }
             }
         }
         if (guard.autoChecks && !guard.pictures) {
             TextButton(onClick = onTurnOn, modifier = Modifier.padding(top = 4.dp).offset(x = (-12).dp)) { Text("Check new screenshots too") }
+        }
+    }
+}
+
+/** The verdict leads, tinted by its tone; where it came from sits under it. */
+@Composable
+private fun ScanRow(tone: Tone, verdict: String, source: String) {
+    val c = toneColors(tone)
+    Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
+        Icon(c.icon, null, tint = c.fg, modifier = Modifier.padding(top = 1.dp).size(18.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                verdict,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = if (tone == Tone.Neutral) MaterialTheme.colorScheme.onSurface else c.fg,
+            )
+            Text(source, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }

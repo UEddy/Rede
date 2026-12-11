@@ -75,7 +75,7 @@ fun WeeklyCard(week: WeekSummary, modifier: Modifier = Modifier) {
         // Only weeks with news get this card; a quiet week is one line on the guard card.
         Text(week.headline, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 30.sp))
         Spacer(Modifier.height(2.dp))
-        week.lines.forEach { line ->
+        week.caughtLines.forEach { line ->
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Top) {
                 Box(
                     Modifier
@@ -87,6 +87,9 @@ fun WeeklyCard(week: WeekSummary, modifier: Modifier = Modifier) {
                 Spacer(Modifier.width(12.dp))
                 Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        week.footer?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
         }
     }
 }
@@ -117,7 +120,7 @@ fun SafetyNewsCard(alerts: Load<AlertsFeed>, onOpen: () -> Unit, modifier: Modif
                     color = amber.fg,
                 )
                 Text(
-                    top.title,
+                    top.short,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -162,9 +165,8 @@ fun AlertsScreen(alerts: Load<AlertsFeed>, contentPadding: PaddingValues, onBack
 @Composable
 private fun AlertCard(a: SafetyAlert, modifier: Modifier = Modifier) {
     val uri = LocalUriHandler.current
-    // A long read sits on white; the amber edge and pill say it concerns an app on this phone.
-    val edge = if (a.onPhone) Modifier.border(1.5.dp, toneColors(Tone.Caution).fg.copy(alpha = 0.55f), MaterialTheme.shapes.large) else Modifier
-    RevedCard(modifier.then(edge)) {
+    // One caution style, the same as the Home row: an amber tint for an app on this phone.
+    RevedCard(modifier, color = if (a.onPhone) toneColors(Tone.Caution).bg else MaterialTheme.colorScheme.surfaceContainerLowest) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Eyebrow("${a.who} · ${month(a.date)}")
             Spacer(Modifier.weight(1f))

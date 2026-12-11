@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
@@ -211,8 +212,18 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, next: Boolea
         Column(
             Modifier
                 .weight(1f)
-                .clip(RoundedCornerShape(12.dp))
-                .then(if (more != null) Modifier.clickable(onClickLabel = if (open) "Hide why" else "Why this step") { open = !open } else Modifier),
+                // No clip and no ripple box: a clipped corner cut the first letter of wrapped lines.
+                .then(
+                    if (more != null) {
+                        Modifier.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClickLabel = if (open) "Hide why" else "Why this step",
+                        ) { open = !open }
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
             Spacer(Modifier.height(5.dp))
             Text(title, style = MaterialTheme.typography.titleSmall)

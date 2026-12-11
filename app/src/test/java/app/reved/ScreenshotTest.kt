@@ -140,6 +140,7 @@ class ScreenshotTest {
                 listOf("io.safepal.wallet"),
                 listOf("The Block" to "https://www.theblock.co", "CoinDesk" to "https://www.coindesk.com"),
                 onPhone = true,
+                short = "SafePal customer data leaked",
             ),
             SafetyAlert(
                 "binance-2026-hot-wallet", "2026-10-29", "Binance", "Binance hot wallets hacked; withdrawals paused, then restored",
@@ -152,7 +153,7 @@ class ScreenshotTest {
     private val week = WeekSummary(
         mapOf(ProtectionEvent.LinkChecked to 9, ProtectionEvent.LinkCaught to 1, ProtectionEvent.PushyMessage to 1, ProtectionEvent.ClaimsChecked to 2, ProtectionEvent.Warning to 1),
     )
-    private val pad = PaddingValues(top = 40.dp, bottom = 120.dp)
+    private val pad = PaddingValues(top = 40.dp, bottom = 116.dp)
 
     private fun shot(name: String, dark: Boolean = false, before: () -> Unit = {}, content: @Composable () -> Unit) {
         compose.setContent {

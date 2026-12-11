@@ -23,6 +23,7 @@ data class WeekSummary(val counts: Map<ProtectionEvent, Int>) {
     val headline: String
         get() = when {
             caught > 0 -> "reved caught $caught thing${s(caught)} this week"
+            paused > 0 -> "reved paused $paused payment${s(paused)} this week"
             checked > 0 -> "reved checked $checked thing${s(checked)} this week. All clear."
             else -> "A quiet week. Nothing needed checking."
         }
@@ -41,6 +42,17 @@ data class WeekSummary(val counts: Map<ProtectionEvent, Int>) {
                 "$checked link${s(checked)} and screenshot${s(checked)} checked against CoinGecko".takeIf { checked > 0 },
             )
         }
+
+    /** What reved caught, one bullet each: these add up to the headline's count. */
+    val caughtLines: List<String>
+        get() = lines.filter { "pause" !in it && "checked against" !in it }
+
+    /** The quieter tally under the bullets. */
+    val footer: String?
+        get() = listOfNotNull(
+            "$paused pause${s(paused)} before a payment".takeIf { paused > 0 },
+            "$checked link${s(checked)} and screenshot${s(checked)} checked".takeIf { checked > 0 },
+        ).joinToString(" · ").ifBlank { null }
 
     private fun s(n: Int) = if (n == 1) "" else "s"
 
