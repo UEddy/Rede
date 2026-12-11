@@ -14,6 +14,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,8 +72,19 @@ fun WeeklyCard(week: WeekSummary, modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(8.dp))
         Text(week.headline, style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(2.dp))
         week.lines.forEach { line ->
-            Text("· $line", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Top) {
+                Box(
+                    Modifier
+                        .padding(top = 8.dp)
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
@@ -144,7 +161,21 @@ private fun AlertCard(a: SafetyAlert, modifier: Modifier = Modifier) {
         Spacer(Modifier.height(6.dp))
         Text(a.title, style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(6.dp))
-        Text(a.what, style = MaterialTheme.typography.bodyMedium)
+        var more by remember(a.id) { mutableStateOf(false) }
+        Text(
+            a.what,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = if (more) Int.MAX_VALUE else 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (!more) {
+            Text(
+                "Read more",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable { more = true }.padding(vertical = 6.dp),
+            )
+        }
         Spacer(Modifier.height(10.dp))
         Text("What to do", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         a.steps.forEach { ReasonRow(Tone.Safe, it) }

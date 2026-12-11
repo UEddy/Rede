@@ -79,16 +79,14 @@ fun AgreeScreen(apiBase: String = BuildConfig.API_BASE, onAgree: () -> Unit) {
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "reved reads your chat and email notifications, and new screenshots if you allow it, to look for scams. " +
-                        "The reading happens on your phone. Only links, token addresses, coin prices to compare and your wallet " +
-                        "address go to the reved server.",
+                    "reved reads chat and email notifications, and new screenshots if you allow it, on this phone. " +
+                        "Only links, token addresses, coin prices and your wallet address go to its server.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "reved can miss a scam and can flag an ordinary message. It isn't financial advice, and the Cool-off Vault " +
-                        "runs on Solana devnet with test SOL.",
+                    "It can miss a scam or flag a normal message. It isn't financial advice. The vault runs on Solana devnet with test SOL.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

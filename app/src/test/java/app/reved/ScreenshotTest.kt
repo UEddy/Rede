@@ -202,7 +202,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
     fun checkSmallPhone() = shot("sizes/check_site_360x640") {
-        CheckScreen(signedIn.copy(platform = Load.Ready(fakeBinance)), CheckMode.Site, pad, {}, {})
+        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true), platform = Load.Ready(fakeBinance)), CheckMode.Site, pad, {}, {})
         Nav(1)
     }
 
@@ -223,10 +223,8 @@ class ScreenshotTest {
     }
 
     // Scrolled so the wallet card sits whole above the buttons.
-    @Test fun warning() = shot("07_warning", dark = true, before = {
-        compose.onNodeWithText("nobody can reverse it", substring = true).performScrollTo()
-        compose.mainClock.advanceTimeBy(1_000)
-    }) {
+    // At rest, as it first appears: the whole pause fits above the buttons on a 411 dp phone.
+    @Test fun warning() = shot("07_warning", dark = true, before = { compose.mainClock.advanceTimeBy(1_000) }) {
         WarningScreen(
             "Phantom", listOf(Reason.Call, Reason.RemoteAccess("AnyDesk")), stake, "Ada", clock - 3_000,
             {}, {}, {}, {}, clock = { clock },
@@ -235,13 +233,7 @@ class ScreenshotTest {
 
     // Scrolled to the coin card, the part this screen adds: the message quotes 0.012 USDT, and
     // CoinGecko's pools price $GRO at 0.0041.
-    @Test fun warningChat() = shot("08_warning_chat", dark = true, before = {
-        compose.onNodeWithText("times higher than the real price", substring = true).performScrollTo()
-        // A little further, so the cut falls cleanly above the headline rather than through "Wait."
-        compose.onNodeWithText("times higher than the real price", substring = true)
-            .performTouchInput { swipeUp(startY = centerY, endY = centerY - 60f, durationMillis = 600) }
-        compose.mainClock.advanceTimeBy(1_000)
-    }) {
+    @Test fun warningChat() = shot("08_warning_chat", dark = true, before = { compose.mainClock.advanceTimeBy(1_000) }) {
         WarningScreen(
             "Solflare", listOf(Reason.Chat("Telegram", "Last chance, \$GRO at 0.012 USDT before it lists on Binance tonight. CA: 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", "rushes you to buy a coin before a deadline")), stake, "", clock - 12_000,
             {}, {}, {}, {}, clock = { clock },
@@ -280,7 +272,7 @@ class ScreenshotTest {
     }
 
     @Test fun checkSite() = shot("03_check_site") {
-        CheckScreen(signedIn.copy(platform = Load.Ready(fakeBinance)), CheckMode.Site, pad, {}, {})
+        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true), platform = Load.Ready(fakeBinance)), CheckMode.Site, pad, {}, {})
         Nav(1)
     }
 
@@ -314,12 +306,12 @@ class ScreenshotTest {
 
     // The screen scrolls itself to a fresh verdict, as after tapping "Check it".
     @Test fun checkToken() = shot("17_check_token") {
-        CheckScreen(signedIn.copy(token = Load.Ready(gro)), CheckMode.Site, pad, {}, {})
+        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true), token = Load.Ready(gro)), CheckMode.Site, pad, {}, {})
         Nav(1)
     }
 
     @Test fun checkScreenshot() = shot("04_check_screenshot") {
-        CheckScreen(signedIn.copy(screenshot = Load.Ready(sampleCheck)), CheckMode.Screenshot, pad, {}, {})
+        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true), screenshot = Load.Ready(sampleCheck)), CheckMode.Screenshot, pad, {}, {})
         Nav(1)
     }
 
@@ -330,7 +322,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
     fun checkScreenshotSmallPhone() = shot("sizes/check_screenshot_360x640") {
-        CheckScreen(signedIn.copy(screenshot = Load.Ready(sampleCheck)), CheckMode.Screenshot, pad, {}, {})
+        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true), screenshot = Load.Ready(sampleCheck)), CheckMode.Screenshot, pad, {}, {})
         Nav(1)
     }
 
@@ -353,7 +345,7 @@ class ScreenshotTest {
     }
 
     @Test fun checkTokenDark() = shot("17_check_token_dark", dark = true) {
-        CheckScreen(signedIn.copy(token = Load.Ready(gro)), CheckMode.Site, pad, {}, {})
+        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true), token = Load.Ready(gro)), CheckMode.Site, pad, {}, {})
         Nav(1)
     }
 

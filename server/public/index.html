@@ -23,6 +23,7 @@ body { margin: 0; background: var(--sage98); color: var(--ink); font: 17px/1.55 
 a { color: var(--verde40); }
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 .serif { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; letter-spacing: -0.01em; }
+.hy { letter-spacing: -0.1em; }
 header { display: flex; align-items: center; justify-content: space-between; padding: 28px 0; }
 header .logo { font-size: 40px; color: var(--verde20); text-decoration: none; }
 header nav a { margin-left: 22px; color: var(--sage30); text-decoration: none; font-weight: 500; }
@@ -41,16 +42,20 @@ section { padding: 56px 0; }
 h2 { font-size: clamp(36px, 5vw, 54px); line-height: 1.05; margin: 0 0 12px; }
 .sub { color: var(--sage30); max-width: 40em; margin: 0 0 36px; font-size: 18px; }
 .why { background: var(--verde20); color: #fff; border-radius: 40px; padding: 48px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 48px; }
-.why h3 { font-size: 30px; margin: 0 0 8px; color: var(--verde80); }
+.why h3 { font-size: 30px; line-height: 1.15; margin: 0 0 10px; color: var(--verde80); }
 .why p { margin: 0; color: #d7e7dc; }
 .features { display: grid; gap: 20px; }
-.card { background: #fff; border-radius: 36px; padding: 44px 56px; display: grid; grid-template-columns: 1fr 230px; gap: 64px; align-items: center; }
-.card.flip { grid-template-columns: 230px 1fr; }
+.card { background: #fff; border-radius: 36px; padding: 44px 56px; display: grid; grid-template-columns: 1fr 320px; gap: 64px; align-items: center; }
+.card.flip { grid-template-columns: 320px 1fr; }
 .card.flip .phone { order: -1; }
 .card > div:first-child { max-width: 36em; }
 .card.mint { background: var(--verde90); }
 .card.amber { background: var(--amber90); }
-.card.coral { background: var(--coral90); }
+.card.forest { background: var(--verde20); }
+.card.forest h3 { color: #fff; }
+.card.forest p { color: #d7e7dc; }
+.card.forest .tag { color: var(--verde80); }
+.card.forest .phone { border-color: #000; }
 .card .tag { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sage30); }
 .card h3 { font-size: 40px; margin: 8px 0 14px; line-height: 1.05; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; }
 .card p { margin: 0 0 12px; color: var(--sage30); font-size: 17px; }
@@ -101,7 +106,7 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
 
   <div class="hero">
     <div>
-      <h1 class="serif">Real-time scam protection <em>for Solana Seeker.</em></h1>
+      <h1 class="serif">Rea<span class="hy">l-</span>time scam protection <em>for Solana Seeker.</em></h1>
       <p class="lead">Someone on the phone wants you to send SOL in the next ten minutes. reved puts a pause over your wallet, checks what they sent against CoinGecko, and keeps your savings where withdrawals have to wait.</p>
       <a class="btn primary" href="/reved.apk">Download for Android</a><a class="btn ghost" href="#how">See how it works</a>
       <p class="small">Version 1.0 · 17 MB · Android 8 or later · Made for Seeker<br>If Play Protect blocks the download, pause "Scan apps with Play Protect" in the Play Store while you install.</p>
@@ -122,7 +127,7 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
     <h2 class="serif">What reved does</h2>
     <p class="sub">Once it's set up, reved runs in the background and checks the links in your messages for you.</p>
     <div class="features">
-      <div class="card coral">
+      <div class="card forest">
         <div><span class="tag">Pressure guard</span><h3>A pause before your wallet opens</h3>
           <p>Open a wallet during a call, or within an hour of a pushy message, and reved covers it with a pause. It quotes the message, shows what the wallet holds, and adds CoinGecko's verdict on any coin or link the message pushed.</p>
           <p>Slow scams count too: a wrong-number hello, then warmth, then a trading tip adds up to a warning.</p></div>
@@ -141,7 +146,7 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
         <div class="phone"><img src="/img/vault.webp" alt="Vault withdrawal waiting" width="540" height="1201" loading="lazy"></div>
       </div>
       <div class="card amber flip">
-        <div><span class="tag">Breach alerts</span><h3>Breach alerts, before the follow-up scam</h3>
+        <div><span class="tag">Breach alerts</span><h3>Breach alerts, before the follo<span class="hy">w-</span>up scam</h3>
           <p>After a leak like SafePal's, scammers send letters and calls that use your real name. reved says what to do, which fake messages to expect, and flags breaches that involve apps on your phone.</p></div>
         <div class="phone"><img src="/img/alerts.webp" alt="Breach alerts" width="540" height="1201" loading="lazy"></div>
       </div>

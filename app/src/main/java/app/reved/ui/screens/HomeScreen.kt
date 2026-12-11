@@ -102,6 +102,8 @@ fun HomeScreen(
             }
         }
         item { GuardCard(state.guard, onGuard, Modifier.padding(horizontal = 20.dp).appear(0)) }
+        val urgent = (state.alerts as? Load.Ready)?.value?.alerts?.any { it.onPhone } == true
+        if (urgent) item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 20.dp).appear(1)) }
         if (state.guard.on) item { WeeklyCard(state.week, Modifier.padding(horizontal = 20.dp).appear(1)) }
         if (state.guard.remoteAccess.isNotEmpty()) {
             item { RemoteAccessCard(state.guard.remoteAccess, Modifier.padding(horizontal = 20.dp).appear(1)) }
@@ -124,9 +126,9 @@ fun HomeScreen(
             }
         }
         (state.seeker as? Load.Ready)?.value?.let { seeker ->
-            item { SeekerCard(seeker, Modifier.padding(horizontal = 20.dp).appear(3)) }
+            item { SeekerCard(seeker, Modifier.padding(horizontal = 20.dp).appear(3), credit = !state.signedIn) }
         }
-        item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 20.dp).appear(4)) }
+        if (!urgent) item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 20.dp).appear(4)) }
         item {
             Eyebrow("Something feel off? Check it", Modifier.padding(start = 20.dp, top = 10.dp, bottom = 2.dp))
         }
@@ -181,12 +183,12 @@ private fun GuardCard(guard: GuardStatus, onOpen: () -> Unit, modifier: Modifier
 @Composable
 private fun WalletCard(state: AppState, onRefresh: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberHaptics()
-    RevedCard(modifier, color = MaterialTheme.colorScheme.primaryContainer) {
+    RevedCard(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Eyebrow("What a scammer is after", color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f))
+            Eyebrow("What a scammer is after")
             Spacer(Modifier.weight(1f))
             IconButton(onClick = { haptics.tick(); onRefresh() }, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Rounded.Refresh, "Refresh value", tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                Icon(Icons.Rounded.Refresh, "Refresh value", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         AnimatedContent(state.wallet, label = "wallet") { w ->
@@ -196,7 +198,7 @@ private fun WalletCard(state: AppState, onRefresh: () -> Unit, modifier: Modifie
                         Text(
                             formatMoney(w.value.total, w.value.currency),
                             style = MaterialTheme.typography.displayMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                         Text(
                             buildString {
@@ -206,13 +208,13 @@ private fun WalletCard(state: AppState, onRefresh: () -> Unit, modifier: Modifie
                                 append(" on Solana mainnet")
                             },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     is Load.Failed -> Text(
                         w.message,
                         style = MaterialTheme.typography.titleMedium.copy(fontFamily = Serif, fontStyle = FontStyle.Italic),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(vertical = 10.dp),
                     )
                     else -> WavyProgress(Modifier.padding(vertical = 26.dp))
@@ -226,7 +228,7 @@ private fun WalletCard(state: AppState, onRefresh: () -> Unit, modifier: Modifie
 
 /** Seeker Genesis Token, SKR in your currency, and a separate warning card if the wallet holds fake SKR. */
 @Composable
-fun SeekerCard(seeker: SeekerStatus, modifier: Modifier = Modifier) {
+fun SeekerCard(seeker: SeekerStatus, modifier: Modifier = Modifier, credit: Boolean = true) {
     val fake = seeker.lookalikes.firstOrNull()
     Column(modifier) {
         if (fake != null) {
@@ -238,10 +240,10 @@ fun SeekerCard(seeker: SeekerStatus, modifier: Modifier = Modifier) {
                     Eyebrow("Fake SKR in this wallet", color = danger.fg)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("\u201c${fake.name}\u201d isn't the real SKR", style = MaterialTheme.typography.titleLarge)
+                Text("This SKR is fake.", style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "It uses the symbol ${fake.symbol}, but its address is ${shortAddress(fake.mint)}. Real SKR is ${shortAddress(SeekerStatus.SKR_MINT)}. " +
+                    "\u201c${fake.name}\u201d uses the symbol ${fake.symbol}, but its address is ${shortAddress(fake.mint)}. Real SKR is ${shortAddress(SeekerStatus.SKR_MINT)}. " +
                         "Don't swap it, and ignore any site that asks you to claim or verify it.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -278,8 +280,10 @@ fun SeekerCard(seeker: SeekerStatus, modifier: Modifier = Modifier) {
                     Text(formatMoney(it, seeker.currency), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 2.dp))
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            Attribution()
+            if (credit) {
+                Spacer(Modifier.height(10.dp))
+                Attribution()
+            }
         }
     }
 }

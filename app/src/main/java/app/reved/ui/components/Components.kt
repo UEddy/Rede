@@ -254,7 +254,8 @@ fun ReasonRow(tone: Tone, text: String) {
                 .padding(top = 2.dp)
                 .size(22.dp)
                 .clip(CircleShape)
-                .background(c.bg),
+                // A tint of the icon's own colour, so it reads on any card, light or dark.
+                .background(c.fg.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
         ) { Icon(c.icon, null, tint = c.fg, modifier = Modifier.size(14.dp)) }
         Spacer(Modifier.width(12.dp))
@@ -300,8 +301,8 @@ fun NavScrim(modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxWidth()
-            .height(130.dp)
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.45f to bg.copy(alpha = 0.85f), 1f to bg)),
+            .height(124.dp)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.28f to bg.copy(alpha = 0.97f), 1f to bg)),
     )
 }
 

@@ -34,7 +34,7 @@ class ChatScannerTest {
     fun `a pushed coin quoted far from its live price is worth an alert`() {
         val gro = TokenCheck("7xKX", "caution", "Young coin", "GRO", "Grow", emptyList(), priceUsd = 0.0041)
         assertEquals(
-            "The message prices \$GRO at \$0.012. CoinGecko's pools have it at \$0.0041 right now, so the message is 2.9 times higher than the real price.",
+            "The message says \$0.012. CoinGecko's pools have \$GRO at \$0.0041, 2.9 times lower.",
             ChatScanner.tokenPriceGap("Get \$GRO at 0.012 USDT before it lists", gro),
         )
         assertNull(ChatScanner.tokenPriceGap("Get \$GRO now at 0.0045 USDT", gro))

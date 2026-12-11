@@ -215,8 +215,8 @@ object ProfitClaims {
         val coin = symbol?.let { "$$it" } ?: "this coin"
         val times = if (ratio > 1) ratio else 1 / ratio
         val how = if (times >= 10) "%.0f times".format(Locale.US, times) else "%.1f times".format(Locale.US, times)
-        val side = if (ratio > 1) "higher than" else "lower than"
-        return "The message prices $coin at ${usd(quoted)}. CoinGecko's pools have it at ${usd(liveUsd)} right now, so the message is $how $side the real price."
+        val side = if (ratio > 1) "lower" else "higher"
+        return "The message says ${usd(quoted)}. CoinGecko's pools have $coin at ${usd(liveUsd)}, $how $side."
     }
 
     internal fun usd(p: Double): String = when {

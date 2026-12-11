@@ -31,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import app.reved.ui.theme.tightHyphens
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
@@ -65,7 +66,6 @@ import app.reved.ui.components.toneColors
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Box
 import app.reved.ui.components.ActionMessage
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import java.util.Locale
 
@@ -110,7 +110,7 @@ fun VaultScreen(
             .padding(contentPadding)
             .padding(horizontal = 20.dp),
     ) {
-        Text("Cool-off vault", style = MaterialTheme.typography.displaySmall)
+        Text(tightHyphens("Cool-off vault"), style = MaterialTheme.typography.displaySmall)
         Spacer(Modifier.height(6.dp))
         Text(
             "Scams work by rushing you. Savings here can't be rushed: every withdrawal waits, and $trusted can cancel it from their own phone.",
@@ -188,13 +188,18 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
             value = friendKey,
             onValueChange = { friendKey = it.trim() },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("$trusted's reved key (optional)") },
+            label = { Text("Their reved key (optional)") },
             singleLine = true,
             shape = MaterialTheme.shapes.medium,
-            supportingText = { Text("Someone you'd trust with a no. They find the key at the bottom of their Vault tab. Leave it empty to try a stand-in on this phone.") },
             colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         )
-        Spacer(Modifier.height(10.dp))
+        Text(
+            "Someone you'd trust with a no. They find the key at the bottom of their Vault tab. Leave it empty to try a stand-in on this phone.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        Spacer(Modifier.height(14.dp))
         PrimaryButton(
             if (state.signedIn) "Make my vault" else "Sign in to make a vault",
             onClick = { onCreate(friendKey, false, wait) },
@@ -205,8 +210,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
             "Holding a Seeker Genesis Token or 1,000 SKR moves you ahead of the daily limit.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp).fillMaxWidth(),
-            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 10.dp),
         )
         if (state.vault.walletNeedsDevnet) {
             Spacer(Modifier.height(6.dp))
@@ -307,7 +311,6 @@ private fun WithdrawalCard(
 ) {
     val context = LocalContext.current
     val amount = w.lamports?.let { String.format(Locale.US, "%.4f SOL", it / 1e9) } ?: "SOL"
-    val to = w.to?.let { " to ${shortAddress(it)}" }.orEmpty()
     val left = (w.readyAt ?: now) - now
     val status = if (w.status == "waiting" && left <= 0) "ready" else w.status
     val tone = when (status) {
@@ -329,10 +332,11 @@ private fun WithdrawalCard(
         )
         Spacer(Modifier.height(10.dp))
         if (w.isTransfer) {
-            Text("Withdraw $amount$to", style = MaterialTheme.typography.titleLarge)
+            Text("Withdraw $amount", style = MaterialTheme.typography.headlineMedium)
+            w.to?.let { Text("To ${shortAddress(it)}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Spacer(Modifier.height(4.dp))
         } else {
-            Text("A change to this vault", style = MaterialTheme.typography.titleLarge)
+            Text("A change to this vault", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(4.dp))
             Text(
                 "It would ${w.change ?: "change the vault's settings"}. reved didn't start it: it came from the owner's wallet in another app.",
@@ -439,7 +443,13 @@ private fun GuardedCard(v: VaultUi, now: Long, onCancelGuarded: (Int) -> Unit) {
                     Spacer(Modifier.height(6.dp))
                     Text("Call them first. If someone is pushing them, cancel it and the SOL stays put.", style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(10.dp))
-                    PrimaryButton(if (w.isTransfer) "Cancel this withdrawal" else "Cancel this change", onClick = { onCancelGuarded(w.index) }, enabled = !v.busy)
+                    PrimaryButton(
+                        if (w.isTransfer) "Cancel this withdrawal" else "Cancel this change",
+                        onClick = { onCancelGuarded(w.index) },
+                        enabled = !v.busy,
+                        container = toneColors(Tone.Caution).fg,
+                        content = MaterialTheme.colorScheme.surface,
+                    )
                 }
             }
             is Load.Failed -> Text(g.message, color = MaterialTheme.colorScheme.error)

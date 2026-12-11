@@ -66,3 +66,20 @@ val Typography = Typography(
     labelMedium = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.02.em),
     labelSmall = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.08.em),
 )
+
+/**
+ * Instrument Serif sets its hyphen with wide side bearings, so "Cool-off" reads as "Cool - off" at
+ * display sizes. This pulls the letters on each side of a hyphen in.
+ */
+fun tightHyphens(text: String): androidx.compose.ui.text.AnnotatedString = androidx.compose.ui.text.buildAnnotatedString {
+    text.forEachIndexed { i, ch ->
+        val near = ch == '-' || text.getOrNull(i + 1) == '-'
+        if (near) {
+            pushStyle(androidx.compose.ui.text.SpanStyle(letterSpacing = (-0.1).em))
+            append(ch)
+            pop()
+        } else {
+            append(ch)
+        }
+    }
+}

@@ -49,7 +49,8 @@ private val Dark = darkColorScheme(
     background = Night, onBackground = Mist,
     surface = Night, onSurface = Mist,
     surfaceVariant = Night4, onSurfaceVariant = MistDim,
-    surfaceContainerLowest = Color(0xFF08100C),
+    // Cards sit a step above the page in dark mode too, or they vanish into it.
+    surfaceContainerLowest = Color(0xFF1A231F),
     surfaceContainerLow = Night1,
     surfaceContainer = Night2,
     surfaceContainerHigh = Night3,

@@ -71,6 +71,7 @@ import app.reved.ui.components.WavyProgress
 import app.reved.ui.components.keepAddresses
 import app.reved.ui.components.shortAddress
 import app.reved.ui.components.ToneChip
+import app.reved.ui.theme.tightHyphens
 import app.reved.net.Tone
 import app.reved.chat.ChatScanner
 import app.reved.chat.PressureRules
@@ -239,19 +240,20 @@ fun WarningScreen(
                     buildAnnotatedString {
                         append(if (coolOff != null) "You asked for\n" else "Wait.\nSomeone may be\n")
                         withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = Coral80)) {
-                            append(if (coolOff != null) "a cool-off." else "rushing you.")
+                            append(if (coolOff != null) tightHyphens("a cool-off.") else androidx.compose.ui.text.AnnotatedString("rushing you."))
                         }
                     },
-                    style = if (short) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
+                    // A smaller headline when a coin or link card needs the room.
+                    style = if (short || sent !is Load.Idle) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
                     "You opened $wallet. Real banks, exchanges and support teams never need you to send or buy crypto while they wait.",
-                    style = if (short) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                    style = if (short || sent !is Load.Idle) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(if (short) 12.dp else 18.dp))
+                Spacer(Modifier.height(if (short || sent !is Load.Idle) 12.dp else 18.dp))
                 RevedCard(Modifier.appear(1), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Eyebrow("Why reved stepped in")
                     Spacer(Modifier.height(6.dp))
@@ -265,14 +267,16 @@ fun WarningScreen(
                         when (sent) {
                             is Load.Ready -> {
                                 ToneChip(sent.value.tone, sent.value.label, pill = true)
-                                Spacer(Modifier.height(6.dp))
-                                Attribution(onchain = sent.value.onchain)
-                                Spacer(Modifier.height(6.dp))
-                                Text(sent.value.headline, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                                Spacer(Modifier.height(8.dp))
+                                // The chip and the buttons already say what to do: keep the verdict's first sentence only.
+                                val first = sent.value.headline.replace(Regex("^[A-Z][a-z]+: "), "").let { h -> h.indexOf(". ").takeIf { it > 0 }?.let { h.substring(0, it + 1) } ?: h }
+                                Text(first, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                                 sent.value.also.forEach {
                                     Spacer(Modifier.height(6.dp))
-                                    Text("\u2022 $it", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
+                                Spacer(Modifier.height(8.dp))
+                                Attribution(onchain = sent.value.onchain)
                             }
                             is Load.Failed -> Text(sent.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             else -> WavyProgress(Modifier.padding(vertical = 14.dp))
@@ -282,18 +286,24 @@ fun WarningScreen(
                 Spacer(Modifier.height(12.dp))
                 RevedCard(Modifier.appear(3), color = MaterialTheme.colorScheme.surfaceContainer) {
                     val elsewhere = wallet in Packages.NOT_THE_SIGNED_IN_WALLET
-                    Eyebrow(if (elsewhere) "In your Solana wallet right now" else "In this wallet right now")
+                    Eyebrow(if (elsewhere) "What they're after, in your Solana wallet" else "What they're after, in this wallet")
                     Spacer(Modifier.height(4.dp))
                     when (stake) {
                         is Load.Ready -> {
-                            Text(formatMoney(stake.value.total, stake.value.currency), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
-                            // Right under the figure it sources, so it stays on screen above the buttons.
+                            // The figure with its consequence beside it: short enough to end above the buttons.
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(formatMoney(stake.value.total, stake.value.currency), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
+                                Spacer(Modifier.width(16.dp))
+                                Text(
+                                    if (elsewhere) "What's in $wallet isn't counted. Once sent, nobody can reverse it."
+                                    else "Once it's sent, nobody can reverse it.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
                             Attribution(onchain = true)
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                if (elsewhere) "That's your Solana wallet; what's in $wallet isn't counted. Once crypto is sent, nobody can reverse it."
-                                else "That's what they're after. Once it's sent, nobody can reverse it.",
-                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Load.Loading -> WavyProgress(Modifier.padding(vertical = 14.dp))
                         is Load.Failed -> Text(stake.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -350,8 +360,11 @@ fun WarningScreen(
                             onClick = onContinue,
                             enabled = wait == 0L,
                             modifier = Modifier.fillMaxWidth(),
-                            // Readable while it counts down (the default disabled grey is about 2:1).
-                            colors = ButtonDefaults.textButtonColors(disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                            // Low emphasis even once allowed: green would read as the recommended way out.
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
                         ) {
                             Text(if (wait > 0) "Continue to $wallet in ${wait}s" else "I'm sure. Continue to $wallet")
                         }
@@ -386,7 +399,15 @@ private fun WhyRow(r: Reason, now: Long, danger: Color) {
         Spacer(Modifier.width(12.dp))
         // A pasted contract address is 44 unbroken characters: show it short so the quote stays readable.
         val shown = keepAddresses(text.replace(Regex("[1-9A-HJ-NP-Za-km-z]{32,44}")) { shortAddress(it.value) })
-        Text(shown, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 5.dp))
+        Text(
+            shown,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(top = 5.dp),
+            // A long message is quoted in part; its coin or link has its own card below.
+            maxLines = 3,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
     }
 }
 

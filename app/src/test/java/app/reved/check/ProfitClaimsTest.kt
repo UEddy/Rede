@@ -135,11 +135,11 @@ class ProfitClaimsTest {
     @Test
     fun `says how far the quoted price is from the live one`() {
         assertEquals(
-            "The message prices \$GRO at \$0.012. CoinGecko's pools have it at \$0.0041 right now, so the message is 2.9 times higher than the real price.",
+            "The message says \$0.012. CoinGecko's pools have \$GRO at \$0.0041, 2.9 times lower.",
             ProfitClaims.priceGap(0.012, 0.0041, "GRO"),
         )
         assertEquals(
-            "The message prices this coin at \$0.0001. CoinGecko's pools have it at \$0.05 right now, so the message is 500 times lower than the real price.",
+            "The message says \$0.0001. CoinGecko's pools have this coin at \$0.05, 500 times higher.",
             ProfitClaims.priceGap(0.0001, 0.05, null),
         )
         assertNull(ProfitClaims.priceGap(0.005, 0.0041, "GRO"))

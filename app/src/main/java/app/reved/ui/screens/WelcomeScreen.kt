@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -119,12 +118,10 @@ fun WelcomeScreen(busy: Boolean, message: String?, onGuest: () -> Unit = {}, onS
                         Text("Just check a website first", style = MaterialTheme.typography.labelLarge)
                     }
                 }
-                FlowRow(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
+                // Stacked and centred under the buttons, on any width.
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Free. Nothing leaves your wallet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(2.dp))
                     Attribution()
                 }
                 Spacer(Modifier.height(8.dp))
@@ -164,7 +161,7 @@ fun Leaves(modifier: Modifier = Modifier) {
         leaf(c, h * 0.62f, 52f - a, Verde80, width = 0.44f)
         leaf(c, h * 0.9f, a * 0.4f, Verde90, width = 0.36f)
         drawCircle(Verde90, radius = h * 0.05f, center = Offset(h * 1.42f, h * 0.3f))
-        drawCircle(Verde80.copy(alpha = 0.5f), radius = h * 0.025f, center = Offset(h * 1.58f, h * 0.12f))
+        drawCircle(Verde80, radius = h * 0.025f, center = Offset(h * 1.58f, h * 0.12f))
     }
 }
 

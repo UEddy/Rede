@@ -198,8 +198,8 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, more: String
                 .background(if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
         ) {
-            if (done) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
-            else Text("$n", style = MaterialTheme.typography.labelLarge)
+            // The step keeps its number; a filled circle says it's done.
+            Text("$n", style = MaterialTheme.typography.labelLarge, color = if (done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -217,10 +217,22 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, more: String
             }
         }
         Spacer(Modifier.width(8.dp))
-        if (done) {
-            Text("Allowed", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        } else {
-            FilledTonalButton(onClick = onAllow) { Text("Allow") }
+        // Same width either way, so the right-hand column lines up.
+        Box(Modifier.width(96.dp), contentAlignment = Alignment.Center) {
+            if (done) {
+                Row(
+                    Modifier
+                        .clip(CircleShape)
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Allowed", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                }
+            } else {
+                FilledTonalButton(onClick = onAllow, modifier = Modifier.fillMaxWidth()) { Text("Allow") }
+            }
         }
     }
 }

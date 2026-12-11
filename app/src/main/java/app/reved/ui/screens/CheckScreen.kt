@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
@@ -121,7 +122,7 @@ fun CheckScreen(
     LaunchedEffect(current) {
         if (current is Load.Ready) {
             withFrameNanos { }
-            if (resultTop > scroll.viewportSize * 0.45f) scroll.animateScrollTo((resultTop - lead).coerceAtLeast(0))
+            if (resultTop > 0) scroll.animateScrollTo((resultTop - lead).coerceAtLeast(0))
         }
     }
 
@@ -179,11 +180,15 @@ fun CheckScreen(
 @Composable
 private fun Segmented(mode: CheckMode, onMode: (CheckMode) -> Unit) {
     val haptics = rememberHaptics()
+    // The selected half is always the lighter one: white on sage, or a raised green-grey on night.
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val selected = if (dark) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLowest
+    val track = if (dark) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHigh
     Row(
         Modifier
             .fillMaxWidth()
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(track)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -194,7 +199,7 @@ private fun Segmented(mode: CheckMode, onMode: (CheckMode) -> Unit) {
                 modifier = Modifier
                     .weight(1f)
                     .clip(CircleShape)
-                    .background(if (sel) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .background(if (sel) selected else track)
                     .clickable(role = Role.Tab) { if (!sel) haptics.tick(); onMode(m) }
                     .padding(vertical = 11.dp),
                 style = MaterialTheme.typography.labelLarge,
@@ -308,7 +313,15 @@ internal fun TokenCard(r: TokenCheck) {
         "established" -> "Established token"
         else -> "Not a token"
     }
-    VerdictCard(r.tone, chip, r.headline, null, onchain = true) {
+    // A short serif verdict; the numbers live in the sans lines below, where they read as numbers.
+    val title = when (r.verdict) {
+        "risky", "no_pools" -> "Don't buy this coin."
+        "caution" -> "Go carefully with this coin."
+        "established" -> "An established coin."
+        else -> "That isn't a token."
+    }
+    val detail = if (r.risky) null else r.headline.replace(Regex("^[A-Z][a-z]+: "), "")
+    VerdictCard(r.tone, chip, title, detail, onchain = true) {
         Text(
             listOfNotNull(r.name, r.mint.take(4) + "…" + r.mint.takeLast(4)).joinToString(" · "),
             style = MaterialTheme.typography.titleMedium,
@@ -338,7 +351,7 @@ private fun ScreenshotPicker(onScreenshot: (Uri) -> Unit, onSample: () -> Unit, 
             Text("Someone showed you their profits?", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Fake platforms show made-up gains to get you to deposit. New screenshots are checked by themselves once photo access is on. For a picture from anywhere else, choose it here. reved reads the coin, prices and gains and checks them against CoinGecko's real price history.",
+                "Fake platforms show made-up gains to get you to deposit. Choose one and reved checks its prices against CoinGecko's real history.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -485,7 +498,7 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolea
         when {
             !guard.autoChecks -> {
                 Text(
-                    "Turn on the guard and let reved read chat and email notifications. It then checks what lands in WhatsApp, Telegram, Messages, Gmail and more, plus new screenshots if you allow photos, and alerts you about anything fake.",
+                    "reved can read chat and email notifications on this phone and check the links, coins and profits they bring.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
