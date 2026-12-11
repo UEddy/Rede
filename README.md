@@ -198,7 +198,7 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 
 ## Tested on a real phone
 
-On 11 December 2026, on a Samsung Galaxy S10 running Android 17, with Phantom in Testnet mode, installed from the APK link. The whole app works on it:
+On 11 December 2026, on an Android 17 phone with Phantom in Testnet mode, installed from the APK link. The whole app works on it:
 
 - The pause came up over Phantom during a simulated call, so Android 15 and later still let the guard show it.
 - Phantom connected on devnet and now owns the vault reved made for it.

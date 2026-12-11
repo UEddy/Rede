@@ -1,6 +1,6 @@
 # reved demo script (about 3 minutes)
 
-Record on a Seeker, or on any Android phone with Phantom or Solflare installed. The app has been tested end to end on a Samsung Galaxy S10 with Phantom (see "Tested on a real phone" in the README). Three beats: a scam reaches the wallet, fake profits, and savings that can't be rushed. Spoken words are kept short on purpose: let the screens do the talking.
+Record on a Seeker, or on any Android phone with Phantom or Solflare installed. The app has been tested end to end on an Android 17 phone with Phantom (see "Tested on a real phone" in the README). Three beats: a scam reaches the wallet, fake profits, and savings that can't be rushed. Spoken words are kept short on purpose: let the screens do the talking.
 
 Before you start:
 
