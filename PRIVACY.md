@@ -10,7 +10,7 @@ reved reads your notifications so you never have to paste anything. That only wo
 
 ## What reved sends to its server
 
-The server is the reved API, which runs on Cloudflare Workers. It is the only server the app talks to. It forwards some requests to CoinGecko and to Solana.
+The server is the reved API, which runs on Cloudflare Workers. It is the only server the app talks to. It forwards some requests to CoinGecko and to Solana. To see how old a site is, it also asks that domain's registry for the date it was registered, using RDAP, the public lookup for domain records. Only the domain name is sent, for example binance-support.net.
 
 | What | When | Why |
 |---|---|---|

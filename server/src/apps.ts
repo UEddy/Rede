@@ -42,4 +42,12 @@ export const KNOWN_APPS: KnownApp[] = [
   { name: "Jito", kind: "app", domains: ["jito.network"], labels: ["jito"], fuzzy: false, what: "a Solana staking app" },
   { name: "Solana Mobile", kind: "app", domains: ["solanamobile.com"], labels: ["solanamobile", "seeker", "skr"], fuzzy: false, what: "the maker of the Seeker phone and SKR" },
   { name: "Solana", kind: "app", domains: ["solana.com"], labels: [], fuzzy: false, what: "the Solana network's own site" },
+  // Sites people check prices and transactions on: real ones shouldn't read as unknown.
+  { name: "CoinGecko", kind: "app", domains: ["coingecko.com"], labels: ["coingecko"], fuzzy: true, what: "a crypto price site" },
+  { name: "GeckoTerminal", kind: "app", domains: ["geckoterminal.com"], labels: ["geckoterminal"], fuzzy: true, what: "a crypto price site" },
+  { name: "CoinMarketCap", kind: "app", domains: ["coinmarketcap.com"], labels: ["coinmarketcap"], fuzzy: true, what: "a crypto price site" },
+  { name: "DEX Screener", kind: "app", domains: ["dexscreener.com"], labels: ["dexscreener"], fuzzy: true, what: "a crypto price site" },
+  { name: "Birdeye", kind: "app", domains: ["birdeye.so"], labels: [], fuzzy: false, what: "a crypto price site" },
+  { name: "Solscan", kind: "app", domains: ["solscan.io"], labels: ["solscan"], fuzzy: true, what: "a Solana block explorer" },
+  { name: "Solana FM", kind: "app", domains: ["solana.fm"], labels: [], fuzzy: false, what: "a Solana block explorer" },
 ];

@@ -182,7 +182,7 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
   if (out.poolAgeHours != null) {
     if (out.poolAgeHours < 24) danger(`It started trading ${age(out.poolAgeHours)} ago.`, `is ${age(out.poolAgeHours)} old`);
     else if (out.poolAgeHours < 24 * 7) caution(`It started trading ${age(out.poolAgeHours)} ago.`, `started trading only ${age(out.poolAgeHours)} ago`);
-    else s.push({ level: "good", text: `It has traded for at least ${age(out.poolAgeHours)}.` });
+    else s.push({ level: "good", text: `Its oldest trading pool opened ${age(out.poolAgeHours)} ago.` });
   }
   if (liquidityUsd < 10_000) danger(`Only ${money(liq.amount, liq.currency)} sits ${inPools}. A few sellers would crash the price.`, `has ${money(liq.amount, liq.currency)} ${inPools}`);
   else if (liquidityUsd < 100_000) caution(`${money(liq.amount, liq.currency)} sits ${inPools}, which is thin.`, `has only ${money(liq.amount, liq.currency)} ${inPools}`);
@@ -232,7 +232,9 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
     out.headline = `Careful: ${label} ${list(cautions.slice(0, 2))}. Don't buy it because someone is rushing you.`;
   } else {
     out.verdict = "established";
-    const traded = out.poolAgeHours == null ? "" : `, has traded for at least ${age(out.poolAgeHours)}`;
+    // A pool's age says little about a coin CoinGecko lists (USDC is older than any pool), so
+    // it's only quoted for tokens CoinGecko doesn't list.
+    const traded = out.poolAgeHours == null || a.coingecko_coin_id ? "" : `, its oldest pool opened ${age(out.poolAgeHours)} ago,`;
     out.headline = `${label} is ${a.coingecko_coin_id ? "a coin CoinGecko lists" : "an established token"}${traded} and has ${money(liq.amount, liq.currency)} ${inPools}. Real coins get pushed in scams too: nobody honest rushes you to buy.`;
   }
   return out;

@@ -137,7 +137,7 @@ reved API (TypeScript, Hono, on Cloudflare Workers; also runs on Node)
 
 - The CoinGecko key, the Helius RPC key and the session secret are Cloudflare secrets. None of them is in the app or in this repository.
 - The vault is owned by your wallet. When you choose a reved key instead, it is created on the phone, encrypted with an AES-GCM key held in Android Keystore, and left out of Android backups.
-- The fee payer only spends SOL when a vault step is sent, so sending has its own limits: 40 sends an hour per network address and 3,000 a day in all. A wallet may add a priority fee of at most 0.0001 SOL to a transaction reved pays for, and a deposit has to be at least 0.001 SOL. Starting a withdrawal needs a signed-in session, and each wallet can start 12 an hour. A Genesis Token holder skips the shared daily vault limits but can make 3 vaults a day. New vaults name the fee payer as their rent collector, so rent for finished withdrawals can be reclaimed. These limits, the test SOL grants and used sign-in codes are kept in one Durable Object, so they hold across every Worker instance.
+- The fee payer only spends SOL when a vault step is sent, so sending has its own limits: 40 sends an hour per network address and 3,000 a day in all. A wallet may add a priority fee of at most 0.0001 SOL to a transaction reved pays for, and a deposit has to be at least 0.001 SOL. Starting a withdrawal needs a signed-in session, and each wallet can start 12 an hour. A Genesis Token holder skips the shared daily vault limits but can make 3 vaults a day. New vaults name the fee payer as their rent collector, so rent for finished withdrawals can be reclaimed. Checks (sites, tokens and profit numbers) are limited to 60 every 10 minutes: per wallet for a phone that has signed in, so phones sharing a carrier's or a venue's address don't use up each other's, and per network address otherwise. A check that fails because the phone is offline or the server is busy is tried again for up to an hour. These limits, the test SOL grants and used sign-in codes are kept in one Durable Object, so they hold across every Worker instance.
 - Each sign-in message works once.
 - The server's devnet fee payer is derived from the session secret. It can pay fees, but it isn't a member of any vault.
 - Sign-in nonces are signed by the server, expire after 10 minutes and can be used once. Sessions last 7 days, and the phone stores its session token encrypted with a key held in Android Keystore.
@@ -165,7 +165,7 @@ A signed release needs `revedStoreFile`, `revedStorePassword`, `revedKeyAlias` a
 ```
 cd server
 npm install
-npm test                  # 108 tests, including the real Squads v4 program running in LiteSVM
+npm test                  # 114 tests, including the real Squads v4 program running in LiteSVM
 npm run dev               # local server on Node
 npm run vault:live        # live vault run on devnet (about 2.5 minutes)
 ```
@@ -176,21 +176,21 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 
 ## Tests
 
-- **API: 108 tests.**
+- **API: 114 tests.**
   - Fake-site scoring, including wallets, Solana apps, short brands and plain words that must not be flagged.
   - Profit-claim checks, including dateless entries, dated gains, old dates and leverage.
   - Seeker Genesis Token checks and fake SKR, from recorded mainnet data.
   - Token checks, from CoinGecko onchain data recorded for a pump.fun token 11 minutes after launch, a new Meteora pool, and BONK, and a copy that wears $SKR's ticker at another address.
-  - Sign-in replay, test SOL grants (once per wallet, the daily allowance, Genesis Token and SKR holders) and the withdrawal limit.
+  - Sign-in replay, test SOL grants (once per wallet, the daily allowance, Genesis Token and SKR holders), the withdrawal limit, and check limits per wallet and per network.
   - Sign-In With Solana.
   - Wallet pricing.
   - The breach feed.
   - The vault, run against the real Squads v4 program in LiteSVM: create, wait, early send refused, cancel by the trusted person, send after the wait, refusals for non-members and foreign signers, a wallet-signed vault that refuses changed or unsigned transactions, and deposits.
-- **App: 100 tests.**
+- **App: 104 tests.**
   - Pressure rules, against tuned, holdout and blind scam sets, real ordinary SMS, and whole conversations.
   - Conversation memory and the slow-scam demo.
   - Screenshot parsing.
-  - Chat scanning.
+  - Chat scanning, including checks that fail offline and are tried again.
   - Guard rules.
   - The weekly summary.
   - The NaCl crypto used by the Phantom fallback.

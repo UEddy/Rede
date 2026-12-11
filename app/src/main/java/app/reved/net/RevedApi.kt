@@ -16,7 +16,13 @@ class ApiException(val status: Int, message: String) : IOException(message)
  * Client for the reved API. The API holds the CoinGecko key; the app never sees it.
  * Plain HttpURLConnection + org.json keeps the APK small and dependency-free.
  */
-class RevedApi(private val baseUrl: () -> String) {
+/**
+ * [checker] is the signed-in session, sent with checks so the server counts them per wallet, not
+ * per network: many phones can share one address behind a carrier or a venue's Wi-Fi.
+ */
+class RevedApi(private val baseUrl: () -> String, private val checker: () -> String?) {
+    constructor(baseUrl: () -> String) : this(baseUrl, { null })
+
 
     /** Needs the session from Sign-In With Solana: the API only values the wallet that signed in. */
     suspend fun walletValue(owner: String, currency: String, session: String?): WalletValue =
@@ -128,7 +134,7 @@ class RevedApi(private val baseUrl: () -> String) {
             connectTimeout = 10_000
             readTimeout = 20_000
             setRequestProperty("accept", "application/json")
-            if (session != null) setRequestProperty("authorization", "Bearer $session")
+            (session ?: runCatching { checker() }.getOrNull())?.let { setRequestProperty("authorization", "Bearer $it") }
             if (body != null) {
                 doOutput = true
                 setRequestProperty("content-type", "application/json")

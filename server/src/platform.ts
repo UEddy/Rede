@@ -54,7 +54,7 @@ export function buildRegistry(exchanges: CgExchange[]): ExchangeRegistry {
     if (!site) continue;
     const known: KnownExchange = {
       id: e.id,
-      name: e.name,
+      name: e.name.replace(/\s+/g, " ").trim(),
       domain: site.domain,
       label: site.label,
       yearEstablished: e.year_established,
@@ -295,7 +295,9 @@ export async function checkPlatform(
   reasons.unshift(
     `${site.domain} is not one of the ${registry.count.toLocaleString("en-US")} exchanges CoinGecko tracks, or a wallet or Solana app on reved's list.`,
   );
-  reasons.push("Investment scams use trading sites that look real but aren't listed anywhere.");
+  reasons.push(
+    "Most sites aren't exchanges, so that alone isn't a warning. Be careful if it asks you to deposit or trade: scam trading sites look real but aren't listed anywhere.",
+  );
   return {
     input: raw,
     domain: site.domain,

@@ -242,7 +242,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
     val state: StateFlow<AppState> = _state.asStateFlow()
 
-    private val api = RevedApi { _state.value.apiBase }
+    private val api = RevedApi({ _state.value.apiBase }, { guardStore.session })
     private var walletJob: Job? = null
 
     init {
@@ -924,6 +924,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun vaultAction(action: suspend () -> String?) = viewModelScope.launch {
         updateVault { it.copy(busy = true, message = null) }
         val r = runCatching { action() }
+        // A cancelled coroutine (the screen closed) must stop here, not show as an error.
+        r.exceptionOrNull()?.let { if (it is kotlinx.coroutines.CancellationException) throw it }
         updateVault { it.copy(busy = false, message = r.fold({ it }, { e -> e.message ?: "That didn't work." })) }
         refreshVault()
     }

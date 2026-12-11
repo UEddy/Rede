@@ -39,6 +39,9 @@ object ChatScanner {
     )
     private const val RECHECK_MS = 24 * 3_600_000L
     private const val MAX_PER_HOUR = 30
+    /** A message whose check failed (offline, or the server busy) is tried again for this long. */
+    private const val RETRY_MS = 3_600_000L
+    private const val MAX_RETRIES = 10
 
     /** Domains in [text] worth checking, at most three. */
     fun domainsToCheck(text: String): List<String> = PressureRules.links(text)
@@ -81,12 +84,23 @@ object ChatScanner {
         context: Context, app: String, text: String, now: Long = System.currentTimeMillis(), force: Boolean = false,
         /** What the alert calls it: "WhatsApp message", "screenshot". */
         noun: String = "$app message",
+        /** When a retried message first failed: it's dropped an hour after that, not retried for ever. */
+        queuedAt: Long? = null,
     ) {
+        val retrying = queuedAt != null
         val store = GuardStore(context)
         val prefs = context.getSharedPreferences("scan", Context.MODE_PRIVATE)
-        val api = RevedApi { store.apiBase ?: BuildConfig.API_BASE }
+        val api = RevedApi({ store.apiBase ?: BuildConfig.API_BASE }, { store.session })
         val cryptoTalk = PressureRules.isCrypto(text)
         val log = ProtectionLog(context)
+
+        // Messages whose check failed earlier go first, now the phone may be back online.
+        if (!retrying) {
+            val due = takeRetries(prefs, now)
+            forget(prefs, now)
+            due.forEach { scan(context, it.app, it.text, now, noun = it.noun, queuedAt = it.at) }
+        }
+        var failed = false
 
         fun allowed(): Boolean {
             val hour = now / 3_600_000L
@@ -98,8 +112,9 @@ object ChatScanner {
 
         for (domain in domainsToCheck(text)) {
             if (!force && now - prefs.getLong("seen.$domain", 0) < RECHECK_MS || !allowed()) continue
+            // Marked as seen only once the check has answered, so a failed one is tried again.
+            val r = runCatching { api.platform(domain) }.getOrNull() ?: run { failed = true; null } ?: continue
             prefs.edit { putLong("seen.$domain", now) }
-            val r = runCatching { api.platform(domain) }.getOrNull() ?: continue
             val why = linkAlert(r, cryptoTalk)
             store.recordScan(app, domain, why ?: r.headline, now, flagged = why != null)
             log.add(ProtectionEvent.LinkChecked, now)
@@ -112,8 +127,8 @@ object ChatScanner {
         // F7: a token pushed in the chat, checked with CoinGecko's onchain data.
         for (mint in PressureRules.mints(text)) {
             if (!force && now - prefs.getLong("seen.$mint", 0) < RECHECK_MS || !allowed()) continue
+            val r = runCatching { api.token(mint, store.currency ?: "usd") }.getOrNull() ?: run { failed = true; null } ?: continue
             prefs.edit { putLong("seen.$mint", now) }
-            val r = runCatching { api.token(mint, store.currency ?: "usd") }.getOrNull() ?: continue
             if (r.verdict == "not_a_token") continue
             val gap = tokenPriceGap(text, r)
             // A coin someone pushes in a chat with warning signs (a holder with a big share, faked
@@ -129,16 +144,55 @@ object ChatScanner {
 
         val claims = ProfitClaims.parse(text)
         if (claims.isNotEmpty() && allowed()) {
-            val r = runCatching { api.claims(claims) }.getOrNull() ?: return
-            val first = r.results.firstOrNull() ?: return
-            val why = claimsAlert(r)
-            store.recordScan(app, first.symbol ?: first.read.asset, why ?: first.headline, now, flagged = why != null)
-            log.add(ProtectionEvent.ClaimsChecked, now)
-            why?.let {
-                log.add(ProtectionEvent.ClaimsCaught, now)
-                alert(context, store, app, noun, text, text, it, now)
+            val r = runCatching { api.claims(claims) }.getOrNull()
+            if (r == null) failed = true
+            r?.results?.firstOrNull()?.let { first ->
+                val why = claimsAlert(r)
+                store.recordScan(app, first.symbol ?: first.read.asset, why ?: first.headline, now, flagged = why != null)
+                log.add(ProtectionEvent.ClaimsChecked, now)
+                why?.let {
+                    log.add(ProtectionEvent.ClaimsCaught, now)
+                    alert(context, store, app, noun, text, text, it, now)
+                }
             }
         }
+
+        if (failed && !force) queueRetry(prefs, Retry(app, noun, text, queuedAt ?: now))
+    }
+
+    internal data class Retry(val app: String, val noun: String, val text: String, val at: Long)
+
+    /** Keeps a message whose check failed, on this phone only, to try again on the next scan. */
+    internal fun queueRetry(prefs: android.content.SharedPreferences, r: Retry) {
+        val list = readRetries(prefs).filterNot { it.text == r.text } + r
+        writeRetries(prefs, list.takeLast(MAX_RETRIES))
+    }
+
+    /** The messages to try again now; ones older than an hour are dropped. */
+    internal fun takeRetries(prefs: android.content.SharedPreferences, now: Long): List<Retry> {
+        val list = readRetries(prefs)
+        if (list.isEmpty()) return emptyList()
+        writeRetries(prefs, emptyList())
+        return list.filter { now - it.at < RETRY_MS }
+    }
+
+    /** Drops "seen" marks once they're past the recheck window, so they don't pile up. */
+    internal fun forget(prefs: android.content.SharedPreferences, now: Long) {
+        val stale = prefs.all.filter { (k, v) -> k.startsWith("seen.") && (v as? Long)?.let { now - it >= RECHECK_MS } != false }.keys
+        if (stale.isNotEmpty()) prefs.edit { stale.forEach { remove(it) } }
+    }
+
+    private fun readRetries(prefs: android.content.SharedPreferences): List<Retry> = runCatching {
+        val arr = org.json.JSONArray(prefs.getString("retry", "[]"))
+        (0 until arr.length()).map { i ->
+            arr.getJSONObject(i).let { Retry(it.getString("app"), it.getString("noun"), it.getString("text"), it.getLong("at")) }
+        }
+    }.getOrDefault(emptyList())
+
+    private fun writeRetries(prefs: android.content.SharedPreferences, list: List<Retry>) {
+        val arr = org.json.JSONArray()
+        list.forEach { arr.put(org.json.JSONObject().put("app", it.app).put("noun", it.noun).put("text", it.text).put("at", it.at)) }
+        prefs.edit { putString("retry", arr.toString()) }
     }
 
     private fun alert(context: Context, store: GuardStore, app: String, noun: String, text: String, check: String, why: String, now: Long) =

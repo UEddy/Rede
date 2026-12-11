@@ -99,8 +99,15 @@ const SUBMITS_PER_DAY = 3000;
 const RELEASE_CERT_SHA256 = "29:32:23:FD:30:1E:F5:3A:9B:FD:A7:8B:2C:53:97:B1:D6:51:6A:6E:ED:80:AF:4D:78:CE:61:43:0C:AE:E3:B0";
 /** The fee payer stops giving test SOL below this, so it can still pay fees. */
 const FEE_RESERVE_LAMPORTS = 1_000_000_000;
-/** Token and profit checks call CoinGecko: a shared limit per address, kept across server instances. */
+/**
+ * Token, site and profit checks call CoinGecko or a registry: a shared limit, kept across server
+ * instances. A signed-in phone is counted by its wallet, so phones sharing one network address
+ * (a carrier's, or a venue's Wi-Fi) don't use up each other's checks; that address still has a
+ * looser cap. A phone that hasn't signed in is counted by its address.
+ */
 const CHECKS_PER_IP_10_MIN = 60;
+const CHECKS_PER_WALLET_10_MIN = 60;
+const CHECKS_PER_SHARED_IP_10_MIN = 600;
 /** Waits a vault can be made with, in seconds: the 2-minute demo or a day. */
 const WAITS = [DEMO_TIME_LOCK, 86_400];
 
@@ -195,7 +202,10 @@ export function createApp(deps: Deps) {
     c.req.header("cf-connecting-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
 
   app.use("/v1/*", async (c, next) => {
-    if (!limiter.allow(ipOf(c))) return c.json({ error: "Too many requests. Try again in a minute." }, 429);
+    // Counted per signed-in wallet where there is one, so phones behind one shared address aren't
+    // limited together; the ledger's limits below still cap each address.
+    const wallet = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
+    if (!limiter.allow(wallet ? `w:${wallet}` : ipOf(c))) return c.json({ error: "Too many requests. Try again in a minute." }, 429);
     await next();
   });
 
@@ -203,9 +213,13 @@ export function createApp(deps: Deps) {
   // or a registry's RDAP server, also share one in the ledger.
   for (const path of ["/v1/token", "/v1/claims", "/v1/platform"]) {
     app.use(path, async (c, next) => {
-      if (!(await ledger.take(`check:ip:${await tag(ipOf(c))}`, CHECKS_PER_IP_10_MIN, 10 * 60_000))) {
-        return c.json({ error: "Too many checks from this network. Try again in a few minutes." }, 429);
-      }
+      const wallet = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
+      const ip = await tag(ipOf(c));
+      const ok = wallet
+        ? (await ledger.take(`check:wallet:${await tag(wallet)}`, CHECKS_PER_WALLET_10_MIN, 10 * 60_000)) &&
+          (await ledger.take(`check:shared:${ip}`, CHECKS_PER_SHARED_IP_10_MIN, 10 * 60_000))
+        : await ledger.take(`check:ip:${ip}`, CHECKS_PER_IP_10_MIN, 10 * 60_000);
+      if (!ok) return c.json({ error: "Too many checks from this network. Try again in a few minutes." }, 429);
       await next();
     });
   }

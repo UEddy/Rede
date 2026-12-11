@@ -75,8 +75,9 @@ describe("checkToken (F7)", () => {
     const r = await checkToken(cg(), mint, "usd", AT);
     expect(r.verdict).toBe("established");
     expect(r.signals.every((s) => s.level !== "danger")).toBe(true);
-    expect(r.headline.startsWith(`$${symbol} is a coin CoinGecko lists, has traded for at least `)).toBe(true);
-    expect(r.headline).toMatch(/ (days|years|a year) and has \$[\d,]+ in its (20 busiest )?pools\./);
+    expect(r.headline.startsWith(`$${symbol} is a coin CoinGecko lists and has `)).toBe(true);
+    expect(r.headline).toMatch(/ lists and has \$[\d,]+ in its (20 busiest )?pools\./);
+    expect(r.signals.some((x) => /^Its oldest trading pool opened .* ago\.$/.test(x.text))).toBe(true);
     if (symbol === "USDC" || symbol === "USDT") expect(Math.abs(r.priceUsd! - 1)).toBeLessThan(0.02);
   });
 

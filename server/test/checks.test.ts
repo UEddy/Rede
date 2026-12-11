@@ -77,6 +77,9 @@ describe("checkPlatform (F5)", () => {
     ["https://swap.pump.fun", "Pump.fun"],
     ["phantom.app", "Phantom"],
     ["solflare.com", "Solflare"],
+    ["www.coingecko.com/en/coins/solana", "CoinGecko"],
+    ["dexscreener.com/solana", "DEX Screener"],
+    ["solscan.io/tx/abc", "Solscan"],
   ])("names the real wallet or app behind %s, not a pool that shares its domain", async (url, name) => {
     const r = await checkPlatform(url, registry, noAge);
     expect(r.verdict).toBe("known_app");
@@ -94,6 +97,8 @@ describe("checkPlatform (F5)", () => {
     ["seeker-claim.xyz", "Solana Mobile"],
     ["skr-claim.io", "Solana Mobile"],
     ["claim-skr.app", "Solana Mobile"],
+    ["coingeck0.com", "CoinGecko"],
+    ["solscan-verify.io", "Solscan"],
   ])("flags %s as imitating %s", async (url, name) => {
     const r = await checkPlatform(url, registry, noAge);
     expect(r.verdict).toBe("impersonation");

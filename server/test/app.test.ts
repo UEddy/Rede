@@ -105,6 +105,22 @@ describe("API", () => {
     // Site checks draw on the same allowance: each one can reach a registry's RDAP server.
     expect((await a.request("/v1/platform", { headers: { "cf-connecting-ip": "5.6.7.8" } })).status).toBe(429);
   });
+
+  it("counts a signed-in phone's checks by its wallet, so phones on one network don't share them", async () => {
+    const { app: a } = app(coingeckoRoutes, { rateLimit: 1000 });
+    const ip = "9.9.9.9";
+    const one = (await issueSession("One11111111111111111111111111111111111111111", "test-secret")).token;
+    const two = (await issueSession("Two11111111111111111111111111111111111111111", "test-secret")).token;
+    const hit = (token?: string) =>
+      a.request("/v1/token", { headers: { "cf-connecting-ip": ip, ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+    for (let i = 0; i < 60; i++) expect((await hit(one)).status).toBe(400);
+    expect((await hit(one)).status).toBe(429);
+    // Another wallet on the same network still has its own checks, and so does a phone not signed in.
+    expect((await hit(two)).status).toBe(400);
+    expect((await hit()).status).toBe(400);
+    // A forged session counts as not signed in.
+    expect((await hit(one.replace(/.$/, (ch) => (ch === "A" ? "B" : "A")))).status).toBe(400);
+  });
 });
 
 describe("wallet value", () => {

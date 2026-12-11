@@ -107,7 +107,7 @@ class WarningActivity : ComponentActivity() {
             finish()
             return
         }
-        val api = RevedApi { store.apiBase ?: BuildConfig.API_BASE }
+        val api = RevedApi({ store.apiBase ?: BuildConfig.API_BASE }, { store.session })
         setContent {
             RevedTheme(darkTheme = true) {
                 var stake by remember { mutableStateOf<Load<WalletValue>>(Load.Idle) }

@@ -120,7 +120,7 @@ class ScreenshotTest {
         owner = "FYJAsn9TGJmA3WDBYfchsV6pj39rJSsB4JCm95NcVhy3",
         trusted = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
         withdrawals = listOf(Withdrawal(1, "waiting", 30_000_000, "3Xz9kQf1vJcY9wN2T8Gm6bVq7HcRk5PdLs4eMaU1nZwy", vaultNow + 83)),
-        value = 2.97,
+        value = 3.22, // 0.05 SOL at the same price as Home (4,638.87 for 72.043 SOL)
         currency = "usd",
         serverNow = vaultNow,
     )

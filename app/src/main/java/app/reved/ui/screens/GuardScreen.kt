@@ -28,6 +28,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -66,6 +69,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.reved.GuardStatus
@@ -77,6 +81,7 @@ import app.reved.ui.components.RevedCard
 import app.reved.ui.theme.LocalVerdicts
 
 /** Guard setup: each permission with why it's needed, the trusted person, and the Try-it panel. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GuardScreen(
     guard: GuardStatus,
@@ -101,12 +106,13 @@ fun GuardScreen(
     val allowUsage = { open(Settings.ACTION_USAGE_ACCESS_SETTINGS); Unit }
     val allowOverlay = { open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION); Unit }
     // Until the guard is on, its next move stays in reach at the bottom instead of below the fold.
-    val sticky = !guard.on
+    // It steps aside while the keyboard is up, so it never sits over the name being typed.
+    val sticky = !guard.on && !WindowInsets.isImeVisible
     val bottom = contentPadding.calculateBottomPadding()
     Box(Modifier.fillMaxSize()) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = contentPadding.calculateTopPadding(), bottom = bottom + if (sticky) 76.dp else 0.dp),
+        contentPadding = PaddingValues(top = contentPadding.calculateTopPadding(), bottom = bottom + if (sticky) 100.dp else 0.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -114,7 +120,7 @@ fun GuardScreen(
             IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
             Text("Set up your guard", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 20.dp))
             Text(
-                "reved steps in when a wallet opens at a risky moment. Nothing it notices leaves this phone.",
+                "reved steps in when a wallet opens at a risky moment. Your calls, apps and messages stay on this phone. Only a link’s site, a coin’s address or a quoted price is sent to be checked.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 6.dp),
@@ -153,12 +159,14 @@ fun GuardScreen(
         item { TryIt(guard, onSimulateCall, onPreview, onSampleChat, onClearChat, slowDemo, onSlowChat, Modifier.padding(horizontal = 20.dp).appear(3)) }
     }
     if (sticky) {
+        val fade = with(LocalDensity.current) { 36.dp.toPx() }
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.background), endY = 60f))
-                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = bottom),
+                // A tall fade, so whatever scrolls under it dissolves instead of being cut off.
+                .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.background), endY = fade))
+                .padding(start = 20.dp, end = 20.dp, top = 40.dp, bottom = bottom),
         ) {
             PrimaryButton(
                 when {
