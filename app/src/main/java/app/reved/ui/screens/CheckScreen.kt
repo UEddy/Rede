@@ -367,7 +367,7 @@ private fun PlatformCard(r: PlatformResult, trusted: String = "") {
         "known_app" -> if (r.appKind == "wallet") "Real wallet" else "Real app"
         "impersonation" -> "Imitation"
         "not_tracked" -> "Unknown site"
-        else -> "Can't read that"
+        else -> "Can’t read that"
     }
     VerdictCard(r.tone, chip, r.headline, null, tell = tell(trusted, "${r.domain ?: "a site"}. ${r.headline}")) {
         r.domain?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -390,10 +390,10 @@ internal fun TokenCard(r: TokenCheck, trusted: String = "") {
     }
     // A short serif verdict; the numbers live in the sans lines below, where they read as numbers.
     val title = when (r.verdict) {
-        "risky", "no_pools" -> "Don't buy this coin."
+        "risky", "no_pools" -> "Don’t buy this coin."
         "caution" -> "Go carefully with this coin."
         "established" -> "An established coin."
-        else -> "That isn't a token."
+        else -> "That isn’t a token."
     }
     val detail = if (r.risky) null else r.headline.replace(Regex("^[A-Z][a-z]+: "), "")
     VerdictCard(r.tone, chip, title, detail, onchain = true, tell = tell(trusted, "${r.symbol?.let { "$$it" } ?: "a token"}. ${r.headline}")) {
@@ -406,7 +406,7 @@ internal fun TokenCard(r: TokenCheck, trusted: String = "") {
         r.signals.forEach { ReasonRow(it.tone, it.text) }
         if (r.risky) {
             Spacer(Modifier.height(8.dp))
-            Text("If someone is rushing you to buy it, that's the scam. Don't send anything.", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text("If someone is rushing you to buy it, that’s the scam. Don’t send anything.", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
@@ -429,7 +429,7 @@ private fun ScreenshotPicker(onScreenshot: (Uri) -> Unit, onSample: () -> Unit, 
             Text("Someone showed you their profits?", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Fake platforms show made-up gains to get you to deposit. Choose one and reved checks its prices against CoinGecko's real history.",
+                "Fake platforms show made-up gains to get you to deposit. Choose one and reved checks its prices against CoinGecko’s real history.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -475,7 +475,7 @@ private fun ScreenshotCard(check: ScreenshotCheck) {
         RevedCard {
             Eyebrow("Nothing to check")
             Spacer(Modifier.height(8.dp))
-            Text("reved couldn't find a coin with a price or a gain in ${check.source}.", style = MaterialTheme.typography.titleLarge)
+            Text("reved couldn’t find a coin with a price or a gain in ${check.source}.", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             Text(
                 "It looks for a coin like SOL or BTC next to things like \"Entry price 182.40\" or \"ROI +695%\". Crop out anything else and try again.",
@@ -491,7 +491,7 @@ private fun ScreenshotCard(check: ScreenshotCheck) {
         "inflated_gain" -> "Made-up gain"
         "unknown_asset" -> "Unknown coin"
         "consistent" -> "Prices match"
-        else -> "Can't tell"
+        else -> "Can’t tell"
     }
     VerdictCard(result.tone, chip, verdictTitle(result.verdict), worst.headline) {
         Eyebrow("Read from ${check.source}")
@@ -500,7 +500,7 @@ private fun ScreenshotCard(check: ScreenshotCheck) {
         if (result.verdict == "consistent") {
             Spacer(Modifier.height(6.dp))
             Text(
-                "Real prices don't make a platform real. Check the website it's on, too.",
+                "Real prices don’t make a platform real. Check the website it’s on, too.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -511,9 +511,9 @@ private fun ScreenshotCard(check: ScreenshotCheck) {
 private fun verdictTitle(v: String) = when (v) {
     "fake_price" -> "That price never happened."
     "inflated_gain" -> "Those profits are made up."
-    "unknown_asset" -> "That coin isn't real money."
+    "unknown_asset" -> "That coin isn’t real money."
     "consistent" -> "The prices are real."
-    else -> "reved couldn't confirm this."
+    else -> "reved couldn’t confirm this."
 }
 
 @Composable
@@ -595,7 +595,7 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolea
             )
             else -> {
                 Text(
-                    "${countUp(guard.scanCount)} checked so far. Only a link's domain, a token address or a coin's price and date left the phone.",
+                    "${countUp(guard.scanCount)} checked so far. Only a link’s domain, a token address or a coin’s price and date left the phone.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -620,10 +620,11 @@ private fun ScanRow(tone: Tone, verdict: String, source: String) {
         Icon(c.icon, null, tint = c.fg, modifier = Modifier.padding(top = 1.dp).size(18.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
+            // Colour stays in the icon: a list of red sentences reads as alarm, not information.
             Text(
-                verdict,
+                keepAddresses(verdict),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = if (tone == Tone.Neutral) MaterialTheme.colorScheme.onSurface else c.fg,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(source, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         }

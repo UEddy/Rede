@@ -1,5 +1,6 @@
 package app.reved.ui.components
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.animation.animateColorAsState
@@ -227,8 +228,8 @@ fun WavyProgress(
 data class ToneColors(val fg: Color, val bg: Color, val icon: ImageVector)
 
 /**
- * The one filled action inside a tinted card. Red cards get a red button; amber and neutral cards
- * get a dark ink button, so the green never sits on amber and amber never turns muddy.
+ * The one filled action inside a tinted card, in the card's own tone: red on red, deep amber on
+ * amber, so brand green never sits on a warning colour.
  */
 @Composable
 fun toneAction(tone: Tone): Pair<Color, Color> {
@@ -236,6 +237,8 @@ fun toneAction(tone: Tone): Pair<Color, Color> {
     return when (tone) {
         Tone.Danger -> v.danger to v.onDanger
         Tone.Safe -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
+        // A deep amber by day, a light amber at night: the card's own colour, never brown on brown.
+        Tone.Caution -> if (MaterialTheme.colorScheme.background.luminance() < 0.5f) v.caution to Color(0xFF2E1F00) else Color(0xFF7A4A00) to Color.White
         else -> MaterialTheme.colorScheme.onSurface to MaterialTheme.colorScheme.surface
     }
 }
@@ -305,7 +308,7 @@ fun Attribution(modifier: Modifier = Modifier, onchain: Boolean = false) {
         // A quiet underlined credit: no green dot fighting the coral and amber cards.
         Text(
             if (onchain) "Data provided by CoinGecko · GeckoTerminal" else "Data provided by CoinGecko",
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline),
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
             // Present on the card it credits, but a step back from what the card says.
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
         )
@@ -420,4 +423,10 @@ fun formatMoney(amount: Double, currency: String): String {
 fun shortAddress(a: String) = if (a.length > 10) "${a.take(4)}\u2060…\u2060${a.takeLast(4)}" else a
 
 /** Keeps shortened addresses like "ExQR…pump" on one line wherever they appear in a sentence. */
-fun keepAddresses(text: String) = text.replace(Regex("(\\S)…(\\S)"), "$1\u2060…\u2060$2")
+fun keepAddresses(text: String) = typeset(text).replace(Regex("(\\S)…(\\S)"), "$1\u2060…\u2060$2")
+
+/** Typewriter marks to typographic ones for display: don't -> don’t, "urgent" -> “urgent”. */
+fun typeset(text: String) = text
+    .replace(Regex("(\\w)'"), "$1\u2019")
+    .replace(Regex("'(\\w)"), "\u2018$1")
+    .replace(Regex("\"([^\"]*)\""), "\u201C$1\u201D")

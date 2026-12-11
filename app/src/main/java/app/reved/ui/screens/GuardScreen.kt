@@ -122,17 +122,17 @@ fun GuardScreen(
                 Step(2, "Show the pause", "Display over other apps.", guard.overlay, next = next == 2, optional = false) {
                     open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
                 }
-                Step(3, "Keep the guard running", "A quiet notification while it's on.", guard.notifications, next = next == 3, optional = false) {
+                Step(3, "Keep the guard running", "A quiet notification while it’s on.", guard.notifications, next = next == 3, optional = false) {
                     if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                Step(4, "Check chats and email", "Notification access. Messages stay on the phone.", guard.chats, next = next == 4, optional = false, more = "reved reads chat and email apps only, spots pushy messages on this phone, and checks links, tokens and quoted profits against CoinGecko by itself. Only a site's name, or a coin with its price, leaves the phone. Never the message.") {
+                Step(4, "Check chats and email", "Notification access. Messages stay on the phone.", guard.chats, next = next == 4, optional = false, more = "reved reads chat and email apps only, spots pushy messages on this phone, and checks links, tokens and quoted profits against CoinGecko by itself. Only a site’s name, or a coin with its price, leaves the phone. Never the message.") {
                     open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 }
                 if (!guard.chats && Build.VERSION.SDK_INT >= 33 && guard.usageAccess) RestrictedSettingsHelp(step = 4)
                 Step(5, "Check new screenshots", "Optional. Photo access. Pictures stay on the phone.", guard.pictures, next = next == 5, optional = true, more = "When you take a screenshot, or save a picture from WhatsApp, Telegram and the like, reved reads its text on this phone and checks any profit, link or token in it. Camera photos are left alone.") {
                     ask.launch(PictureWatcher.permission)
                 }
-                Step(6, "Catch held calls too", "Optional. Phone state.", guard.phone, next = next == 6, optional = true, more = "reved already notices calls from the phone's sound mode. This adds calls on hold.") {
+                Step(6, "Catch held calls too", "Optional. Phone state.", guard.phone, next = next == 6, optional = true, more = "reved already notices calls from the phone’s sound mode. This adds calls on hold.") {
                     ask.launch(Manifest.permission.READ_PHONE_STATE)
                 }
             }
@@ -178,7 +178,7 @@ private fun RestrictedSettingsHelp(step: Int) {
         Text("Is the switch greyed out?", style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Android blocks some settings for apps installed from a file. Try the switch once, then open reved's app info, " +
+            "Android blocks some settings for apps installed from a file. Try the switch once, then open reved’s app info, " +
                 "tap the \u22ee menu in the corner and choose \u201cAllow restricted settings\u201d. Come back and try step $step again. " +
                 "This unlocks steps 1 and 4 together.",
             style = MaterialTheme.typography.bodySmall,
@@ -192,7 +192,7 @@ private fun RestrictedSettingsHelp(step: Int) {
                 )
             },
             contentPadding = PaddingValues(0.dp),
-        ) { Text("Open reved's app info") }
+        ) { Text("Open reved’s app info") }
     }
 }
 
@@ -208,9 +208,8 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, next: Boolea
                 .then(if (done) Modifier else Modifier.border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)),
             contentAlignment = Alignment.Center,
         ) {
-            // Done: a filled circle with a check. To do: an outlined number.
-            if (done) Icon(Icons.Rounded.Check, contentDescription = "Done", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
-            else Text("$n", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+            // The number stays on every step, so the list reads 1 to 6. Done fills it green.
+            Text("$n", style = MaterialTheme.typography.labelLarge, color = if (done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
         }
         Spacer(Modifier.width(12.dp))
         // The whole description toggles "Why?", so the target is the size of the text, not one small word.
@@ -262,8 +261,9 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, next: Boolea
                         .padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Quiet: the filled check circle on the left already says it's done.
-                    Text("Allowed", style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Allowed", style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp), color = MaterialTheme.colorScheme.primary)
                 }
             } else {
                 // One pill for every step still to allow; the next required one is filled.
@@ -388,7 +388,7 @@ private fun TryIt(
             }
             if (!running) {
                 Text(
-                    "None of these is a scam alone. Together they're how pig-butchering scams open, so reved warned on the third.",
+                    "None of these is a scam alone. Together they’re how pig-butchering scams open, so reved warned on the third.",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 6.dp),
                 )

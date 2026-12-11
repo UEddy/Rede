@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import app.reved.ui.components.typeset
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -120,7 +121,7 @@ fun SafetyNewsCard(alerts: Load<AlertsFeed>, onOpen: () -> Unit, modifier: Modif
                     color = amber.fg,
                 )
                 Text(
-                    top.short,
+                    typeset(top.short),
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -174,11 +175,11 @@ private fun AlertCard(a: SafetyAlert, modifier: Modifier = Modifier) {
                 if (a.onPhone) ToneChip(Tone.Caution, "On your phone", pill = true)
             }
             Spacer(Modifier.height(6.dp))
-            Text(a.title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp, lineHeight = 28.sp))
+            Text(typeset(a.title), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp, lineHeight = 28.sp))
             Spacer(Modifier.height(8.dp))
             var more by remember(a.id) { mutableStateOf(false) }
             Text(
-                a.what,
+                typeset(a.what),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = if (more) Int.MAX_VALUE else 3,
                 overflow = TextOverflow.Ellipsis,
@@ -217,7 +218,7 @@ private fun AlertCard(a: SafetyAlert, modifier: Modifier = Modifier) {
                         contentAlignment = Alignment.Center,
                     ) { Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary) }
                     Spacer(Modifier.width(12.dp))
-                    Text(step, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(top = 2.dp))
+                    Text(typeset(step), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(top = 2.dp))
                 }
             }
         }

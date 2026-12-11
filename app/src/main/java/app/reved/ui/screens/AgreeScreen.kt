@@ -88,7 +88,7 @@ fun AgreeScreen(apiBase: String = BuildConfig.API_BASE, onAgree: () -> Unit) {
                 )
                 Spacer(Modifier.height(20.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    DocLink(Icons.Rounded.PrivacyTip, "Privacy note", "What leaves your phone, and what doesn't") { uri.openUri("$base/privacy") }
+                    DocLink(Icons.Rounded.PrivacyTip, "Privacy note", "What leaves your phone, and what doesn’t") { uri.openUri("$base/privacy") }
                     DocLink(Icons.Rounded.Description, "Terms of use", "Not financial advice. The vault uses devnet test SOL") { uri.openUri("$base/terms") }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -105,7 +105,7 @@ fun AgreeScreen(apiBase: String = BuildConfig.API_BASE, onAgree: () -> Unit) {
                 ) {
                     Checkbox(checked = ticked, onCheckedChange = null, modifier = Modifier.padding(horizontal = 8.dp))
                     Text(
-                        "I've read and agree to the terms of use and the privacy note",
+                        "I’ve read and agree to the terms of use and the privacy note",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                     )

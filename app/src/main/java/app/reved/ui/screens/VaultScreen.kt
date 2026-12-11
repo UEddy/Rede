@@ -177,7 +177,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
     RevedCard {
         Icon(Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(10.dp))
-        Text("Put savings where pressure can't reach", style = MaterialTheme.typography.headlineMedium)
+        Text("Put savings where pressure can’t reach", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(
             "A Squads vault your wallet owns, with 0.05 free test SOL on devnet. Nobody can skip the wait, reved included.",
@@ -204,8 +204,8 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
             value = friendKey,
             onValueChange = { friendKey = it.trim() },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Trusted person's key (optional)") },
-            supportingText = { Text("They'll find it at the bottom of their Vault tab. Leave it empty to try a stand-in.") },
+            label = { Text("Trusted person’s key (optional)") },
+            supportingText = { Text("They’ll find it at the bottom of their Vault tab. Leave it empty to try a stand-in.") },
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
         )
@@ -353,7 +353,7 @@ private fun WithdrawalCard(
             Text("A change to this vault", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(4.dp))
             Text(
-                "It would ${w.change ?: "change the vault's settings"}. reved didn't start it: it came from the owner's wallet in another app.",
+                "It would ${w.change ?: "change the vault's settings"}. reved didn’t start it: it came from the owner’s wallet in another app.",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -362,11 +362,11 @@ private fun WithdrawalCard(
                 Spacer(Modifier.height(8.dp))
                 Text(countdown(left), style = MaterialTheme.typography.displayMedium)
                 Text(
-                    "Squads won't release it before then. If someone is pushing you, this is the time to call $trusted.",
+                    "Squads won’t release it before then. If someone is pushing you, this is the time to call $trusted.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(12.dp))
-                // Dark ink on the amber card: green on amber clashed, amber on amber went muddy.
+                // The amber card's own action colour.
                 val (fill, ink) = toneAction(Tone.Caution)
                 PrimaryButton(
                     "Tell $trusted",
@@ -383,7 +383,7 @@ private fun WithdrawalCard(
                 TextButton(
                     onClick = { onCancel(w.index, false) },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                    colors = ButtonDefaults.textButtonColors(contentColor = toneAction(Tone.Caution).first),
                 ) { Text("Cancel it myself") }
             }
             "ready" -> {
@@ -454,7 +454,7 @@ private fun GuardedCard(v: VaultUi, now: Long, onCancelGuarded: (Int) -> Unit) {
     val g = v.guarded
     if (g is Load.Idle) return
     RevedCard(Modifier.appear(1), color = toneColors(Tone.Caution).bg) {
-        Eyebrow("You're their trusted person")
+        Eyebrow("You’re their trusted person")
         Spacer(Modifier.height(6.dp))
         when (g) {
             is Load.Ready -> {
@@ -501,7 +501,7 @@ private fun GuardedCard(v: VaultUi, now: Long, onCancelGuarded: (Int) -> Unit) {
 private fun HowItWorks(myKey: String?) {
     val context = LocalContext.current
     RevedCard(Modifier.appear(2), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Eyebrow("Be someone's trusted person")
+        Eyebrow("Be someone’s trusted person")
         Spacer(Modifier.height(6.dp))
         Text(
             "Send them your reved key. When they start a withdrawal, this phone tells you, and you can cancel it here before the wait ends.",

@@ -1,5 +1,8 @@
 package app.reved.ui.screens
 
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.OutlinedButton
 import app.reved.ui.components.toneAction
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.border
@@ -125,7 +128,7 @@ fun HomeScreen(
         val urgent = (state.alerts as? Load.Ready)?.value?.alerts?.any { it.onPhone } == true
         // A fake SKR already in the wallet is the most urgent thing on Home, so it comes straight after the guard.
         (state.seeker as? Load.Ready)?.value?.takeIf { it.lookalikes.isNotEmpty() }?.let { seeker ->
-            item { SeekerCard(seeker, Modifier.padding(horizontal = 20.dp).appear(1)) }
+            item { SeekerCard(seeker, Modifier.padding(horizontal = 20.dp).appear(1), credit = false) }
         }
         if (urgent) item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 20.dp).appear(1)) }
         if (state.guard.on && news) item { WeeklyCard(state.week, Modifier.padding(horizontal = 20.dp).appear(1)) }
@@ -139,10 +142,10 @@ fun HomeScreen(
                 RevedCard(Modifier.padding(horizontal = 20.dp).appear(2), color = MaterialTheme.colorScheme.primaryContainer, onClick = onSignIn) {
                     Eyebrow("What a scammer is after", color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f))
                     Spacer(Modifier.height(6.dp))
-                    Text("Sign in to see what's at stake", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text("Sign in to see what’s at stake", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "reved shows your wallet's value in your currency, so a warning means something.",
+                        "reved shows your wallet’s value in your currency, so a warning means something.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                     )
@@ -151,7 +154,7 @@ fun HomeScreen(
         }
         // With a fake SKR, the Seeker card already sits up top beside the warning.
         (state.seeker as? Load.Ready)?.value?.takeIf { it.lookalikes.isEmpty() }?.let { seeker ->
-            item { SeekerCard(seeker, Modifier.padding(horizontal = 20.dp).appear(3), credit = !state.signedIn, showFake = false) }
+            item { SeekerCard(seeker, Modifier.padding(horizontal = 20.dp).appear(3), credit = false, showFake = false) }
         }
         if (!urgent) item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 20.dp).appear(4)) }
         item {
@@ -163,9 +166,13 @@ fun HomeScreen(
         }
         item {
             Column(Modifier.padding(horizontal = 20.dp).appear(5), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                CheckTile(Icons.Rounded.Language, "Is this trading site real?", "Against CoinGecko's list of exchanges") { onCheck(CheckMode.Site) }
+                CheckTile(Icons.Rounded.Language, "Is this trading site real?", "Against CoinGecko’s list of exchanges") { onCheck(CheckMode.Site) }
                 CheckTile(Icons.Rounded.Screenshot, "Are these profits real?", "Screenshot prices against real history") { onCheck(CheckMode.Screenshot) }
             }
+        }
+        item {
+            // One CoinGecko credit for every price on Home.
+            Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) { Attribution() }
         }
     }
 }
@@ -179,7 +186,7 @@ private fun GuardCard(guard: GuardStatus, onOpen: () -> Unit, modifier: Modifier
             val left = (guard.coolOffUntil - now) / 60_000 + 1
             "Cool-off on" to "Your wallets show a pause for about $left more minute${if (left == 1L) "" else "s"}. You chose this so nobody could rush you."
         }
-        guard.on && !guard.ready -> "Needs attention" to "A permission was turned off, so the guard can't see your wallet open. Tap to fix it."
+        guard.on && !guard.ready -> "Needs attention" to "A permission was turned off, so the guard can’t see your wallet open. Tap to fix it."
         guard.on -> "On" to when (guard.wallets.size) {
             0 -> "No wallet app found yet. reved will watch any wallet you install."
             else -> "Watching ${guard.wallets.let { if (it.size > 1) it.dropLast(1).joinToString() + " and " + it.last() else it.first() }}. reved steps in if one opens during a call or after a pushy message."
@@ -264,8 +271,6 @@ private fun WalletCard(state: AppState, onRefresh: () -> Unit, modifier: Modifie
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
-        Attribution()
     }
 }
 
@@ -285,19 +290,26 @@ fun SeekerCard(seeker: SeekerStatus, modifier: Modifier = Modifier, credit: Bool
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "\u201c${fake.name}\u201d uses the symbol ${fake.symbol}, but its address is ${shortAddress(fake.mint)}. Real SKR is ${shortAddress(SeekerStatus.SKR_MINT)}. " +
-                        "Don't swap it, and ignore any site that asks you to claim or verify it.",
+                        "Don’t swap it, and ignore any site that asks you to claim or verify it.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 var how by rememberSaveable { mutableStateOf(false) }
                 Spacer(Modifier.height(10.dp))
                 if (how) {
                     Text(
-                        "Open your wallet's token list, find ${fake.symbol} with the address above and hide it. Hiding is free and sends nothing.",
+                        "Open your wallet’s token list, find ${fake.symbol} with the address above and hide it. Hiding is free and sends nothing.",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                 } else {
-                    PrimaryButton("How to hide it", onClick = { how = true }, container = toneAction(Tone.Danger).first, content = toneAction(Tone.Danger).second)
+                    // A how-to, not an emergency: outlined, in the card's red.
+                    OutlinedButton(
+                        onClick = { how = true },
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        shape = CircleShape,
+                        border = BorderStroke(1.5.dp, danger.fg),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = danger.fg),
+                    ) { Text("How to hide it", style = MaterialTheme.typography.labelLarge) }
                 }
             }
             if (showSeeker) Spacer(Modifier.height(12.dp))

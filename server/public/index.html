@@ -97,7 +97,8 @@ footer { padding: 48px 0 64px; color: var(--sage50); font-size: 15px; display: f
   .steps { padding: 0; }
   .card, .card.flip { grid-template-columns: 1fr; padding: 32px 24px; gap: 28px; }
   .card.flip .phone { order: 0; }
-  .card .phone { width: 86%; max-width: 320px; justify-self: center; }
+  /* Wider and shorter on phones: the top of the screen at a size its text can be read. */
+  .card .phone { width: 100%; max-width: 400px; justify-self: center; aspect-ratio: 540 / 700; }
   .card { padding-bottom: 0; }
   .card h3 { font-size: 34px; }
   .hero .phone { max-width: 260px; }

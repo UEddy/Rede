@@ -113,7 +113,7 @@ class WarningActivity : ComponentActivity() {
                     val address = store.address ?: return@LaunchedEffect
                     stake = Load.Loading
                     stake = runCatching { api.walletValue(address, store.currency, store.session) }
-                        .fold({ Load.Ready(it) }, { Load.Failed("Couldn't price this wallet just now.") })
+                        .fold({ Load.Ready(it) }, { Load.Failed("Couldn’t price this wallet just now.") })
                 }
                 var sent by remember { mutableStateOf<Load<SentCheck>>(Load.Idle) }
                 LaunchedEffect(Unit) {
@@ -137,7 +137,7 @@ class WarningActivity : ComponentActivity() {
                             val r = api.platform(link!!)
                             SentCheck("The link in that message", r.domain ?: link, r.headline, r.tone, onchain = false)
                         }
-                    }.fold({ Load.Ready(it) }, { Load.Failed("Couldn't check it just now. Use \"Check what they sent me\".") })
+                    }.fold({ Load.Ready(it) }, { Load.Failed("Couldn’t check it just now. Use \"Check what they sent me\".") })
                 }
                 BackHandler { goHome() }
                 WarningScreen(
@@ -228,23 +228,24 @@ fun WarningScreen(
         // The choices stay pinned on screen; only the explanation above them scrolls on small phones.
         // A cool-off has little to say, so its stack sits in the middle instead of leaving a gap above the buttons.
         // Every pause sits in the middle when it fits, so no gap opens above the buttons.
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        // The Pause badge holds one spot on every pause; what's below it sits in the middle when it fits.
+        Column(Modifier.fillMaxSize()) {
+          Row(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+              Pulse(active = true, color = danger, size = 34.dp) {
+                  Icon(Icons.Rounded.Shield, null, tint = danger, modifier = Modifier.size(18.dp))
+              }
+              Spacer(Modifier.width(2.dp))
+              Eyebrow("Pause", color = danger)
+          }
+          Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
           val scroll = rememberScrollState()
           Box(Modifier.weight(1f, fill = false)) {
             Column(
                 Modifier
                     .fillMaxWidth()
                     .verticalScroll(scroll)
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                    .padding(horizontal = 24.dp, vertical = if (short) 8.dp else 16.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Pulse(active = true, color = danger, size = 34.dp) {
-                        Icon(Icons.Rounded.Shield, null, tint = danger, modifier = Modifier.size(18.dp))
-                    }
-                    Spacer(Modifier.width(2.dp))
-                    Eyebrow("Pause", color = danger)
-                }
-                Spacer(Modifier.height(if (short) 10.dp else 18.dp))
                 Text(
                     buildAnnotatedString {
                         append(if (coolOff != null) "You asked for\n" else "Wait.\nSomeone may be\n")
@@ -277,7 +278,7 @@ fun WarningScreen(
                             append("You opened $wallet, with ")
                             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)) { append(formatMoney(stake.value.total, stake.value.currency)) }
                             append(
-                                if (sent !is Load.Idle || short) " in it. Once it's sent, nobody can reverse it."
+                                if (sent !is Load.Idle || short) " in it. Once it’s sent, nobody can reverse it."
                                 else " in it. Real banks, exchanges and support teams never need you to send or buy crypto while they wait.",
                             )
                         }
@@ -288,7 +289,6 @@ fun WarningScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 // The amount comes from CoinGecko: credit it here when no coin card carries the credit.
-                if (stake is Load.Ready && coolOff == null && sent is Load.Idle) Attribution(Modifier.padding(top = 2.dp), onchain = true)
                 Spacer(Modifier.height(if (short || sent !is Load.Idle) 12.dp else 18.dp))
                 RevedCard(Modifier.appear(1), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Eyebrow("Why this pause")
@@ -311,11 +311,6 @@ fun WarningScreen(
                                     Spacer(Modifier.height(6.dp))
                                     Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                // One CoinGecko credit per screen, on this card once the amount card steps aside.
-                                if (stake is Load.Ready) {
-                                    Spacer(Modifier.height(8.dp))
-                                    Attribution(onchain = true)
-                                }
                             }
                             is Load.Failed -> Text(sent.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             else -> WavyProgress(Modifier.padding(vertical = 14.dp))
@@ -327,7 +322,7 @@ fun WarningScreen(
                 Spacer(Modifier.height(12.dp))
                 RevedCard(Modifier.appear(3), color = MaterialTheme.colorScheme.surfaceContainer) {
                     val elsewhere = wallet in Packages.NOT_THE_SIGNED_IN_WALLET
-                    Eyebrow(if (elsewhere) "What they're after, in your Solana wallet" else "What they're after, in this wallet")
+                    Eyebrow(if (elsewhere) "What they’re after, in your Solana wallet" else "What they’re after, in this wallet")
                     Spacer(Modifier.height(4.dp))
                     when (stake) {
                         is Load.Ready -> {
@@ -336,8 +331,8 @@ fun WarningScreen(
                                 Text(formatMoney(stake.value.total, stake.value.currency), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
                                 Spacer(Modifier.width(16.dp))
                                 Text(
-                                    if (elsewhere) "What's in $wallet isn't counted. Once sent, nobody can reverse it."
-                                    else "Once it's sent, nobody can reverse it.",
+                                    if (elsewhere) "What’s in $wallet isn’t counted. Once sent, nobody can reverse it."
+                                    else "Once it’s sent, nobody can reverse it.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.weight(1f),
@@ -348,7 +343,7 @@ fun WarningScreen(
                         }
                         Load.Loading -> WavyProgress(Modifier.padding(vertical = 14.dp))
                         is Load.Failed -> Text(stake.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Load.Idle -> Text("Sign in to reved to see your wallet's value here.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Load.Idle -> Text("Sign in to reved to see your wallet’s value here.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 }
@@ -415,11 +410,16 @@ fun WarningScreen(
                                 disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             ),
                         ) {
-                            Text(if (wait > 0) "Continue to $wallet in ${wait}s" else "I'm sure. Continue to $wallet")
+                            Text(if (wait > 0) "Continue to $wallet in ${wait}s" else "I’m sure. Continue to $wallet")
                         }
                     }
                 }
+                // One CoinGecko credit for the amount and the coin, under the choices.
+                if (coolOff == null && (stake is Load.Ready || sent is Load.Ready)) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Attribution(onchain = true) }
+                }
             }
+        }
         }
     }
 }
@@ -427,7 +427,7 @@ fun WarningScreen(
 @Composable
 private fun WhyRow(r: Reason, now: Long, danger: Color, coinShown: Boolean = false) {
     val (icon, text) = when (r) {
-        Reason.Call -> Icons.Rounded.Call to "You're on a call. Scammers keep you talking so you send or buy before you think."
+        Reason.Call -> Icons.Rounded.Call to "You’re on a call. Scammers keep you talking so you send or buy before you think."
         Reason.SimulatedCall -> Icons.Rounded.Science to "Demo: a simulated call is on. This is what a real call would show."
         is Reason.RemoteAccess -> Icons.Rounded.ScreenShare to "${r.app} was open in the last 30 minutes. It lets someone see and control your phone."
         is Reason.Chat -> Icons.Rounded.Chat to

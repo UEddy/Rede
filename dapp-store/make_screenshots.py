@@ -13,9 +13,9 @@ FONT = "app/src/main/res/font/"
 
 SHOTS = [
     ("screenshot-1-warning", "07_warning", "A pause", "before you pay."),
-    ("screenshot-2-token", "17_check_token", "A new coin,", "seen through."),
+    ("screenshot-2-token", "17_check_token_dark", "A new coin,", "seen through."),
     ("screenshot-3-fake-profits", "04_check_screenshot", "Profits checked", "against real prices."),
-    ("screenshot-4-vault", "11_vault_waiting", "Savings that", "can't be rushed."),
+    ("screenshot-4-vault", "11_vault_waiting", "Savings that", "can’t be rushed."),
     ("screenshot-5-checked-for-you", "18_check_automatic", "Your chats, checked", "as they arrive."),
     ("screenshot-6-seeker", "16_fake_skr", "Made for", "Seeker."),
     ("screenshot-7-breach-alerts", "14_breach_alerts", "After a breach,", "the scam that follows."),

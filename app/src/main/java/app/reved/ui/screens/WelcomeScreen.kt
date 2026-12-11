@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import androidx.compose.foundation.background
 import app.reved.ui.components.sway
 import app.reved.ui.components.appear
 import androidx.compose.foundation.Canvas
@@ -69,11 +70,12 @@ fun WelcomeScreen(busy: Boolean, message: String?, onGuest: () -> Unit = {}, onS
         // scrolls, and only when a phone is small or uses very large text.
         Column(Modifier.fillMaxSize()) {
             // The story sits centred over the buttons, so no void opens between them on any height.
+            val story = rememberScrollState()
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(story)
                     .padding(horizontal = 24.dp),
             ) {
                 Spacer(Modifier.height(if (short) 4.dp else 12.dp))
@@ -100,11 +102,22 @@ fun WelcomeScreen(busy: Boolean, message: String?, onGuest: () -> Unit = {}, onS
                 Spacer(Modifier.height(gap + 4.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(if (short) 12.dp else 16.dp)) {
                     Point(Icons.Rounded.Call, "Opening your wallet during a call", short, Modifier.appear(1))
-                    Point(Icons.Rounded.Chat, "Pushy \"urgent\" messages in your chats", short, Modifier.appear(2))
+                    Point(Icons.Rounded.Chat, "Pushy “urgent” messages in your chats", short, Modifier.appear(2))
                     Point(Icons.Rounded.AccountBalanceWallet, "Fake exchanges and fake profit screenshots", short, Modifier.appear(3))
                     Point(Icons.Rounded.Timer, "A cool-off lock a trusted person can cancel", short, Modifier.appear(4))
                 }
                 Spacer(Modifier.height(gap))
+            }
+            // When the story runs past the buttons, it fades out so it reads as "more below".
+            if (story.canScrollForward) {
+                val bg = MaterialTheme.colorScheme.background
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(40.dp)
+                        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(bg.copy(alpha = 0f), bg))),
+                )
             }
             }
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp)) {
