@@ -92,9 +92,9 @@ class ScreenshotTest {
         listOf("It looks like Binance (binance.com) but it is a different website."),
         null, null, null, "Binance", "binance.com", 182, 898,
     )
-    // What reved reads from assets/sample_profits.png, and the live API's answer on 10 Dec 2026.
+    // What reved reads from assets/sample_profits.png, and the live API's answers (10 and 11 Dec 2026).
     private val entry = ProfitClaim("SOL", 182.40, date = LocalDate.of(2026, 12, 8), label = "Entry Price")
-    private val mark = ProfitClaim("SOL", 245.85, label = "Mark Price")
+    private val mark = ProfitClaim("SOL", 245.85, since = LocalDate.of(2026, 12, 8), label = "Mark Price")
     private val gain = ProfitClaim("SOL", gainPct = 34.786, since = LocalDate.of(2026, 12, 8), leverage = 20, label = "Gain +696% at 20x")
     private val sampleCheck = ScreenshotCheck(
         listOf(entry, mark, gain),
@@ -103,8 +103,8 @@ class ScreenshotTest {
             listOf(
                 ClaimCheck(entry, "fake_price", "SOL never traded at \$182.40 in that period. The real range was \$58.76 to \$60.69, so the screen shows 3 times the real price.",
                     "Solana", "SOL", 58.759, 60.686, "usd", "2026-12-08", "2026-12-09", 1.03),
-                ClaimCheck(mark, "fake_price", "SOL never traded at \$245.85 in that period. The real range was \$53.95 to \$69.76, so the screen shows 3.5 times the real price.",
-                    "Solana", "SOL", 53.947, 69.758, "usd", "2026-12-03", "2026-12-10", -6.74),
+                ClaimCheck(mark, "fake_price", "SOL hasn't traded at \$245.85 since 2026-12-08: the range was \$56.05 to \$62.88, so the screen shows 3.9 times the real price.",
+                    "Solana", "SOL", 56.045, 62.879, "usd", "2026-12-08", "2026-12-11", -5.11),
                 ClaimCheck(gain, "inflated_gain", "The screen shows +696% at 20x, which needs SOL to rise 34.8%, but SOL actually moved +1.0% since 2026-12-08.",
                     "Solana", "SOL", 58.759, 62.879, "usd", "2026-12-08", "2026-12-10", 1.00),
             ),

@@ -49,6 +49,8 @@ import com.solanamobile.seekerconnect.DappIdentity
 import com.solanamobile.seekerconnect.SeekerConnect
 import com.solanamobile.seekerconnect.SeekerConnectConfig
 import com.solanamobile.seekerconnect.SeekerConnectException
+import app.reved.wallet.Base58
+import com.solanamobile.seekerconnect.SeekerSignAndSendOptions
 import com.solanamobile.seekerconnect.SeekerConnectPresenter
 import com.solanamobile.seekerconnect.SeekerSignInPayload
 import com.solanamobile.seekerconnect.android.MwaSeekerLink
@@ -400,7 +402,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 issuedAt = now.toString(),
                 expirationTime = now.plus(10, ChronoUnit.MINUTES).toString(),
             )
-            // On this phone Phantom has already needed its own link once: go straight there.
+            // On this phone Phantom needed its own link earlier today: go straight there. The
+            // choice lasts a day and ends at sign-out, so one hiccup doesn't skip Seeker Connect
+            // (and the Seeker's own wallet) for good.
+            val routeAge = System.currentTimeMillis() - prefs.getLong(K_ROUTE_AT, 0)
+            if (routeAge !in 0 until ROUTE_MS) prefs.edit().remove(K_ROUTE).remove(K_ROUTE_AT).apply()
             if (prefs.getString(K_ROUTE, null) == ROUTE_PHANTOM && phantomInstalled()) {
                 startPhantomSignIn(host, payload)
                 return@launch
@@ -413,7 +419,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // Mobile Wallet Adapter couldn't reach the wallet. Phantom has its own link that
                 // doesn't need that connection, so use it and remember the choice for next time.
                 if (e.code == SeekerConnectException.Code.ASSOCIATION_FAILED && phantomInstalled()) {
-                    prefs.edit().putString(K_ROUTE, ROUTE_PHANTOM).apply()
+                    prefs.edit().putString(K_ROUTE, ROUTE_PHANTOM).putLong(K_ROUTE_AT, System.currentTimeMillis()).apply()
                     startPhantomSignIn(host, payload)
                     return@launch
                 }
@@ -546,7 +552,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // The devnet connection keeps its own authorization; forget it too, so the next wallet starts fresh.
         runCatching { vaultWallet.disconnect() }
         phantom.forget()
-        prefs.edit().remove(K_SESSION_ADDRESS).apply()
+        prefs.edit().remove(K_SESSION_ADDRESS).remove(K_ROUTE).remove(K_ROUTE_AT).apply()
         guardStore.session = null
         _state.update { it.copy(address = null, signedIn = false, wallet = Load.Idle, seeker = Load.Idle) }
         // A vault the wallet owns goes with the wallet; signing in again finds it on-chain.
@@ -892,13 +898,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun walletSigns(host: ComponentActivity, p: Prepared): String {
+        val tx = android.util.Base64.decode(p.tx, android.util.Base64.NO_WRAP)
         val signed = try {
             ownRequest()
-            vaultWallet.signTransactions(host, listOf(android.util.Base64.decode(p.tx, android.util.Base64.NO_WRAP))).single()
+            vaultWallet.signTransactions(host, listOf(tx)).single()
         } catch (e: SeekerConnectException) {
-            throw IllegalStateException(describe(e) ?: "You cancelled in your wallet.")
+            // Mobile Wallet Adapter 2 lets a wallet support only "sign and send". The transaction
+            // already carries reved's fee-payer signature, so such a wallet can sign and send it.
+            if (e.code != SeekerConnectException.Code.WALLET_ERROR) throw IllegalStateException(describe(e) ?: "You cancelled in your wallet.")
+            return walletSignsAndSends(host, tx) ?: throw IllegalStateException(describe(e) ?: "Your wallet couldn't sign that.")
         }
         return api.submitSigned(android.util.Base64.encodeToString(signed, android.util.Base64.NO_WRAP), p.seal)
+    }
+
+    /** The wallet signs and sends [tx] itself; null if it can't do that either. */
+    private suspend fun walletSignsAndSends(host: ComponentActivity, tx: ByteArray): String? = try {
+        ownRequest()
+        val options = SeekerSignAndSendOptions(null, "confirmed", null, null, true)
+        Base58.encode(vaultWallet.signAndSendTransactions(host, listOf(tx), options).single())
+    } catch (e: SeekerConnectException) {
+        if (e.code in USER_STOPPED) throw IllegalStateException(describe(e) ?: "You cancelled in your wallet.")
+        null
     }
 
     private suspend fun signAndSend(p: Prepared, key: DeviceKey): String {
@@ -968,6 +988,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
         const val SAMPLE_CHAT = "Binance support: your account is frozen. Pay the 0.5 SOL unlock fee within 30 minutes at binance-support.net/verify"
         private const val K_ROUTE = "wallet.route"
+        private const val K_ROUTE_AT = "wallet.route.at"
+        private const val ROUTE_MS = 24 * 3_600_000L
         private const val K_VAULT_OWNER = "vault.owner"
         private const val K_VAULT_WALLET = "vault.ownerIsWallet"
         const val K_SESSION_ADDRESS = "session.address"

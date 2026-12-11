@@ -20,9 +20,11 @@ class GuardStore(context: Context) {
         get() = prefs.getLong("coolOffUntil", 0)
         set(v) = prefs.edit { putLong("coolOffUntil", v) }
 
-    var passUntil: Long
-        get() = prefs.getLong("passUntil", 0)
-        set(v) = prefs.edit { putLong("passUntil", v) }
+    /** Until when [wallet] opens without the pause, after "Continue" on it; other wallets still pause. */
+    fun passUntil(wallet: String): Long =
+        if (prefs.getString("passWallet", null) == wallet) prefs.getLong("passUntil", 0) else 0
+
+    fun pass(wallet: String, until: Long) = prefs.edit { putString("passWallet", wallet); putLong("passUntil", until) }
 
     /** Until when the wallet in front is answering reved's own request (sign-in or a vault step). */
     var selfRequestUntil: Long

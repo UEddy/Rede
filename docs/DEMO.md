@@ -35,7 +35,7 @@ Each shot gives what to do, then what to say over it.
 
 **Do:** Check tab, then "Sample" under "Shown someone’s profits?". The screenshot shows SOLUSDT 20x, +696% from an entry at 182.40.
 
-**Say:** "Scammers show off profits. reved reads new screenshots on the phone and checks them against CoinGecko's price history. SOL never traded at 182.40 that day, and that gain needs a move SOL never made."
+**Say:** "Scammers show off profits. reved reads new screenshots on the phone and checks them against CoinGecko's price history. SOL never traded at 182.40 that day. And next to the gain it claims, reved shows how far SOL really moved since then."
 
 ## 3. Savings that can't be rushed (1:40 to 2:50)
 

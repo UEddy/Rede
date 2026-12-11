@@ -166,7 +166,7 @@ class WarningActivity : ComponentActivity() {
                         goHome()
                     },
                     onContinue = {
-                        store.passUntil = System.currentTimeMillis() + GuardRules.PASS_MS
+                        store.pass(wallet, System.currentTimeMillis() + GuardRules.PASS_MS)
                         finish()
                     },
                 )

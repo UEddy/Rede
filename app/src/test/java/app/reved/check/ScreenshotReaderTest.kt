@@ -32,7 +32,10 @@ class ScreenshotReaderTest {
         val entry = claims.single { it.label == "Entry Price" }
         assertEquals(182.40, entry.price!!, 1e-9)
         assertEquals(LocalDate.of(2026, 12, 8), entry.date)
-        assertEquals(245.85, claims.single { it.label == "Mark Price" }.price!!, 1e-9)
+        val mark = claims.single { it.label == "Mark Price" }
+        assertEquals(245.85, mark.price!!, 1e-9)
+        // Checked over the same days as the position, not a separate window.
+        assertEquals(LocalDate.of(2026, 12, 8), mark.since)
         assertEquals(695.72 / 20, claims.single { it.gainPct != null }.gainPct!!, 1e-9)
         assertTrue(claims.none { it.price == 174.92 })
     }

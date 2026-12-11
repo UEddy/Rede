@@ -15,7 +15,7 @@ FONT = "app/src/main/res/font/"
 # The store/ renders are tall and have no nav, so the phone can open on the verdict itself.
 SHOTS = [
     ("screenshot-1-warning", "07_warning", "A pause", "before you pay.", 0),
-    ("screenshot-2-token", "store/token", "A new coin,", "seen through.", 800),
+    ("screenshot-2-token", "store/token", "A new coin,", "seen through.", 90),
     ("screenshot-3-fake-profits", "store/profits", "Profits checked", "against real prices.", 560),
     ("screenshot-4-vault", "11_vault_waiting", "Savings that", "can’t be rushed.", 0),
     ("screenshot-5-checked-for-you", "store/automatic", "Your chats, checked", "as they arrive.", 888),

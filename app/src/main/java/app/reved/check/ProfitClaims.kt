@@ -137,8 +137,14 @@ object ProfitClaims {
                         price = value.first,
                         currency = value.second,
                         date = dated,
-                        // An entry price with no date could be from any time in the last few months.
-                        since = if (dated == null && opening) today.minusDays(90) else null,
+                        since = when {
+                            dated != null -> null
+                            // An entry price with no date could be from any time in the last few months.
+                            opening -> today.minusDays(90)
+                            // A mark or last price on a dated position: any time since it opened.
+                            dates.isNotEmpty() && !dates.first().isAfter(today) -> dates.first()
+                            else -> null
+                        },
                         label = label.value.replaceFirstChar { it.uppercase() },
                     )
                 }
