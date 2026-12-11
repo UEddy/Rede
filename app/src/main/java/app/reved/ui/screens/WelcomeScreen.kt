@@ -68,9 +68,10 @@ fun WelcomeScreen(busy: Boolean, message: String?, onGuest: () -> Unit = {}, onS
         // Buttons are pinned to the bottom so they're always on screen; only the story above them
         // scrolls, and only when a phone is small or uses very large text.
         Column(Modifier.fillMaxSize()) {
+            // The story sits centred over the buttons, so no void opens between them on any height.
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(
                 Modifier
-                    .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp),
@@ -97,13 +98,14 @@ fun WelcomeScreen(busy: Boolean, message: String?, onGuest: () -> Unit = {}, onS
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(gap + 4.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(if (short) 8.dp else 14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(if (short) 12.dp else 16.dp)) {
                     Point(Icons.Rounded.Call, "Opening your wallet during a call", short, Modifier.appear(1))
                     Point(Icons.Rounded.Chat, "Pushy \"urgent\" messages in your chats", short, Modifier.appear(2))
                     Point(Icons.Rounded.AccountBalanceWallet, "Fake exchanges and fake profit screenshots", short, Modifier.appear(3))
                     Point(Icons.Rounded.Timer, "A cool-off lock a trusted person can cancel", short, Modifier.appear(4))
                 }
                 Spacer(Modifier.height(gap))
+            }
             }
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp)) {
                 if (message != null) {
@@ -133,7 +135,8 @@ fun WelcomeScreen(busy: Boolean, message: String?, onGuest: () -> Unit = {}, onS
 @Composable
 private fun Point(icon: ImageVector, text: String, short: Boolean = false, modifier: Modifier = Modifier) {
     val size = if (short) 30.dp else 36.dp
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    // Top-aligned, so a line that wraps at large text sizes hangs under its first line.
+    Row(modifier, verticalAlignment = Alignment.Top) {
         Box(Modifier.size(size), contentAlignment = Alignment.Center) {
             val ring = MaterialTheme.colorScheme.primaryContainer
             Canvas(Modifier.size(size)) { drawCircle(ring) }
@@ -144,6 +147,7 @@ private fun Point(icon: ImageVector, text: String, short: Boolean = false, modif
             text,
             style = if (short) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(top = if (short) 5.dp else 6.dp),
         )
     }
 }

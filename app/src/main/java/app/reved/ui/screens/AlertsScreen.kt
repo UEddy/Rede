@@ -165,62 +165,67 @@ fun AlertsScreen(alerts: Load<AlertsFeed>, contentPadding: PaddingValues, onBack
 @Composable
 private fun AlertCard(a: SafetyAlert, modifier: Modifier = Modifier) {
     val uri = LocalUriHandler.current
-    // One caution style, the same as the Home row: an amber tint for an app on this phone.
-    RevedCard(modifier, color = if (a.onPhone) toneColors(Tone.Caution).bg else MaterialTheme.colorScheme.surfaceContainerLowest) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Eyebrow("${a.who} · ${month(a.date)}")
-            Spacer(Modifier.weight(1f))
-            if (a.onPhone) ToneChip(Tone.Caution, "On your phone", pill = true)
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(a.title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp, lineHeight = 28.sp))
-        Spacer(Modifier.height(6.dp))
-        var more by remember(a.id) { mutableStateOf(false) }
-        Text(
-            a.what,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = if (more) Int.MAX_VALUE else 3,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (!more) {
+    // Three parts, each with one job: what happened, what to do, what to watch for.
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        RevedCard(color = if (a.onPhone) toneColors(Tone.Caution).bg else MaterialTheme.colorScheme.surfaceContainerLowest) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Eyebrow("${a.who} · ${month(a.date)}")
+                Spacer(Modifier.weight(1f))
+                if (a.onPhone) ToneChip(Tone.Caution, "On your phone", pill = true)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(a.title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp, lineHeight = 28.sp))
+            Spacer(Modifier.height(8.dp))
+            var more by remember(a.id) { mutableStateOf(false) }
             Text(
-                "Read more",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable { more = true }.padding(vertical = 6.dp),
+                a.what,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = if (more) Int.MAX_VALUE else 3,
+                overflow = TextOverflow.Ellipsis,
             )
+            if (!more) {
+                Text(
+                    "Read more",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable { more = true }.padding(vertical = 6.dp),
+                )
+            }
+            // One quiet caption row of sources, each opening the original report.
+            FlowRow(verticalArrangement = Arrangement.Center) {
+                Text("Sources:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+                a.sources.forEach { (name, url) ->
+                    Row(
+                        Modifier.clip(CircleShape).clickable { uri.openUri(url) }.padding(horizontal = 8.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(name, style = MaterialTheme.typography.bodySmall.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), color = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(3.dp))
+                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(12.dp))
+                    }
+                }
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        Text("What to do", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        // Numbered, not ticked: these are things to do, not things already done.
-        a.steps.forEachIndexed { i, step ->
-            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
-                Box(
-                    Modifier.size(22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center,
-                ) { Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
-                Spacer(Modifier.width(12.dp))
-                Text(step, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        RevedCard {
+            Text("What to do", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(4.dp))
+            // Numbered, not ticked: these are things to do, not things already done.
+            a.steps.forEachIndexed { i, step ->
+                Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
+                    Box(
+                        Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary) }
+                    Spacer(Modifier.width(12.dp))
+                    Text(step, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(top = 2.dp))
+                }
             }
         }
         if (a.expect.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
-            Text("Scams to expect", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            a.expect.forEach { ReasonRow(Tone.Danger, it) }
-        }
-        Spacer(Modifier.height(8.dp))
-        // One quiet caption row of sources, each opening the original report.
-        FlowRow(verticalArrangement = Arrangement.Center) {
-            Text("Sources:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
-            a.sources.forEach { (name, url) ->
-                Row(
-                    Modifier.clip(CircleShape).clickable { uri.openUri(url) }.padding(horizontal = 8.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(name, style = MaterialTheme.typography.bodySmall.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), color = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(3.dp))
-                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(12.dp))
-                }
+            RevedCard(color = toneColors(Tone.Danger).bg) {
+                Text("Scams to expect", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                a.expect.forEach { ReasonRow(Tone.Danger, it) }
             }
         }
     }

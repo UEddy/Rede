@@ -1,5 +1,6 @@
 package app.reved.guard
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -226,12 +227,13 @@ fun WarningScreen(
         val short = maxHeight < 720.dp
         // The choices stay pinned on screen; only the explanation above them scrolls on small phones.
         // A cool-off has little to say, so its stack sits in the middle instead of leaving a gap above the buttons.
-        Column(Modifier.fillMaxSize(), verticalArrangement = if (coolOff != null) Arrangement.Center else Arrangement.Top) {
+        // Every pause sits in the middle when it fits, so no gap opens above the buttons.
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
           val scroll = rememberScrollState()
-          Box(Modifier.weight(1f, fill = coolOff == null)) {
+          Box(Modifier.weight(1f, fill = false)) {
             Column(
                 Modifier
-                    .then(if (coolOff == null) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
+                    .fillMaxWidth()
                     .verticalScroll(scroll)
                     .padding(horizontal = 24.dp, vertical = 16.dp),
             ) {
@@ -251,7 +253,7 @@ fun WarningScreen(
                         }
                     },
                     // One headline size on every pause; only a small phone gets the smaller one.
-                    style = if (short || sent !is Load.Idle) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
+                    style = if (short) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displaySmall.copy(fontSize = 46.sp, lineHeight = 48.sp),
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 if (coolOff != null) {
@@ -270,10 +272,14 @@ fun WarningScreen(
                     when {
                         coolOff != null -> AnnotatedString("You opened $wallet. It stays locked until the timer ends, however urgent anyone says it is.")
                         // With a coin card on screen, the amount at risk folds into this line instead of a card of its own.
-                        (sent !is Load.Idle || short) && stake is Load.Ready -> buildAnnotatedString {
+                        // The amount at risk always folds into this line, never a card of its own.
+                        stake is Load.Ready -> buildAnnotatedString {
                             append("You opened $wallet, with ")
                             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)) { append(formatMoney(stake.value.total, stake.value.currency)) }
-                            append(" in it. Once it's sent, nobody can reverse it.")
+                            append(
+                                if (sent !is Load.Idle || short) " in it. Once it's sent, nobody can reverse it."
+                                else " in it. Real banks, exchanges and support teams never need you to send or buy crypto while they wait.",
+                            )
                         }
                         sent !is Load.Idle -> AnnotatedString("You opened $wallet. Nobody real rushes you to buy.")
                         else -> AnnotatedString("You opened $wallet. Real banks, exchanges and support teams never need you to send or buy crypto while they wait.")
@@ -281,6 +287,8 @@ fun WarningScreen(
                     style = if (short || sent !is Load.Idle) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                // The amount comes from CoinGecko: credit it here when no coin card carries the credit.
+                if (stake is Load.Ready && coolOff == null && sent is Load.Idle) Attribution(Modifier.padding(top = 2.dp), onchain = true)
                 Spacer(Modifier.height(if (short || sent !is Load.Idle) 12.dp else 18.dp))
                 RevedCard(Modifier.appear(1), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Eyebrow("Why this pause")
@@ -314,7 +322,7 @@ fun WarningScreen(
                         }
                     }
                 }
-                val stakeInline = (sent !is Load.Idle || short) && stake is Load.Ready
+                val stakeInline = stake is Load.Ready && coolOff == null
                 if (!stakeInline) {
                 Spacer(Modifier.height(12.dp))
                 RevedCard(Modifier.appear(3), color = MaterialTheme.colorScheme.surfaceContainer) {

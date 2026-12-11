@@ -49,7 +49,7 @@ All in [media](media):
 | `icon-512.png` | App icon, 512 × 512 |
 | `banner-1200x600.png` | Banner, 1200 × 600 |
 | `feature-1200x1200.png` | Feature graphic, 1200 × 1200 |
-| `screenshot-1-warning.png` … `screenshot-8-cool-off.png` | Screenshots, 1080 × 2402, in this order, each with a short caption |
+| `screenshot-1-warning.png` … `screenshot-8-home.png` | Screenshots, 1080 × 2402, in this order, each with a short caption |
 
 The screenshots come from `docs/screens`, which the app's screenshot tests regenerate; `python3 dapp-store/make_screenshots.py` adds the captions and frames. The portal checks sizes when you upload: if it asks for different ones, resize from those originals.
 

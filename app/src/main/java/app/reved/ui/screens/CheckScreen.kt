@@ -1,5 +1,7 @@
 package app.reved.ui.screens
 
+import androidx.compose.material3.FilledTonalButton
+import app.reved.ui.components.toneAction
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.Refresh
@@ -138,8 +140,11 @@ fun CheckScreen(
     // With an answer on screen the page tightens up: title, tabs, field, verdict. The intro and the
     // automatic checks move under the verdict, so the page opens at the top with nothing cut off.
     val answered = current !is Load.Idle
+    // On a short phone the page starts at the verdict, so its action is on screen; elsewhere at the top.
+    val shortPhone = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700
+    var resultTop by remember { mutableStateOf(0) }
     LaunchedEffect(current) {
-        if (current is Load.Ready) scroll.animateScrollTo(0)
+        if (current is Load.Ready) scroll.animateScrollTo(if (shortPhone) resultTop else 0)
     }
 
     Column(
@@ -166,6 +171,7 @@ fun CheckScreen(
                 // The go button lives in the field: no greyed-out slab sitting above an answer.
                 InputField(site, { site = it }, "A website or token address", KeyboardType.Uri) { keyboard?.hide(); onCheckSite(site) }
                 Spacer(Modifier.height(16.dp))
+                Box(Modifier.onGloballyPositioned { resultTop = it.positionInParent().y.toInt() })
                 if (state.token !is Load.Idle) {
                     Result(state.token, haptics::confirm, haptics::reject, { it.tone }) { TokenCard(it, state.guard.trustedName) }
                 } else {
@@ -331,17 +337,15 @@ private fun VerdictCard(tone: Tone, chip: String, title: String, detail: String?
         if (tell != null && tone != Tone.Safe) {
             val context = LocalContext.current
             Spacer(Modifier.height(14.dp))
-            OutlinedButton(
+            // One danger action style across the app: filled, full width, in the card's tone.
+            val (fill, ink) = toneAction(tone)
+            PrimaryButton(
+                tell.label,
                 onClick = { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, tell.text), null)) },
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = CircleShape,
-                border = BorderStroke(1.5.dp, c.fg),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = c.fg),
-            ) {
-                Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(tell.label, style = MaterialTheme.typography.labelLarge)
-            }
+                icon = Icons.Rounded.Share,
+                container = fill,
+                content = ink,
+            )
         }
         Spacer(Modifier.height(12.dp))
         Attribution(onchain = onchain)
@@ -444,6 +448,8 @@ private fun ScreenshotPicker(onScreenshot: (Uri) -> Unit, onSample: () -> Unit, 
                 Text("Camera", style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
             OutlinedButton(onClick = onSample, modifier = Modifier.weight(1f).height(52.dp), shape = CircleShape) {
+                Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
                 Text("Sample", style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
         }
@@ -601,7 +607,7 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolea
             }
         }
         if (guard.autoChecks && !guard.pictures) {
-            TextButton(onClick = onTurnOn, modifier = Modifier.padding(top = 4.dp).offset(x = (-12).dp)) { Text("Check new screenshots too") }
+            FilledTonalButton(onClick = onTurnOn, modifier = Modifier.padding(top = 8.dp).fillMaxWidth().height(44.dp)) { Text("Check new screenshots too") }
         }
     }
 }

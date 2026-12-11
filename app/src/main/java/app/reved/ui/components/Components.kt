@@ -226,6 +226,20 @@ fun WavyProgress(
 
 data class ToneColors(val fg: Color, val bg: Color, val icon: ImageVector)
 
+/**
+ * The one filled action inside a tinted card. Red cards get a red button; amber and neutral cards
+ * get a dark ink button, so the green never sits on amber and amber never turns muddy.
+ */
+@Composable
+fun toneAction(tone: Tone): Pair<Color, Color> {
+    val v = LocalVerdicts.current
+    return when (tone) {
+        Tone.Danger -> v.danger to v.onDanger
+        Tone.Safe -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
+        else -> MaterialTheme.colorScheme.onSurface to MaterialTheme.colorScheme.surface
+    }
+}
+
 @Composable
 fun toneColors(tone: Tone): ToneColors {
     val v = LocalVerdicts.current

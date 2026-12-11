@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import app.reved.ui.components.toneAction
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.border
 import androidx.compose.ui.unit.sp
@@ -124,7 +125,7 @@ fun HomeScreen(
         val urgent = (state.alerts as? Load.Ready)?.value?.alerts?.any { it.onPhone } == true
         // A fake SKR already in the wallet is the most urgent thing on Home, so it comes straight after the guard.
         (state.seeker as? Load.Ready)?.value?.takeIf { it.lookalikes.isNotEmpty() }?.let { seeker ->
-            item { SeekerCard(seeker, Modifier.padding(horizontal = 20.dp).appear(1), showSeeker = false) }
+            item { SeekerCard(seeker, Modifier.padding(horizontal = 20.dp).appear(1)) }
         }
         if (urgent) item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 20.dp).appear(1)) }
         if (state.guard.on && news) item { WeeklyCard(state.week, Modifier.padding(horizontal = 20.dp).appear(1)) }
@@ -148,7 +149,8 @@ fun HomeScreen(
                 }
             }
         }
-        (state.seeker as? Load.Ready)?.value?.let { seeker ->
+        // With a fake SKR, the Seeker card already sits up top beside the warning.
+        (state.seeker as? Load.Ready)?.value?.takeIf { it.lookalikes.isEmpty() }?.let { seeker ->
             item { SeekerCard(seeker, Modifier.padding(horizontal = 20.dp).appear(3), credit = !state.signedIn, showFake = false) }
         }
         if (!urgent) item { SafetyNewsCard(state.alerts, onAlerts, Modifier.padding(horizontal = 20.dp).appear(4)) }
@@ -180,7 +182,7 @@ private fun GuardCard(guard: GuardStatus, onOpen: () -> Unit, modifier: Modifier
         guard.on && !guard.ready -> "Needs attention" to "A permission was turned off, so the guard can't see your wallet open. Tap to fix it."
         guard.on -> "On" to when (guard.wallets.size) {
             0 -> "No wallet app found yet. reved will watch any wallet you install."
-            else -> "Watching ${guard.wallets.joinToString()}. reved steps in if one opens during a call or after a pushy message."
+            else -> "Watching ${guard.wallets.let { if (it.size > 1) it.dropLast(1).joinToString() + " and " + it.last() else it.first() }}. reved steps in if one opens during a call or after a pushy message."
         }
         else -> "Not switched on yet" to "reved can step in when your wallet opens during a call, after a remote-control app or after a pushy message. Setup takes a minute."
     }
@@ -295,7 +297,7 @@ fun SeekerCard(seeker: SeekerStatus, modifier: Modifier = Modifier, credit: Bool
                         fontWeight = FontWeight.SemiBold,
                     )
                 } else {
-                    PrimaryButton("How to hide it", onClick = { how = true }, container = danger.fg, content = Color.White)
+                    PrimaryButton("How to hide it", onClick = { how = true }, container = toneAction(Tone.Danger).first, content = toneAction(Tone.Danger).second)
                 }
             }
             if (showSeeker) Spacer(Modifier.height(12.dp))

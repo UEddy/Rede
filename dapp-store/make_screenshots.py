@@ -19,7 +19,7 @@ SHOTS = [
     ("screenshot-5-checked-for-you", "18_check_automatic", "Your chats, checked", "as they arrive."),
     ("screenshot-6-seeker", "16_fake_skr", "Made for", "Seeker."),
     ("screenshot-7-breach-alerts", "14_breach_alerts", "After a breach,", "the scam that follows."),
-    ("screenshot-8-cool-off", "09_warning_cool_off", "Ten minutes", "to think it over."),
+    ("screenshot-8-home", "02_home", "Quiet when", "nothing is wrong."),
 ]
 
 

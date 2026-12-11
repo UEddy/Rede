@@ -1,5 +1,8 @@
 package app.reved.ui.screens
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.border
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
@@ -201,11 +204,13 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, next: Boolea
             Modifier
                 .size(30.dp)
                 .clip(CircleShape)
-                .background(if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest),
+                .background(if (done) MaterialTheme.colorScheme.primary else Color.Transparent)
+                .then(if (done) Modifier else Modifier.border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)),
             contentAlignment = Alignment.Center,
         ) {
-            // The step keeps its number; a filled circle says it's done.
-            Text("$n", style = MaterialTheme.typography.labelLarge, color = if (done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+            // Done: a filled circle with a check. To do: an outlined number.
+            if (done) Icon(Icons.Rounded.Check, contentDescription = "Done", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+            else Text("$n", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
         }
         Spacer(Modifier.width(12.dp))
         // The whole description toggles "Why?", so the target is the size of the text, not one small word.
@@ -257,9 +262,8 @@ private fun Step(n: Int, title: String, why: String, done: Boolean, next: Boolea
                         .padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Allowed", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    // Quiet: the filled check circle on the left already says it's done.
+                    Text("Allowed", style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
                 // One pill for every step still to allow; the next required one is filled.
@@ -315,17 +319,17 @@ fun RemoteAccessCard(apps: Map<String, String>, modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(8.dp))
         apps.forEach { (pkg, appName) ->
-            OutlinedButton(
+            // The same filled, full-width red action as every other danger card.
+            PrimaryButton(
+                "Review $appName",
                 onClick = {
                     runCatching {
                         context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
                 },
-                shape = CircleShape,
-                // A filled coral pill: a grey outline vanished on the pink card.
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = v.danger, contentColor = v.onDanger),
-                border = null,
-            ) { Text("Review $appName") }
+                container = v.danger,
+                content = v.onDanger,
+            )
         }
     }
 }

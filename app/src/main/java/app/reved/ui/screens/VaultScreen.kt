@@ -1,5 +1,6 @@
 package app.reved.ui.screens
 
+import app.reved.ui.components.toneAction
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -203,8 +204,8 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
             value = friendKey,
             onValueChange = { friendKey = it.trim() },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Trusted person's reved key") },
-            supportingText = { Text("Optional. They'll find it at the bottom of their Vault tab. Leave it empty to try a stand-in.") },
+            label = { Text("Trusted person's key (optional)") },
+            supportingText = { Text("They'll find it at the bottom of their Vault tab. Leave it empty to try a stand-in.") },
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
         )
@@ -365,7 +366,8 @@ private fun WithdrawalCard(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(12.dp))
-                // Actions are forest green everywhere; amber only tints the card and its chip.
+                // Dark ink on the amber card: green on amber clashed, amber on amber went muddy.
+                val (fill, ink) = toneAction(Tone.Caution)
                 PrimaryButton(
                     "Tell $trusted",
                     onClick = {
@@ -374,11 +376,14 @@ private fun WithdrawalCard(
                         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
                     },
                     icon = Icons.Rounded.Share,
+                    container = fill,
+                    content = ink,
                 )
                 Spacer(Modifier.height(8.dp))
                 TextButton(
                     onClick = { onCancel(w.index, false) },
                     modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
                 ) { Text("Cancel it myself") }
             }
             "ready" -> {
@@ -399,8 +404,9 @@ private fun WithdrawalCard(
     // Demo controls live in their own labelled card under the real one.
     if (status == "waiting" && (demoTrusted || w.isTransfer)) {
         Spacer(Modifier.height(12.dp))
-        RevedCard(color = MaterialTheme.colorScheme.surfaceContainer, padding = 18.dp) {
-            Text("Demo controls", style = MaterialTheme.typography.titleSmall)
+        RevedCard(color = MaterialTheme.colorScheme.surfaceContainer) {
+            Eyebrow("Demo controls")
+            Spacer(Modifier.height(4.dp))
             Text(
                 "Play the other side without a second phone.",
                 style = MaterialTheme.typography.bodySmall,
@@ -474,10 +480,13 @@ private fun GuardedCard(v: VaultUi, now: Long, onCancelGuarded: (Int) -> Unit) {
                     Spacer(Modifier.height(6.dp))
                     Text("Call them first. If someone is pushing them, cancel it and the SOL stays put.", style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(12.dp))
+                    val (fill, ink) = toneAction(Tone.Caution)
                     PrimaryButton(
                         if (w.isTransfer) "Cancel this withdrawal" else "Cancel this change",
                         onClick = { onCancelGuarded(w.index) },
                         enabled = !v.busy,
+                        container = fill,
+                        content = ink,
                     )
                 }
             }

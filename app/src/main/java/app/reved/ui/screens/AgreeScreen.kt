@@ -60,7 +60,7 @@ fun AgreeScreen(apiBase: String = BuildConfig.API_BASE, onAgree: () -> Unit) {
         val short = maxHeight < 700.dp
         Column(Modifier.fillMaxSize()) {
             // Centred over the agreement, so no empty band opens above the checkbox on tall phones.
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = androidx.compose.ui.BiasAlignment(0f, -0.4f)) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -92,6 +92,9 @@ fun AgreeScreen(apiBase: String = BuildConfig.API_BASE, onAgree: () -> Unit) {
                     DocLink(Icons.Rounded.Description, "Terms of use", "Not financial advice. The vault uses devnet test SOL") { uri.openUri("$base/terms") }
                 }
                 Spacer(Modifier.height(16.dp))
+            }
+            }
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp)) {
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -109,8 +112,6 @@ fun AgreeScreen(apiBase: String = BuildConfig.API_BASE, onAgree: () -> Unit) {
                 }
                 Spacer(Modifier.height(8.dp))
                 PrimaryButton("Agree and continue", onClick = onAgree, enabled = ticked)
-                Spacer(Modifier.height(12.dp))
-            }
             }
         }
     }
