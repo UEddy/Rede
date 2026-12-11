@@ -241,6 +241,7 @@ class MainActivity : ComponentActivity() {
                         onCancel = { index, asTrusted -> vm.cancelWithdrawal(this@MainActivity, index, asTrusted) },
                         onCancelGuarded = vm::cancelGuarded,
                         onRefresh = vm::refreshVault,
+                        onDismissMessage = vm::dismissVaultMessage,
                     )
                     else -> YouScreen(state, padding, onCurrency = vm::setCurrency, onApiBase = vm::setApiBase, onSignOut = { vm.disconnect(); vm.leaveGuest() })
                 }

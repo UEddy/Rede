@@ -404,25 +404,22 @@ export async function submitSigned(chain: Chain, payer: Keypair, signedS: unknow
 }
 
 /**
- * Moving SOL from your wallet into your vault. Your wallet pays the fee and sends it itself
- * (signAndSendTransactions), so reved never holds the deposit.
+ * Moving SOL from your wallet into your vault, straight from your wallet to the vault. Like every
+ * other step, reved pays the fee and the wallet only signs (signTransactions): some wallets, Phantom
+ * among them in Testnet mode, sign but never answer a request to sign and send.
  */
-export async function prepareDeposit(chain: Chain, multisigS: unknown, fromS: unknown, lamports: unknown) {
+export async function prepareDeposit(chain: Chain, payer: Keypair, multisigS: unknown, fromS: unknown, lamports: unknown) {
   const multisigPda = key(multisigS, "vault");
   const from = key(fromS, "wallet");
   if (typeof lamports !== "number" || !Number.isSafeInteger(lamports) || lamports <= 0) throw new VaultError(400, "Choose an amount to add.");
   await loadMultisig(chain, multisigPda);
   const [vaultPda] = multisig.getVaultPda({ multisigPda, index: 0 });
   const balance = await chain.balance(from);
-  if (balance < lamports + 10_000) {
+  if (balance < lamports) {
     throw new VaultError(400, `Your wallet has ${(balance / LAMPORTS).toFixed(4)} devnet SOL. Get more free at faucet.solana.com.`);
   }
-  const message = new TransactionMessage({
-    payerKey: from,
-    recentBlockhash: await chain.blockhash(),
-    instructions: [SystemProgram.transfer({ fromPubkey: from, toPubkey: vaultPda, lamports })],
-  }).compileToV0Message();
-  return { tx: b64(new VersionedTransaction(message).serialize()), vault: vaultPda.toBase58() };
+  const tx = await build(chain, payer, [SystemProgram.transfer({ fromPubkey: from, toPubkey: vaultPda, lamports })]);
+  return { vault: vaultPda.toBase58(), ...(await forPhone(tx, from, payer)) };
 }
 
 /** Squads v4 error codes (Anchor custom errors from 6000) that people can act on. */

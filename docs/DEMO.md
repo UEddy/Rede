@@ -4,9 +4,9 @@ Record on a Seeker, or on any Android phone with Phantom or Solflare installed. 
 
 Before you start:
 
-- Install the release APK from https://reved-api.eddyudotong.workers.dev/reved.apk.
+- Install the release APK from https://reved-api.eddyudotong.workers.dev/reved.apk. If Play Protect says "App blocked to protect your device", turn off "Scan apps with Play Protect" in the Play Store (profile → Play Protect → ⚙) while you install, then turn it back on.
 - In Phantom, turn on Testnet mode (Settings, Developer settings) so your wallet can own the devnet vault.
-- If the notification access switch is greyed out, follow "Is the switch greyed out?" on the Guard tab.
+- If the usage access or notification access switch is greyed out, follow "Is the switch greyed out?" on the Guard tab.
 - Set up before you record, so the video skips Android's permission screens: sign in, name a trusted person ("Ada") on the Guard tab, turn on the guard and allow each permission.
 - Then, on the You tab, tap "Sign out", so the sign-in happens on camera. The permissions stay.
 - If you have a second phone, install reved there too and keep its guard on. Copy its reved key from the bottom of its Vault tab ("Share my key"): you'll paste it as Ada's key in beat 3. The second phone also sends the scam message in beat 1.

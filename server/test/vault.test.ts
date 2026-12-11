@@ -259,10 +259,14 @@ describe("vault signed by the user's wallet (Mobile Wallet Adapter)", () => {
 
   it("lets the wallet add SOL to its vault", async () => {
     const v = await createVault(chain, payer, wallet.publicKey.toBase58(), trusted.publicKey.toBase58());
-    const d = await prepareDeposit(chain, v.multisig, wallet.publicKey.toBase58(), 250_000_000);
-    await chain.send(VersionedTransaction.deserialize(Buffer.from(walletSigns(d.tx), "base64")));
+    const before = Number(svm.getBalance(addr(wallet.publicKey)));
+    const d = await prepareDeposit(chain, payer, v.multisig, wallet.publicKey.toBase58(), 250_000_000);
+    expect(d.signer).toBe(wallet.publicKey.toBase58());
+    // The wallet only signs; reved sends it and pays the fee.
+    await submitSigned(chain, payer, walletSigns(d.tx), d.seal);
     expect((await vaultState(chain, v.multisig)).lamports).toBe(DEMO_SAVINGS_LAMPORTS + 250_000_000);
-    await expect(prepareDeposit(chain, v.multisig, wallet.publicKey.toBase58(), 9_000_000_000)).rejects.toThrow("faucet.solana.com");
+    expect(Number(svm.getBalance(addr(wallet.publicKey)))).toBe(before - 250_000_000);
+    await expect(prepareDeposit(chain, payer, v.multisig, wallet.publicKey.toBase58(), 9_000_000_000)).rejects.toThrow("faucet.solana.com");
   });
 });
 

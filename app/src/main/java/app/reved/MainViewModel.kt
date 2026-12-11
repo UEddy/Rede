@@ -322,6 +322,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Try-it panel: acts as if a call is on for two minutes. Labelled as a demo on the warning. */
     fun simulateCall() {
+        // Without the guard running nothing watches the wallet, so the call would show nothing.
+        if (!_state.value.guard.on) setGuard(true)
         guardStore.simulatedCallUntil = System.currentTimeMillis() + GuardRules.SIMULATED_CALL_MS
         refreshGuard()
     }
@@ -801,18 +803,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         "Cancelled. The SOL stays in the vault."
     }
 
-    /** Adds devnet SOL from your wallet to the vault. Your wallet signs and sends it itself. */
+    /**
+     * Adds devnet SOL from your wallet to the vault. The wallet only signs and reved sends it: Phantom
+     * in Testnet mode never answered a request to sign and send. When your wallet owns the vault,
+     * the SOL comes from it, so the wallet opens once instead of twice.
+     */
     fun deposit(host: ComponentActivity, amountSol: String) = vaultAction {
         val multisig = _state.value.vault.multisig ?: return@vaultAction null
         val sol = amountSol.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 } ?: throw IllegalArgumentException("Enter an amount of SOL.")
-        ownRequest()
-        val from = vaultWallet.connect(host).accounts.firstOrNull()?.address ?: throw IllegalStateException(DEVNET_HELP)
+        val v = _state.value.vault
+        val from = v.owner?.takeIf { v.ownerIsWallet } ?: run {
+            ownRequest()
+            vaultWallet.connect(host).accounts.firstOrNull()?.address ?: throw IllegalStateException(DEVNET_HELP)
+        }
         val lamports = Math.round(sol * 1e9)
         val before = runCatching { api.vault(multisig, _state.value.currency).lamports }.getOrNull()
             ?: (_state.value.vault.state as? Load.Ready)?.value?.lamports
-        val tx = api.prepareDeposit(multisig, from, lamports)
-        ownRequest()
-        vaultWallet.signAndSendTransactions(host, listOf(android.util.Base64.decode(tx, android.util.Base64.NO_WRAP)))
+        walletSigns(host, api.prepareDeposit(multisig, from, lamports))
         // The wallet only says it sent it. Wait until the vault's balance shows it on devnet.
         repeat(20) {
             delay(1500)
@@ -890,6 +897,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun dismissMessage() = _state.update { it.copy(message = null) }
+
+    fun dismissVaultMessage() = updateVault { it.copy(message = null) }
 
     private fun describe(e: SeekerConnectException): String? {
         val text = when (e.code) {

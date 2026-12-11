@@ -82,8 +82,9 @@ class RevedApi(private val baseUrl: () -> String) {
         Prepared.from(request("POST", "/v1/vault/${enc(multisig)}/withdraw", JSONObject().put("member", member).put("to", to).put("lamports", lamports), session))
 
     /** An unsigned transfer from your wallet into the vault; the wallet signs and sends it. */
-    suspend fun prepareDeposit(multisig: String, from: String, lamports: Long): String =
-        post("/v1/vault/${enc(multisig)}/deposit", JSONObject().put("from", from).put("lamports", lamports)).getString("tx")
+    /** The wallet only signs; reved pays the fee and sends it, like every other vault step. */
+    suspend fun prepareDeposit(multisig: String, from: String, lamports: Long): Prepared =
+        Prepared.from(post("/v1/vault/${enc(multisig)}/deposit", JSONObject().put("from", from).put("lamports", lamports)).put("index", 0))
 
     /** A transaction the wallet signed whole (Seeker Connect signTransactions). */
     /** [seal] lets the server accept a priority fee the wallet added. */

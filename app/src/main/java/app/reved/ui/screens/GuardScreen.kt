@@ -106,6 +106,8 @@ fun GuardScreen(
                 Step(1, "See when a wallet opens", "Usage access. reved only checks which app is in front, never what's on screen.", guard.usageAccess) {
                     open(Settings.ACTION_USAGE_ACCESS_SETTINGS)
                 }
+                // Newer Android versions restrict usage access for downloaded apps too.
+                if (!guard.usageAccess && Build.VERSION.SDK_INT >= 33) RestrictedSettingsHelp(step = 1)
                 Step(2, "Put the warning over your wallet", "Display over other apps, so the pause appears on top of the wallet.", guard.overlay) {
                     open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
                 }
@@ -115,7 +117,7 @@ fun GuardScreen(
                 Step(4, "Check your chats and email automatically", "Notification access. reved reads chat and email apps only, spots pushy messages on this phone, and checks links, tokens and quoted profits against CoinGecko by itself. Only a site's name, or a coin with its price, leaves the phone. Never the message.", guard.chats) {
                     open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 }
-                if (!guard.chats && Build.VERSION.SDK_INT >= 33) RestrictedSettingsHelp()
+                if (!guard.chats && Build.VERSION.SDK_INT >= 33 && guard.usageAccess) RestrictedSettingsHelp(step = 4)
                 Step(5, "Check new screenshots automatically (optional)", "Photo access. When you take a screenshot, or save a picture from WhatsApp, Telegram and the like, reved reads its text on this phone and checks any profit, link or token in it. Camera photos are left alone, and no picture leaves the phone.", guard.pictures) {
                     ask.launch(PictureWatcher.permission)
                 }
@@ -149,11 +151,12 @@ fun GuardScreen(
 }
 
 /**
- * Android 13 and later grey out notification access for apps installed outside a store, until
- * "Allow restricted settings" is turned on in the app's info page. Sideloaded judges and testers hit this.
+ * Android 13 and later grey out notification access, and on newer versions usage access too, for
+ * apps installed outside a store, until "Allow restricted settings" is turned on in the app's info
+ * page. One switch there unlocks both. Sideloaded judges and testers hit this.
  */
 @Composable
-private fun RestrictedSettingsHelp() {
+private fun RestrictedSettingsHelp(step: Int) {
     val context = LocalContext.current
     Column(
         Modifier
@@ -165,8 +168,9 @@ private fun RestrictedSettingsHelp() {
         Text("Is the switch greyed out?", style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Android blocks this for apps installed from a file. Open reved's app info, tap the \u22ee menu in the corner, " +
-                "choose \u201cAllow restricted settings\u201d, then come back and try step 4 again.",
+            "Android blocks some settings for apps installed from a file. Try the switch once, then open reved's app info, " +
+                "tap the \u22ee menu in the corner and choose \u201cAllow restricted settings\u201d. Come back and try step $step again. " +
+                "This unlocks steps 1 and 4 together.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -291,8 +295,16 @@ private fun TryIt(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(10.dp))
-        FilledTonalButton(onClick = onSimulateCall, enabled = !simulating, modifier = Modifier.fillMaxWidth()) {
-            Text(if (simulating) "Simulated call on. Now open a wallet." else "Simulate a call for 2 minutes")
+        // The pause needs the guard running; starting a simulated call switches it on.
+        FilledTonalButton(onClick = onSimulateCall, enabled = !simulating && (guard.on || guard.ready), modifier = Modifier.fillMaxWidth()) {
+            Text(
+                when {
+                    simulating && guard.on -> "Simulated call on. Now open a wallet."
+                    !guard.on && !guard.ready -> "Allow steps 1 and 2 first"
+                    guard.on -> "Simulate a call for 2 minutes"
+                    else -> "Switch the guard on and simulate a call"
+                },
+            )
         }
         Spacer(Modifier.height(8.dp))
         FilledTonalButton(onClick = onSampleChat, modifier = Modifier.fillMaxWidth()) { Text("Try a sample scam message") }

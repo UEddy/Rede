@@ -86,6 +86,29 @@ describe("checkToken (F7)", () => {
     expect(r.headline).toMatch(/^Risky: \$\S+ (is|has|can)/);
   });
 
+  it("names a copy of a listed coin's ticker, and leaves the real one alone", async () => {
+    // The fresh pump.fun token, wearing $SKR's ticker, at its own address.
+    const FAKE = "ExQRYF7hBqGnLHSWg3nbZ2zSPMNfW8qkVc5d3rTxpump";
+    const swap = (o: unknown) => JSON.parse(JSON.stringify(o).replaceAll(FRESH, FAKE).replaceAll('"GRO"', '"SKR"').replaceAll("Get Rich Once", "Seeker"));
+    const seeker = { coins: [{ id: "seeker-2", name: "Seeker", symbol: "skr", market_cap_rank: 410 }, { id: "skr-copy", name: "SKR", symbol: "SKR", market_cap_rank: null }] };
+    const copyRoutes: Route[] = [
+      [new RegExp(`/tokens/${FAKE}/info`), () => swap(fixture("token/fresh_info.json"))],
+      [new RegExp(`/tokens/${FAKE}/pools`), () => swap(fixture("token/fresh_pools.json"))],
+      [/\/search\?query=SKR/, () => seeker],
+      [/\/coins\/seeker-2\?/, () => ({ platforms: { solana: WELL_KNOWN[4][1] } })],
+      ...routes,
+    ];
+    const c = new CoinGecko({ allowPublicFallback: true, fetch: mockFetch(copyRoutes) });
+    const r = await checkToken(c, FAKE, "usd", AT);
+    expect(r.verdict).toBe("risky");
+    expect(r.copies).toEqual({ id: "seeker-2", name: "Seeker", symbol: "SKR", mint: WELL_KNOWN[4][1] });
+    expect(r.headline).toMatch(/^Risky: \$SKR isn't the real \$SKR: that one is at SKRb…ZhW3/);
+    expect(r.signals[0].text).toBe("It isn't the real $SKR (Seeker). CoinGecko lists $SKR on Solana at SKRb…ZhW3, a different address.");
+    // The real SKR is listed, so it is never compared with itself.
+    const real = await checkToken(c, WELL_KNOWN[4][1], "usd", AT);
+    expect(real.copies).toBeUndefined();
+  });
+
   it("says when an address isn't a token", async () => {
     expect((await checkToken(cg(), WALLET, "usd", AT)).verdict).toBe("not_a_token");
     expect((await checkToken(cg(), "hello", "usd", AT)).verdict).toBe("not_a_token");

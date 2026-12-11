@@ -61,6 +61,9 @@ import app.reved.ui.components.formatMoney
 import app.reved.ui.components.shortAddress
 import app.reved.ui.components.toneColors
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.Box
+import app.reved.ui.components.ActionMessage
+import androidx.compose.ui.text.style.TextOverflow
 import java.util.Locale
 
 /**
@@ -79,6 +82,7 @@ fun VaultScreen(
     onCancel: (index: Int, asTrusted: Boolean) -> Unit = { _, _ -> },
     onCancelGuarded: (Int) -> Unit = {},
     onRefresh: () -> Unit = {},
+    onDismissMessage: () -> Unit = {},
     clock: () -> Long = { System.currentTimeMillis() / 1000 },
 ) {
     val v = state.vault
@@ -95,6 +99,7 @@ fun VaultScreen(
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -134,13 +139,17 @@ fun VaultScreen(
             else -> WavyProgress(Modifier.padding(vertical = 18.dp))
         }
         if (v.busy) WavyProgress(Modifier.padding(vertical = 12.dp))
-        v.message?.let {
-            Spacer(Modifier.height(10.dp))
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
         Spacer(Modifier.height(14.dp))
         HowItWorks(v.myKey)
-        Spacer(Modifier.height(24.dp))
+        // Room for the message card, so it never hides the last thing on the page.
+        Spacer(Modifier.height(if (v.message != null) 96.dp else 24.dp))
+    }
+    ActionMessage(
+        v.message, onDismissMessage,
+        Modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = contentPadding.calculateBottomPadding() + 8.dp, start = 16.dp, end = 16.dp),
+    )
     }
 }
 
@@ -210,7 +219,7 @@ private fun DepositCard(busy: Boolean, onDeposit: (String) -> Unit) {
         Text("Add SOL from your wallet", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Your wallet signs and sends it. Free devnet SOL is at faucet.solana.com.",
+            "Your wallet signs it, and reved pays the network fee. Free devnet SOL is at faucet.solana.com.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -339,17 +348,18 @@ private fun WithdrawalCard(
                     Spacer(Modifier.width(8.dp))
                     Text("Tell $trusted")
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (demoTrusted) {
-                        OutlinedButton(onClick = { onCancel(w.index, true) }, modifier = Modifier.weight(1f), shape = CircleShape) {
-                            Text("Cancel as $trusted", maxLines = 1)
-                        }
+                if (demoTrusted) {
+                    // Full width: "Cancel as your trusted person" doesn't fit half a card.
+                    OutlinedButton(onClick = { onCancel(w.index, true) }, modifier = Modifier.fillMaxWidth().height(48.dp), shape = CircleShape) {
+                        Text("Cancel as $trusted", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    TextButton(onClick = { onCancel(w.index, false) }, modifier = Modifier.weight(1f)) { Text("Cancel it myself") }
                 }
-                // Lets you see for yourself that the wait is enforced on-chain, not by this app.
-                if (w.isTransfer) {
-                    TextButton(onClick = { onTryEarly(w.index) }, modifier = Modifier.fillMaxWidth()) { Text("Try to send it now") }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = { onCancel(w.index, false) }, modifier = Modifier.weight(1f)) { Text("Cancel it myself") }
+                    // Lets you see for yourself that the wait is enforced on-chain, not by this app.
+                    if (w.isTransfer) {
+                        TextButton(onClick = { onTryEarly(w.index) }, modifier = Modifier.weight(1f)) { Text("Try to send it now") }
+                    }
                 }
             }
             "ready" -> {

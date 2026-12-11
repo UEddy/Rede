@@ -403,7 +403,7 @@ export function createApp(deps: Deps) {
 
   app.post("/v1/vault/:multisig/deposit", vaultRoute(async (c) => {
     const b = await body(c);
-    return c.json(await prepareDeposit(chain, c.req.param("multisig"), b.from, b.lamports));
+    return c.json(await prepareDeposit(chain, await payer, c.req.param("multisig"), b.from, b.lamports));
   }));
 
   app.post("/v1/vault/:multisig/cancel", vaultRoute(async (c) => {

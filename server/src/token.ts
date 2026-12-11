@@ -54,6 +54,8 @@ export interface TokenCheck {
   mintAuthority: boolean | null;
   freezeAuthority: boolean | null;
   signals: Signal[];
+  /** When it borrows a listed coin's ticker: that coin, and its real Solana address if it has one. */
+  copies?: { id: string; name: string; symbol: string; mint: string | null };
 }
 
 const yes = (v: string | boolean | null | undefined) => (v == null || v === "unknown" ? null : v === true || v === "yes");
@@ -145,12 +147,28 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
   // not a sign of a rug. What matters with these is who is pushing you to buy.
   const established = a.coingecko_coin_id != null && liquidityUsd >= 250_000 && days != null && days >= 30 && !yes(a.is_honeypot);
 
+  // A token CoinGecko doesn't list that wears a listed coin's ticker ($SKR, $JUP, $BONK) is
+  // the oldest trick in a pump group: check which coin the ticker belongs to, and where it lives.
+  const copies = a.coingecko_coin_id ? null : await copiedCoin(cg, a.symbol, mint);
+  if (copies) out.copies = copies;
+
   const s: Signal[] = [];
   const dangers: string[] = [];
   const cautions: string[] = [];
   const danger = (text: string, why: string) => { s.push({ level: "danger", text }); dangers.push(why); };
   const caution = (text: string, why: string) => { s.push({ level: "caution", text }); cautions.push(why); };
 
+  if (copies?.mint) {
+    danger(
+      `It isn't the real $${copies.symbol} (${copies.name}). CoinGecko lists $${copies.symbol} on Solana at ${short(copies.mint)}, a different address.`,
+      `isn't the real $${copies.symbol}: that one is at ${short(copies.mint)}`,
+    );
+  } else if (copies) {
+    caution(
+      `It uses the ticker of ${copies.name} ($${copies.symbol}), which CoinGecko lists, but CoinGecko doesn't list this token as that coin.`,
+      `borrows the ticker of ${copies.name}`,
+    );
+  }
   if (yes(a.is_honeypot)) danger("CoinGecko flags it as a honeypot: you can buy it but not sell it.", "is flagged as a honeypot");
   if (out.mintAuthority) {
     if (established) s.push({ level: "caution", text: "Its issuer can still mint more, as with most stablecoins and project tokens." });
@@ -217,6 +235,37 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
     out.headline = `${label} is ${a.coingecko_coin_id ? "a coin CoinGecko lists" : "an established token"}${traded} and has ${money(liq.amount, liq.currency)} ${inPools}. Real coins get pushed in scams too: nobody honest rushes you to buy.`;
   }
   return out;
+}
+
+/**
+ * The listed coin whose ticker [symbol] borrows: an exact ticker match among CoinGecko's ranked
+ * coins, with its Solana address when it has one. Null when the ticker is nobody's, or is this
+ * very token's. Any lookup failure means no answer, never a false alarm.
+ */
+async function copiedCoin(cg: CoinGecko, symbol: string | null, mint: string) {
+  const sym = symbol?.trim().replace(/^\$/, "");
+  if (!sym || sym.length < 2 || sym.length > 12) return null;
+  try {
+    const res = await cg.get<{ coins?: { id: string; name: string; symbol: string; market_cap_rank: number | null }[] }>("/search", { query: sym }, 3600);
+    const coin = (res.coins ?? [])
+      .filter((c) => c.symbol.toLowerCase() === sym.toLowerCase() && c.market_cap_rank != null && c.market_cap_rank <= 1500)
+      .sort((x, y) => x.market_cap_rank! - y.market_cap_rank!)[0];
+    if (!coin) return null;
+    const detail = await cg.get<{ platforms?: Record<string, string | null> }>(
+      `/coins/${encodeURIComponent(coin.id)}`,
+      { localization: "false", tickers: "false", market_data: "false", community_data: "false", developer_data: "false" },
+      24 * 3600,
+    );
+    const real = detail.platforms?.solana || null;
+    if (real === mint) return null;
+    return { id: coin.id, name: coin.name, symbol: coin.symbol.toUpperCase(), mint: real };
+  } catch {
+    return null;
+  }
+}
+
+function short(a: string) {
+  return `${a.slice(0, 4)}…${a.slice(-4)}`;
 }
 
 /** "a, b and c" */

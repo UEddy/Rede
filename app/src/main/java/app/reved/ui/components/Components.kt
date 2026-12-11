@@ -43,6 +43,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -102,6 +104,37 @@ fun RevedCard(
         shape = MaterialTheme.shapes.large,
     ) {
         Column(Modifier.padding(padding), content = content)
+    }
+}
+
+/**
+ * What an action just did, floating above the bottom bar so it shows wherever the screen is
+ * scrolled. Stays until dismissed or the next action replaces it.
+ */
+@Composable
+fun ActionMessage(text: String?, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    AnimatedVisibility(
+        visible = text != null,
+        modifier = modifier,
+        enter = fadeIn(tween(180)) + androidx.compose.animation.slideInVertically(tween(220)) { it / 2 },
+        exit = fadeOut(tween(150)),
+    ) {
+        var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(text.orEmpty()) }
+        if (text != null) shown = text
+        Surface(
+            modifier = Modifier.fillMaxWidth().semantics { this.liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            shape = MaterialTheme.shapes.large,
+            shadowElevation = 6.dp,
+        ) {
+            Row(Modifier.padding(start = 20.dp, top = 6.dp, bottom = 6.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(shown, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
+                androidx.compose.material3.TextButton(onClick = onDismiss) {
+                    Text("OK", color = MaterialTheme.colorScheme.inversePrimary)
+                }
+            }
+        }
     }
 }
 

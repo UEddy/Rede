@@ -7,7 +7,7 @@ reved is crypto scam protection for Solana Seeker. It notices when someone is pr
 Built for the Long Tail hackathon, Seeker Mobile Apps with CoinGecko Data track.
 
 - **Website:** https://reved-api.eddyudotong.workers.dev
-- **Download the APK:** https://reved-api.eddyudotong.workers.dev/reved.apk (signed release, 17 MB, arm64, Android 8 or later)
+- **Download the APK:** https://reved-api.eddyudotong.workers.dev/reved.apk (signed release, 17 MB, arm64, Android 8 or later). In some countries Google Play Protect blocks apps installed from a browser if they can read notifications. If it says "App blocked to protect your device", turn off Play Store → profile → Play Protect → ⚙ → "Scan apps with Play Protect" while you install, then turn it back on, or install with `adb install reved.apk`. Installs through the Solana dApp Store aren't affected.
 - **Privacy note:** [PRIVACY.md](PRIVACY.md)
 - **Demo script:** [docs/DEMO.md](docs/DEMO.md)
 
@@ -158,7 +158,7 @@ A signed release needs `revedStoreFile`, `revedStorePassword`, `revedKeyAlias` a
 ```
 cd server
 npm install
-npm test                  # 103 tests, including the real Squads v4 program running in LiteSVM
+npm test                  # 104 tests, including the real Squads v4 program running in LiteSVM
 npm run dev               # local server on Node
 npm run vault:live        # live vault run on devnet (about 2.5 minutes)
 ```
@@ -169,17 +169,17 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 
 ## Tests
 
-- **API: 103 tests.**
+- **API: 104 tests.**
   - Fake-site scoring, including wallets, Solana apps, short brands and plain words that must not be flagged.
   - Profit-claim checks, including dateless entries, dated gains, old dates and leverage.
   - Seeker Genesis Token checks and fake SKR, from recorded mainnet data.
-  - Token checks, from CoinGecko onchain data recorded for a pump.fun token 11 minutes after launch, a new Meteora pool, and BONK.
+  - Token checks, from CoinGecko onchain data recorded for a pump.fun token 11 minutes after launch, a new Meteora pool, and BONK, and a copy that wears $SKR's ticker at another address.
   - Sign-in replay, test SOL grants (once per wallet, the daily allowance, Genesis Token and SKR holders) and the withdrawal limit.
   - Sign-In With Solana.
   - Wallet pricing.
   - The breach feed.
   - The vault, run against the real Squads v4 program in LiteSVM: create, wait, early send refused, cancel by the trusted person, send after the wait, refusals for non-members and foreign signers, a wallet-signed vault that refuses changed or unsigned transactions, and deposits.
-- **App: 86 tests.**
+- **App: 89 tests.**
   - Pressure rules, against tuned, holdout and blind scam sets, real ordinary SMS, and whole conversations.
   - Conversation memory and the slow-scam demo.
   - Screenshot parsing.
@@ -189,13 +189,23 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
   - The NaCl crypto used by the Phantom fallback.
   - Screenshot tests of the main screens (in [docs/screens](docs/screens)), including dark mode, a small screen and large text.
 
+## Tested on a real phone
+
+On 11 December 2026, on an Android 17 phone with Phantom in Testnet mode, installed from the APK link:
+
+- The pause came up over Phantom during a simulated call, so Android 15 and later still let the guard show it.
+- Phantom connected on devnet and now owns the vault reved made for it.
+- Phantom signed a withdrawal. "Try to send it now" got Solana's refusal ("the wait isn't over yet"), with nothing to sign. After the 2-minute wait, Phantom signed the send and the SOL left the vault.
+- Adding SOL from the wallet stalled: Phantom never showed the request to sign and send. Adding SOL now asks the wallet only to sign, like every other step, and reved sends it.
+- Both usage access and notification access were greyed out until "Allow restricted settings" was turned on, and Play Protect blocked the first install. The Guard tab and the download note above cover both.
+
 ## Honest limits
 
 - The vault runs on **devnet**. You pick a 24-hour wait, or 2 minutes to demo it. Mainnet needs only a config change, but it hasn't been audited.
 - The trusted person can cancel every withdrawal, and there is no way around them: removing them is a vault change, and they can cancel that too. That is the point (a scammer holding your wallet can't skip them either), but it means someone who refuses forever keeps the SOL in the vault. Nothing is lost, and nobody else can take it out. The app says this where you add them.
 - In the demo, the trusted person's key is a stand-in on the same phone, so one person can show the alert and the cancel. In real use, the alert and the cancel happen on the trusted person's own phone. Once their phone has found a vault it guards, it checks every minute while reved's guard is on, and about every 15 minutes otherwise (Android decides the exact time). A phone that guards no vault asks every half hour and whenever reved opens, and every minute for a day after its owner taps "Share my key", since that is when someone is about to name it.
 - Chat and email scanning sees what apps put in their notifications. A message that only shows "New message" can't be checked. A picture in a chat is read once it's saved to the phone (WhatsApp saves them by default) or once you screenshot it, not straight from the notification.
-- On Android 13 and later, an app installed outside a store has to be allowed "restricted settings" before it can read notifications. The Guard tab shows how. Installs from an app store usually skip this step.
+- On Android 13 and later, an app installed outside a store has to be allowed "restricted settings" before it can read notifications, and on newer versions before it gets usage access too. The Guard tab shows how. Installs from an app store usually skip this step.
 - The server derives its devnet fee payer from the session secret, so rotating that secret means funding a new fee payer. The devnet faucet no longer serves scripts, so the fee payer is topped up by hand. Below 1 test SOL it stops giving the 0.05 SOL starter and keeps the rest for network fees.
 - The guard runs as a foreground service. With the screen on and nothing pushing you, it reads its own stored signals every 2 seconds and doesn't ask Android which app is open. Only during a call, a remote-control session or the hour after a pushy chat does it check the open app every 0.7 seconds, so it catches a wallet before you can type in it. With the screen off it does neither. That costs some battery during those windows, and very little otherwise; it hasn't been measured on a Seeker yet.
 - The breach list is written by hand and updated with the app, not pulled from a live source.
