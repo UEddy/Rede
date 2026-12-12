@@ -43,7 +43,7 @@ Each shot gives what to do, then what to say over it.
 
 **Say:** "One thing a scammer still can't rush: my savings. They sit in a Squads vault on Solana that my wallet owns. Every withdrawal waits, on-chain, and Ada can cancel it."
 
-**Do:** Start a withdrawal and approve it in your wallet. Tap "Try to send it now": Solana runs the send as a dry run, with nothing to sign, and refuses. Then show Ada's phone (or the stand-in alert on this one): "A withdrawal is waiting". Cancel it there.
+**Do:** Start a withdrawal and approve it in your wallet. Tap "Send early": Solana runs the send as a dry run, with nothing to sign, and refuses. Then show Ada's phone (or the stand-in alert on this one): "A withdrawal is waiting". Cancel it there.
 
 **Say:** "I start a withdrawal. Sending it early? Solana refuses. Ada's phone was told by itself, and one tap from her cancels it."
 
