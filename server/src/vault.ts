@@ -192,6 +192,8 @@ export interface Withdrawal {
   approvedAt: number | null;
   readyAt: number | null;
   closedAt: number | null;
+  /** Who cancelled it, for a cancelled withdrawal: the owner, or the trusted person stepping in. */
+  cancelledBy?: string | null;
 }
 
 export async function vaultState(chain: Chain, multisigS: unknown, nowSec = Math.floor(Date.now() / 1000)) {
@@ -207,7 +209,8 @@ export async function vaultState(chain: Chain, multisigS: unknown, nowSec = Math
     if (!txInfo) continue;
     const item = readItem(txInfo, ms.timeLock);
     const transfer = item.transfer;
-    const status = propInfo ? multisig.accounts.Proposal.fromAccountInfo(propInfo)[0].status : null;
+    const proposal = propInfo ? multisig.accounts.Proposal.fromAccountInfo(propInfo)[0] : null;
+    const status = proposal?.status ?? null;
     const at = (s: { timestamp?: unknown } | null) => (s && "timestamp" in s ? Number(s.timestamp) : null);
     let w: Withdrawal = { index: i, kind: item.kind, change: item.change, status: "pending", lamports: transfer?.lamports ?? null, to: transfer?.to ?? null, approvedAt: null, readyAt: null, closedAt: null };
     switch (status?.__kind) {
@@ -221,7 +224,7 @@ export async function vaultState(chain: Chain, multisigS: unknown, nowSec = Math
         w = { ...w, status: "sent", closedAt: at(status) };
         break;
       case "Cancelled":
-        w = { ...w, status: "cancelled", closedAt: at(status) };
+        w = { ...w, status: "cancelled", closedAt: at(status), cancelledBy: proposal?.cancelled[0]?.toBase58() ?? null };
         break;
       case "Rejected":
         w = { ...w, status: "rejected", closedAt: at(status) };
