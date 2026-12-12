@@ -56,6 +56,10 @@ class RevedApi(private val baseUrl: () -> String, private val checker: () -> Str
     // this phone signs it as a vault member.
 
     /** F7: a Solana token someone is pushing, checked with CoinGecko's onchain data. */
+    /** A coin offered in a chat at the seller's price: only the ticker and that price are sent. */
+    suspend fun offer(asset: String, priceUsd: Double, currency: String): OfferCheck =
+        OfferCheck.from(get("/v1/offer?asset=${enc(asset)}&price=${enc(java.math.BigDecimal(priceUsd).round(java.math.MathContext(6)).toPlainString())}&currency=${enc(currency)}"))
+
     suspend fun token(mint: String, currency: String): TokenCheck =
         TokenCheck.from(get("/v1/token?mint=${enc(mint)}&currency=${enc(currency)}"))
 
@@ -65,14 +69,17 @@ class RevedApi(private val baseUrl: () -> String, private val checker: () -> Str
         }
 
     /** Vaults this reved key guards, each with the withdrawals waiting on it. [sign] signs with that key. */
-    suspend fun guarding(member: String, sign: (ByteArray) -> ByteArray): List<Guarded> {
+    suspend fun guarding(member: String, currency: String, sign: (ByteArray) -> ByteArray): List<Guarded> {
         val minute = System.currentTimeMillis() / 60_000
         val sig = java.util.Base64.getEncoder().encodeToString(sign("reved: $member checks its vaults at $minute".toByteArray()))
-        val vaults = get("/v1/guarding?member=${enc(member)}&at=$minute&sig=${enc(sig)}").optJSONArray("vaults") ?: JSONArray()
+        val j = get("/v1/guarding?member=${enc(member)}&at=$minute&sig=${enc(sig)}&currency=${enc(currency)}")
+        val vaults = j.optJSONArray("vaults") ?: JSONArray()
+        val solPrice = j.takeIf { it.has("solPrice") && !it.isNull("solPrice") }?.getDouble("solPrice")
+        val cur = j.optString("currency", currency)
         return List(vaults.length()) { i ->
             val v = vaults.getJSONObject(i)
             val ws = v.optJSONArray("waiting") ?: JSONArray()
-            Guarded(v.getString("multisig"), List(ws.length()) { k -> VaultState.withdrawal(ws.getJSONObject(k)) })
+            Guarded(v.getString("multisig"), List(ws.length()) { k -> VaultState.withdrawal(ws.getJSONObject(k)) }, solPrice, cur)
         }
     }
 
@@ -168,16 +175,29 @@ data class WalletValue(
     val sol: Double,
     val tokens: Int,
     val unpriced: Int,
+    /** Real SKR in the wallet, and its value in [currency] (null if CoinGecko couldn't price it). */
+    val skr: Double = 0.0,
+    val skrValue: Double? = null,
 ) {
     companion object {
-        fun from(j: JSONObject) = WalletValue(
-            total = j.getDouble("total"),
-            totalUsd = j.getDouble("totalUsd"),
-            currency = j.getString("currency"),
-            sol = j.getDouble("sol"),
-            tokens = j.optJSONArray("holdings")?.length() ?: 0,
-            unpriced = j.optInt("unpriced"),
-        )
+        fun from(j: JSONObject): WalletValue {
+            val total = j.getDouble("total")
+            val totalUsd = j.getDouble("totalUsd")
+            val holdings = j.optJSONArray("holdings")
+            val skr = holdings?.let { h -> (0 until h.length()).map { h.getJSONObject(it) }.firstOrNull { it.optString("mint") == SeekerStatus.SKR_MINT } }
+            val skrUsd = skr?.takeIf { !it.isNull("valueUsd") }?.getDouble("valueUsd")
+            return WalletValue(
+                total = total,
+                totalUsd = totalUsd,
+                currency = j.getString("currency"),
+                sol = j.getDouble("sol"),
+                tokens = holdings?.length() ?: 0,
+                unpriced = j.optInt("unpriced"),
+                skr = skr?.optDouble("amount", 0.0) ?: 0.0,
+                // Holdings are priced in USD; the total is in the person's currency.
+                skrValue = skrUsd?.let { if (totalUsd > 0) it * total / totalUsd else null },
+            )
+        }
     }
 }
 
@@ -394,7 +414,8 @@ data class Withdrawal(
     val isTransfer get() = kind == "transfer"
 }
 
-data class Guarded(val multisig: String, val waiting: List<Withdrawal>)
+/** [solPrice] is CoinGecko's SOL price in [currency], for showing what a withdrawal is worth. */
+data class Guarded(val multisig: String, val waiting: List<Withdrawal>, val solPrice: Double? = null, val currency: String = "usd")
 
 data class VaultState(
     val multisig: String,
@@ -477,5 +498,20 @@ data class AlertsFeed(val alerts: List<SafetyAlert>, val basics: List<String>) {
                 j.optJSONArray("basics").strings(),
             )
         }
+    }
+}
+
+/** CoinGecko's live price beside the price a chat offers a coin at ("OTC", "presale"). */
+data class OfferCheck(val verdict: String, val symbol: String?, val headline: String, val belowPct: Int?) {
+    /** Far under the market, or a coin no market lists: either way, bait. */
+    val risky get() = verdict == "below_market" || verdict == "unlisted"
+
+    companion object {
+        fun from(j: JSONObject) = OfferCheck(
+            verdict = j.getString("verdict"),
+            symbol = j.optJSONObject("coin")?.optString("symbol")?.takeIf { it.isNotEmpty() },
+            headline = j.getString("headline"),
+            belowPct = if (j.has("belowPct")) j.getInt("belowPct") else null,
+        )
     }
 }

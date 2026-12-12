@@ -18,6 +18,7 @@ import app.reved.guard.GuardService
 import app.reved.guard.GuardStore
 import app.reved.net.RevedApi
 import app.reved.net.Withdrawal
+import app.reved.ui.components.formatMoney
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,14 +44,14 @@ object GuardianWatch {
         var guards = false
         for ((key, standIn) in keys) {
             if (!key.exists) continue
-            val vaults = api.guarding(key.address, key::sign)
+            val vaults = api.guarding(key.address, GuardStore(context).currency ?: "usd", key::sign)
             guards = guards || vaults.isNotEmpty()
             for (vault in vaults) {
                 for (w in vault.waiting) {
                     val id = "${vault.multisig}:${w.index}"
                     if (seen.contains(id)) continue
                     seen.edit().putLong(id, System.currentTimeMillis()).apply()
-                    notify(context, vault.multisig, w, standIn, NOTIFY_BASE + (id.hashCode() and 0xFF))
+                    notify(context, vault.multisig, w, standIn, NOTIFY_BASE + (id.hashCode() and 0xFF), vault.solPrice, vault.currency)
                 }
             }
         }
@@ -73,6 +74,13 @@ object GuardianWatch {
     fun shared(context: Context, now: Long = System.currentTimeMillis()) =
         context.getSharedPreferences("guardian_seen", Context.MODE_PRIVATE).edit().putLong(SHARED_AT, now).apply()
 
+    /** "0.8 SOL (about $152)": the amount, and what it's worth at CoinGecko's price when known. */
+    internal fun alertAmount(lamports: Long?, solPrice: Double?, currency: String): String {
+        val sol = lamports?.let { String.format(Locale.US, "%.3f SOL", it / 1e9).replace(Regex("""\.?0+ SOL$"""), " SOL") } ?: return "SOL"
+        val worth = solPrice?.takeIf { it > 0 }?.let { formatMoney(lamports / 1e9 * it, currency) } ?: return sol
+        return "$sol (about $worth)"
+    }
+
     private const val GUARDS = "~guards"
     private const val CHECKED_AT = "~checkedAt"
     private const val IDLE_MS = 30 * 60_000L
@@ -82,9 +90,9 @@ object GuardianWatch {
     /** Whether there's a key on this phone that could be someone's trusted person. */
     fun anyKey(context: Context) = DeviceKey.mine(context).exists || DeviceKey.demoTrusted(context).exists
 
-    private fun notify(context: Context, multisig: String, w: Withdrawal, standIn: Boolean, id: Int) {
+    private fun notify(context: Context, multisig: String, w: Withdrawal, standIn: Boolean, id: Int, solPrice: Double? = null, currency: String = "usd") {
         GuardService.createChannels(context)
-        val amount = w.lamports?.let { String.format(Locale.US, "%.3f SOL", it / 1e9).replace(Regex("""\.?0+ SOL$"""), " SOL") } ?: "SOL"
+        val amount = alertAmount(w.lamports, solPrice, currency)
         val open = PendingIntent.getActivity(
             context, id,
             Intent(Intent.ACTION_VIEW, Uri.parse("reved://vault?m=$multisig"), context, MainActivity::class.java)

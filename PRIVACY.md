@@ -17,6 +17,7 @@ The server is the reved API, which runs on Cloudflare Workers. It is the only se
 | A link's address | A link appears in a message or a new screenshot, or you check one | To compare its domain with the exchanges CoinGecko tracks |
 | A token's address | A message or a new screenshot pushes a Solana token, or you check one | To read its pools, holders and settings from CoinGecko's onchain data |
 | The coin, price, date and gain read from a screenshot or a message | A new screenshot or saved chat picture quotes profits, you check one, or a chat message quotes profits | To compare them with CoinGecko's price history |
+| The coin a message offers and the price it asks | A chat message or screenshot offers a coin at its own price ("OTC", "presale", "discount"), or you paste one in Check | To compare it with CoinGecko's live price |
 | Your wallet address | You connect your wallet | To show what your wallet is worth, priced by CoinGecko |
 | A signed sign-in message | You sign in with your wallet | To prove the wallet is yours. reved never sees your keys |
 | Vault keys and signed transactions | You use the Cool-off Vault | To build and send the vault's Solana transactions |

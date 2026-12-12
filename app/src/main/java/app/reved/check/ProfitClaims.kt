@@ -209,6 +209,33 @@ object ProfitClaims {
         return null
     }
 
+    /** A coin offered at the seller's own price: "selling SKR at $0.02", "$GROK presale 0.004 USDT". */
+    data class Offer(val asset: String, val priceUsd: Double)
+
+    private val OFFER = Regex(
+        """(?i)\b(otc|over[\s-]the[\s-]counter|pre-?sale|private\s+sale|seed\s+round|whitelist|allocation|selling|discount\w*|below\s+(the\s+)?market|under\s+(the\s+)?market|wholesale|bulk\s+(deal|price|buy))\b""",
+    )
+    private val OFFER_PRICE = Regex("""(?i)(?:\bat|\bfor|@|\bonly|\bprice:?)\s*(?:\$\s?($NUMBER)|($NUMBER)\s?(?:usdt|usdc|usd)\b|($NUMBER)\s?(?:each|per|/\s?(?:coin|token)))""")
+    private val CASHTAG = Regex("""\$([A-Za-z][A-Za-z0-9]{1,9})\b""")
+    private val STABLES = setOf("USDT", "USDC", "USD", "BUSD", "FDUSD", "DAI", "PYUSD", "EUR", "USDS")
+
+    /**
+     * The coin a message offers and the price it asks per coin, in USD, when the message reads as
+     * an offer (OTC, presale, discount, "selling"). The price per coin is the smallest figure
+     * offered, so "minimum $500, SKR at $0.02" reads $0.02. Stablecoins are the payment, not the offer.
+     */
+    fun offer(text: String): Offer? {
+        if (!OFFER.containsMatchIn(text)) return null
+        val asset = text.lines().firstNotNullOfOrNull { assetIn(it) }
+            ?: CASHTAG.findAll(text).map { it.groupValues[1].uppercase(Locale.ROOT) }.firstOrNull { it !in STABLES }
+            ?: return null
+        if (asset in STABLES) return null
+        val offered = OFFER_PRICE.findAll(text).mapNotNull { m -> parseNumber(m.groupValues.drop(1).first { it.isNotEmpty() }) }
+            .filter { it > 0 }.minOrNull()
+        val price = offered ?: quotedUsdPrice(text) ?: return null
+        return Offer(asset, price)
+    }
+
     /**
      * What to say when a message's price for a token is far from its live price on CoinGecko: a
      * pump group quoting a "launch price" that is already gone, or a fake chart. Within half or

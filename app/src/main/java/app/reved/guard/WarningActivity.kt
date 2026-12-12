@@ -83,6 +83,7 @@ import app.reved.ui.components.MarkIcon
 import app.reved.ui.theme.tightHyphens
 import app.reved.net.Tone
 import app.reved.chat.ChatScanner
+import app.reved.check.ProfitClaims
 import app.reved.chat.PressureRules
 import app.reved.ui.components.formatMoney
 import app.reved.ui.rememberHaptics
@@ -123,10 +124,19 @@ class WarningActivity : ComponentActivity() {
                     val target = store.chatTarget
                     val mint = target?.takeIf { mintLike.matches(it) } ?: PressureRules.mints(chat.quote).firstOrNull()
                     val link = target?.takeIf { mint == null && linkLike.matches(it) }
-                    if (mint == null && link == null) return@LaunchedEffect
+                    val offer = if (mint == null && link == null) ProfitClaims.offer(chat.quote) else null
+                    if (mint == null && link == null && offer == null) return@LaunchedEffect
                     sent = Load.Loading
                     sent = runCatching {
-                        if (mint != null) {
+                        if (offer != null) {
+                            val o = api.offer(offer.asset, offer.priceUsd, store.currency)
+                            SentCheck(
+                                "The offer in that message", "$" + (o.symbol ?: offer.asset), o.headline,
+                                if (o.risky) Tone.Danger else Tone.Safe, onchain = false,
+                                // The card shows the first sentence; the reason follows as a line of its own.
+                                also = listOfNotNull(o.headline.substringAfter(". ", "").takeIf { it.isNotBlank() && o.risky }),
+                            )
+                        } else if (mint != null) {
                             val t = api.token(mint, store.currency)
                             val gap = ChatScanner.tokenPriceGap(chat.quote, t)
                             SentCheck(
@@ -277,9 +287,16 @@ fun WarningScreen(
                         stake is Load.Ready -> buildAnnotatedString {
                             append("You opened $wallet, with ")
                             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)) { append(formatMoney(stake.value.total, stake.value.currency)) }
+                            append(" in it")
+                            // A Seeker owner's SKR is often most of it, and fake airdrops go after exactly that.
+                            stake.value.skrValue?.takeIf { it >= 1 && stake.value.total > 0 }?.let { v ->
+                                append(", ")
+                                append(formatMoney(v, stake.value.currency))
+                                append(" of that in SKR")
+                            }
                             append(
-                                if (sent !is Load.Idle || short) " in it. Once it’s sent, nobody can reverse it."
-                                else " in it. Real banks, exchanges and support teams never need you to send or buy crypto while they wait.",
+                                if (sent !is Load.Idle || short) ". Once it’s sent, nobody can reverse it."
+                                else ". Real banks, exchanges and support teams never need you to send or buy crypto while they wait.",
                             )
                         }
                         sent !is Load.Idle -> AnnotatedString("You opened $wallet. Nobody real rushes you to buy.")

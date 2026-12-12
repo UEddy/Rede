@@ -99,6 +99,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import app.reved.Load
 import app.reved.net.PlatformResult
+import app.reved.net.OfferCheck
 import app.reved.net.TokenCheck
 import app.reved.net.Tone
 import app.reved.ui.components.Attribution
@@ -134,7 +135,7 @@ fun CheckScreen(
 
     val scroll = rememberScrollState()
     val current = when (mode) {
-        CheckMode.Site -> if (state.token !is Load.Idle) state.token else state.platform
+        CheckMode.Site -> if (state.offer !is Load.Idle) state.offer else if (state.token !is Load.Idle) state.token else state.platform
         CheckMode.Screenshot -> state.screenshot
     }
     // With an answer on screen the page tightens up: title, tabs, field, verdict. The intro and the
@@ -158,7 +159,7 @@ fun CheckScreen(
         Text("Reality check", style = MaterialTheme.typography.displaySmall)
         Spacer(Modifier.height(6.dp))
         Text(
-            "Paste a link or coin, or choose a profits screenshot.",
+            "Paste a link, a coin or an offer, or choose a profits screenshot.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -169,15 +170,17 @@ fun CheckScreen(
         when (mode) {
             CheckMode.Site -> {
                 // The go button lives in the field: no greyed-out slab sitting above an answer.
-                InputField(site, { site = it }, "A website or token address", KeyboardType.Uri) { keyboard?.hide(); onCheckSite(site) }
+                InputField(site, { site = it }, "A website, token or offer", KeyboardType.Uri) { keyboard?.hide(); onCheckSite(site) }
                 Spacer(Modifier.height(16.dp))
                 Box(Modifier.onGloballyPositioned { resultTop = it.positionInParent().y.toInt() })
-                if (state.token !is Load.Idle) {
+                if (state.offer !is Load.Idle) {
+                    Result(state.offer, haptics::confirm, haptics::reject, { if (it.risky) Tone.Danger else Tone.Safe }) { OfferCard(it, state.guard.trustedName) }
+                } else if (state.token !is Load.Idle) {
                     Result(state.token, haptics::confirm, haptics::reject, { it.tone }) { TokenCard(it, state.guard.trustedName) }
                 } else {
                     Result(state.platform, haptics::confirm, haptics::reject, { it.tone }) { PlatformCard(it, state.guard.trustedName) }
                 }
-                if (state.token is Load.Ready || state.platform is Load.Ready) {
+                if (state.token is Load.Ready || state.platform is Load.Ready || state.offer is Load.Ready) {
                     // A clear way back to an empty field, instead of blank space under the verdict.
                     TextButton(
                         onClick = { site = ""; onClear() },
@@ -378,6 +381,26 @@ private fun PlatformCard(r: PlatformResult, trusted: String = "") {
     }
 }
 
+/** A coin offered at the seller's price ("OTC", "presale"), beside CoinGecko's live price. */
+@Composable
+private fun OfferCard(r: OfferCheck, trusted: String = "") {
+    val chip = when (r.verdict) {
+        "below_market" -> "Below market"
+        "unlisted" -> "Not listed"
+        else -> "Market price"
+    }
+    val tone = if (r.risky) Tone.Danger else Tone.Safe
+    val text = r.headline.replace(Regex("^[A-Z][a-z]+: "), "")
+    val title = text.substringBefore(". ", text).let { if (it == text) it else "$it." }
+    val rest = text.substringAfter(". ", "").takeIf { it.isNotBlank() }
+    VerdictCard(tone, chip, title, null, tell = tell(trusted, text)) {
+        r.symbol?.let { Text("$$it", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        rest?.let {
+            Spacer(Modifier.height(6.dp))
+            ReasonRow(tone, it)
+        }
+    }
+}
 
 /** F7: a token someone is pushing, read from CoinGecko's onchain data. */
 @Composable

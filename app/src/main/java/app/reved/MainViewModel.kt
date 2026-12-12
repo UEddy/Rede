@@ -27,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import app.reved.ui.screens.CheckMode
 import app.reved.net.PlatformResult
+import app.reved.net.OfferCheck
 import app.reved.net.TokenCheck
 import app.reved.net.RevedApi
 import app.reved.net.SeekerStatus
@@ -96,6 +97,8 @@ data class AppState(
     val seeker: Load<SeekerStatus> = Load.Idle,
     val platform: Load<PlatformResult> = Load.Idle,
     val token: Load<TokenCheck> = Load.Idle,
+    /** A pasted message offering a coin ("OTC", "presale"), against CoinGecko's live price. */
+    val offer: Load<OfferCheck> = Load.Idle,
     val screenshot: Load<ScreenshotCheck> = Load.Idle,
     val vault: VaultUi = VaultUi(),
     /** Breaches to know about, newest first, marked when they touch an app on this phone. */
@@ -591,10 +594,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun checkPlatform(url: String) = viewModelScope.launch {
         if (url.isBlank()) return@launch
+        // A pasted message that offers a coin at the seller's price: check that price, not a site.
+        val offer = url.trim().takeIf { it.contains(' ') }?.let { ProfitClaims.offer(it) }
+        if (offer != null) {
+            _state.update { it.copy(platform = Load.Idle, token = Load.Idle, offer = Load.Loading) }
+            val r = runCatching { api.offer(offer.asset, offer.priceUsd, _state.value.currency) }
+            r.getOrNull()?.let {
+                protection.add(ProtectionEvent.TokenChecked)
+                if (it.risky) protection.add(ProtectionEvent.TokenCaught)
+            }
+            _state.update { s -> s.copy(offer = r.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "Check failed.") })) }
+            return@launch
+        }
         // A bare Solana address is a token someone wants you to buy, not a website.
         val mint = url.trim().takeIf { it.matches(Regex("""[1-9A-HJ-NP-Za-km-z]{32,44}""")) }
         if (mint != null) {
-            _state.update { it.copy(platform = Load.Idle, token = Load.Loading) }
+            _state.update { it.copy(platform = Load.Idle, token = Load.Loading, offer = Load.Idle) }
             val t = runCatching { api.token(mint, _state.value.currency) }
             t.getOrNull()?.let {
                 protection.add(ProtectionEvent.TokenChecked)
@@ -603,7 +618,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _state.update { s -> s.copy(token = t.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "Check failed.") })) }
             return@launch
         }
-        _state.update { it.copy(platform = Load.Loading, token = Load.Idle) }
+        _state.update { it.copy(platform = Load.Loading, token = Load.Idle, offer = Load.Idle) }
         val r = runCatching { api.platform(url.trim()) }
         r.getOrNull()?.let {
             protection.add(ProtectionEvent.LinkChecked)
@@ -678,7 +693,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun showScreenshotMode() = _state.update { it.copy(checkPrefill = CheckPrefill("", CheckMode.Screenshot)) }
 
-    fun clearChecks() = _state.update { it.copy(platform = Load.Idle, token = Load.Idle, screenshot = Load.Idle) }
+    fun clearChecks() = _state.update { it.copy(platform = Load.Idle, token = Load.Idle, offer = Load.Idle, screenshot = Load.Idle) }
 
     fun setApiBase(url: String) {
         prefs.edit().putString("apiBase", url.trim()).apply()

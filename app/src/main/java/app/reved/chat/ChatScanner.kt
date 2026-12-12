@@ -142,7 +142,23 @@ object ChatScanner {
             }
         }
 
-        val claims = ProfitClaims.parse(text)
+        // A coin offered at the seller's price ("OTC", "presale", "discount"), against CoinGecko's live price.
+        var offerCaught = false
+        ProfitClaims.offer(text)?.let { o ->
+            val key = "seen.offer.${o.asset}.${o.priceUsd}"
+            if (!force && now - prefs.getLong(key, 0) < RECHECK_MS || !allowed()) return@let
+            val r = runCatching { api.offer(o.asset, o.priceUsd, store.currency ?: "usd") }.getOrNull() ?: run { failed = true; null } ?: return@let
+            prefs.edit { putLong(key, now) }
+            store.recordScan(app, r.symbol?.let { "$$it" } ?: o.asset, r.headline, now, flagged = r.risky)
+            log.add(ProtectionEvent.TokenChecked, now)
+            if (r.risky) {
+                offerCaught = true
+                log.add(ProtectionEvent.TokenCaught, now)
+                alert(context, store, app, noun, text, text, r.headline, now)
+            }
+        }
+
+        val claims = if (offerCaught) emptyList() else ProfitClaims.parse(text)
         if (claims.isNotEmpty() && allowed()) {
             val r = runCatching { api.claims(claims) }.getOrNull()
             if (r == null) failed = true

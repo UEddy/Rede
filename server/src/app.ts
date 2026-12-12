@@ -5,6 +5,7 @@ import { durableLedger, memoryLedger, type DoNamespace, type Ledger } from "./le
 import { latestAlerts } from "./alerts.js";
 import { checkClaim, type Claim } from "./claims.js";
 import { checkToken } from "./token.js";
+import { checkOffer } from "./offer.js";
 import { ICON_PNG_BASE64 } from "./icon.js";
 import { CoinGecko, CoinGeckoError, type FetchLike } from "./coingecko.js";
 import { checkPlatform, domainAgeDays, loadRegistry, type ExchangeRegistry } from "./platform.js";
@@ -211,7 +212,7 @@ export function createApp(deps: Deps) {
 
   // The in-memory limiter above is per server instance; these routes, which each call CoinGecko
   // or a registry's RDAP server, also share one in the ledger.
-  for (const path of ["/v1/token", "/v1/claims", "/v1/platform"]) {
+  for (const path of ["/v1/token", "/v1/claims", "/v1/platform", "/v1/offer"]) {
     app.use(path, async (c, next) => {
       const wallet = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
       const ip = await tag(ipOf(c));
@@ -401,7 +402,17 @@ export function createApp(deps: Deps) {
         waiting: state.withdrawals.filter((w: { status: string }) => w.status === "waiting"),
       });
     }
-    return c.json({ vaults });
+    // What a waiting withdrawal is worth in the trusted person's currency, so they can tell a
+    // small top-up from someone's savings. A failed price lookup never holds back the alert.
+    let solPrice: number | null = null;
+    const currency = await currencyOf(c.req.query("currency"));
+    if (vaults.some((v) => v.waiting.length > 0)) {
+      const sp = await deps.cg
+        .get<Record<string, Record<string, number>>>("/simple/price", { ids: "solana", vs_currencies: currency }, 60)
+        .catch(() => null);
+      solPrice = sp?.solana?.[currency] ?? null;
+    }
+    return c.json({ vaults, solPrice, currency, attribution: solPrice == null ? undefined : ATTRIBUTION });
   }));
 
   /**
@@ -488,6 +499,17 @@ export function createApp(deps: Deps) {
     if (!mint) return c.json({ error: "Add ?mint=" }, 400);
     const currency = await currencyOf(c.req.query("currency"));
     return c.json({ ...(await checkToken(deps.cg, mint, currency, now())), attribution: ATTRIBUTION });
+  });
+
+  /** A coin offered in a chat ("OTC", "presale", "discount"): is the price below the market? */
+  app.get("/v1/offer", async (c) => {
+    const asset = (c.req.query("asset") ?? "").trim().slice(0, 20);
+    const price = Number(c.req.query("price"));
+    if (!/^\$?[A-Za-z][A-Za-z0-9]{0,14}$/.test(asset) || !(price > 0) || !Number.isFinite(price)) {
+      return c.json({ error: "Add ?asset=SKR&price=0.02 (the price in USD)" }, 400);
+    }
+    const currency = await currencyOf(c.req.query("currency"));
+    return c.json({ ...(await checkOffer(deps.cg, asset, price, currency)), attribution: ATTRIBUTION });
   });
 
   /** F6: do the numbers on a profits screenshot match CoinGecko's price history? */

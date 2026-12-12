@@ -41,6 +41,7 @@ import app.reved.ui.screens.SeekerCard
 import app.reved.net.SafetyAlert
 import app.reved.ui.screens.AgreeScreen
 import app.reved.ui.screens.AlertsScreen
+import app.reved.net.OfferCheck
 import app.reved.net.PlatformResult
 import app.reved.net.VaultState
 import app.reved.net.Withdrawal
@@ -85,7 +86,7 @@ class ScreenshotTest {
         guard = GuardStatus(on = true, usageAccess = true, overlay = true, notifications = true, wallets = listOf("Phantom", "Solflare")),
     )
     private val clock = 1_800_000_000_000L
-    private val stake: Load<WalletValue> = Load.Ready(WalletValue(4638.87, 4638.87, "usd", 72.043, 6, 1))
+    private val stake: Load<WalletValue> = Load.Ready(WalletValue(4638.87, 4638.87, "usd", 72.043, 6, 1, skr = 2500.0, skrValue = 21.12))
     private val fakeBinance = PlatformResult(
         "impersonation", "Fake: this imitates Binance.", "binance-support.net",
         // The live API's answer for binance-support.net on 10 Dec 2026.
@@ -327,6 +328,17 @@ class ScreenshotTest {
     // The screen scrolls itself to a fresh verdict, as after tapping "Check it".
     @Test fun checkToken() = shot("17_check_token") {
         CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true, trustedName = "Ada"), checkPrefill = CheckPrefill(gro.mint), token = Load.Ready(gro)), CheckMode.Site, pad, {}, {})
+        Nav(1)
+    }
+
+    // A pasted OTC offer: SKR at $0.002 when CoinGecko has it at $0.00845 (live, 12 Dec 2026).
+    @Test fun checkOffer() = shot("19_check_offer") {
+        val offer = OfferCheck(
+            "below_market", "SKR",
+            "Risky: This offer is 76% under CoinGecko's price for \$SKR: \$0.002 against \$0.00845. Anyone holding real \$SKR could sell it for more on an exchange, so a deal like this takes your SOL and sends nothing.",
+            76,
+        )
+        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true, trustedName = "Ada"), checkPrefill = CheckPrefill("Selling SKR OTC at \$0.002, 75% under Jupiter. Pay in SOL first, min 1M SKR"), offer = Load.Ready(offer)), CheckMode.Site, pad, {}, {})
         Nav(1)
     }
 

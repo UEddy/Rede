@@ -65,21 +65,23 @@ If your wallet can't connect on devnet, reved can own the vault with a key kept 
 
 CoinGecko's data decides when reved steps in, not only what it says afterwards:
 
-1. **It raises the alert.** A link, token or quoted profit in a new chat message is checked against CoinGecko as it arrives. A fake exchange, a risky token or a price that never happened sends a heads-up notification with CoinGecko's verdict in it: "Careful with that message. Risky: $GRO is 11 minutes old and has $170 in its pools."
+1. **It raises the alert.** A link, token, quoted profit or offer in a new chat message is checked against CoinGecko as it arrives. A fake exchange, a risky token or a price that never happened sends a heads-up notification with CoinGecko's verdict in it: "Careful with that message. Risky: $GRO is 11 minutes old and has $170 in its pools."
 2. **It arms the pause.** That same verdict counts as pressure for the next hour, so opening a wallet in that time brings up the pause, with the verdict quoted on it.
-3. **It says what's at stake.** The pause shows the wallet's value now, priced by CoinGecko, next to the reason.
+3. **It says what's at stake.** The pause shows the wallet's value now, priced by CoinGecko, next to the reason, and how much of it is SKR.
+4. **It prices the deal.** A message selling a coin at its own price ("OTC", "presale", "discount", "selling SKR at $0.002") is set against CoinGecko's live price. An offer 30% or more under it is flagged: anyone holding real coins could sell them for more on an exchange, so the deal is bait. A presale for a coin CoinGecko doesn't list is flagged too. Pasting the message in the Check tab gives the same answer.
+5. **It tells the trusted person what's leaving.** Their alert gives a waiting withdrawal in their own currency ("0.8 SOL (about $152) is set to leave a vault you guard"), so they can tell a top-up from someone's savings.
 
 Every CoinGecko call goes through the reved API, so the key never ships in the app. Answers are cached and attributed in the app ("Data provided by CoinGecko").
 
 | Endpoint | Used for |
 |---|---|
 | `/exchanges` (all pages) | Fake-site check: every exchange's official URL, trust score and year founded |
-| `/search` | Profit check: turning "SOL", "Bitcoin" or "BONK" into a CoinGecko coin |
+| `/search` | Profit and offer checks: turning "SOL", "Bitcoin", "BONK" or "SKR" into a CoinGecko coin |
 | `/coins/{id}/market_chart` | Profit check: the real price range on the day in the screenshot, and the real gain since then |
 | `/coins/{id}/market_chart/range` | Profit check for screenshots dated more than 85 days back |
 | `/onchain/networks/solana/tokens/{address}/info` | Token check: holders, top 10 share, mint and freeze authority, honeypot flag, CoinGecko listing |
 | `/onchain/networks/solana/tokens/{address}/pools` | Token check: when its pools opened, how much liquidity they hold, and the last day of trading (how many wallets traded, sellers against buyers, the price move), which catches a few wallets faking volume |
-| `/simple/price` | What a wallet or vault is worth in your currency |
+| `/simple/price` | What a wallet, a vault or a waiting withdrawal is worth in your currency, and the live price an offer is set against |
 | `/simple/supported_vs_currencies` | Checking that your currency is one CoinGecko prices in, else USD |
 | `/onchain/wallets/{address}/balances` | What a scammer is after: every token in the wallet, priced |
 | `/onchain/simple/networks/solana/token_price/{addresses}` | Fallback pricing for Solana tokens by mint |
@@ -93,7 +95,7 @@ Every CoinGecko call goes through the reved API, so the key never ships in the a
 - **Seeker Genesis Token.** Home shows your Seeker Genesis Token and its member number when your wallet holds a real one. reved checks all three things that make one real: the Token-2022 mint authority, the metadata pointer and the token group (`GT22s89n…`). A copy with the right name but the wrong group fails.
 - **Seeker owners go first.** A new vault gets 0.05 devnet SOL once per wallet, while a daily allowance of 25 lasts, up to 3 per network address a day (6 vaults), so a room of judges on one Wi-Fi can each try it. A wallet holding a Seeker Genesis Token always gets it, once per token. A Genesis Token is one per phone, so it stops one person from draining the fee payer with fresh wallets. A wallet holding at least 1,000 SKR on mainnet gets it too, once per wallet, and like a Genesis Token holder it skips the shared daily vault limits, so Seeker owners can try the vault on a busy day. SKR can be passed between wallets, unlike a Genesis Token, so SKR vaults and grants have their own cap of 25 a day.
 - **Seeker scam messages.** Messages offering an SKR or Seeker airdrop, or asking you to "verify" your Genesis Token, count as pressure. Real rewards arrive in the Seeker's own wallet, not through a chat link.
-- **SKR.** Home shows your SKR and its value from CoinGecko. Any other token in your wallet that calls itself SKR or "Seeker" is flagged as fake. There is one indexed on GeckoTerminal right now (`ExQRYF7h…pump`). Sites that borrow SKR, Seeker or Solana Mobile in their name, such as skr-claim.io or seeker-claim.xyz, are flagged as imitations of Solana Mobile.
+- **SKR.** Home shows your SKR and its value from CoinGecko, and the pause says how much of the wallet it opened over is SKR. A chat selling SKR under CoinGecko's live price (the "OTC deal" Seeker owners get offered) is flagged with both prices. Any other token in your wallet that calls itself SKR or "Seeker" is flagged as fake. There is one indexed on GeckoTerminal right now (`ExQRYF7h…pump`). Sites that borrow SKR, Seeker or Solana Mobile in their name, such as skr-claim.io or seeker-claim.xyz, are flagged as imitations of Solana Mobile.
 - **Squads v4** (`SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf`) for the Cool-off Vault:
   - The vault is created with `multisigCreateV2`: threshold 1, a time lock, and no config authority. The owner gets every permission. The trusted person can only vote, which is enough to cancel.
   - A withdrawal is `vaultTransactionCreate`, `proposalCreate` and `proposalApprove` in one transaction. It can only execute once the time lock has passed. `proposalCancel` stops it.
@@ -175,7 +177,7 @@ A signed release needs `revedStoreFile`, `revedStorePassword`, `revedKeyAlias` a
 ```
 cd server
 npm install
-npm test                  # 114 tests, including the real Squads v4 program running in LiteSVM
+npm test                  # 118 tests, including the real Squads v4 program running in LiteSVM
 npm run dev               # local server on Node
 npm run vault:live        # live vault run on devnet (about 2.5 minutes)
 ```
@@ -186,7 +188,7 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 
 ## Tests
 
-- **API: 114 tests.**
+- **API: 118 tests.**
   - Fake-site scoring, including wallets, Solana apps, short brands and plain words that must not be flagged.
   - Profit-claim checks, including dateless entries, dated gains, old dates and leverage.
   - Seeker Genesis Token checks and fake SKR, from recorded mainnet data.
@@ -194,13 +196,15 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
   - Sign-in replay, test SOL grants (once per wallet, the daily allowance, Genesis Token and SKR holders), the withdrawal limit, and check limits per wallet and per network.
   - Sign-In With Solana.
   - Wallet pricing.
+  - Offer checks: SKR sold under CoinGecko's live price, an offer close to it, and a presale for a coin CoinGecko doesn't list.
   - The breach feed.
   - The vault, run against the real Squads v4 program in LiteSVM: create, wait, early send refused, cancel by the trusted person, send after the wait, refusals for non-members and foreign signers, a wallet-signed vault that refuses changed or unsigned transactions, and deposits.
-- **App: 106 tests.**
+- **App: 113 tests.**
   - Pressure rules, against tuned, holdout and blind scam sets, real ordinary SMS, and whole conversations.
   - Conversation memory and the slow-scam demo.
   - Screenshot parsing.
   - Chat scanning, including checks that fail offline and are tried again.
+  - Reading offers ("selling SKR OTC at $0.002", "$GROK presale 0.004 USDT per token") and leaving ordinary sales alone, the SKR share of a wallet, and the trusted person's alert in their currency.
   - Guard rules.
   - The weekly summary.
   - The NaCl crypto used by the Phantom fallback.
