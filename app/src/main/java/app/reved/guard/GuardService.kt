@@ -60,6 +60,9 @@ class GuardService : Service() {
             // Look often only while something is pushing you. With no call, remote-control app or
             // pushy chat, nothing can trigger a warning, so the loop skips the app check and slows down.
             while (isActive) {
+                // Calls are followed with the screen off too (it goes dark against your ear), so a
+                // call's start and end are known when you look at the phone again.
+                runCatching { signals.noteCall() }
                 val watching = power.isInteractive && GuardSignals.hasUsageAccess(this@GuardService) &&
                     runCatching { tick(foreground) }.getOrDefault(false)
                 delay(if (watching) 700 else 2_000)
@@ -107,7 +110,7 @@ class GuardService : Service() {
         val wallet = foreground.poll(now)?.let { wallets[it] } ?: return true
         if (now - lastShownAt < 4_000) return true
         if (store.selfRequestUntil > now) return true
-        if (!GuardRules.shouldWarn(reasons, store.passUntil(wallet), now, store.callPassed)) return true
+        if (!GuardRules.shouldWarn(reasons, store.passUntil(wallet), now, store.callPass)) return true
         lastShownAt = now
         showWarning(this, wallet)
         return true

@@ -2,7 +2,6 @@
 
 Track: Long Tail, Seeker Mobile Apps with CoinGecko Data
 Deadline: 15 Dec 2026, 23:59 UTC
-Target: an average of 8.7 or more across the rubric, scored by an independent judge at each checkpoint.
 
 ## 1. What we are building
 
@@ -107,9 +106,9 @@ Attribution "Data by CoinGecko" with a link appears on every screen that shows C
 - Only the specific link, coin name or wallet address being checked goes to our backend.
 - The chat pressure log keeps 24 hours on the device and can be wiped with one button.
 
-## 3. Judge path (no second phone needed)
+## 3. Try-it path (no second phone needed)
 
-Judges install the APK and should see every feature in about 3 minutes:
+Anyone trying the app installs the APK and should see every feature in about 3 minutes:
 1. Connect the wallet (Fake Wallet or a real one) and sign in. This is the required connect-and-sign flow.
 2. **"Try it"** panel, clearly labelled as a demo. It fires the same code paths as the real triggers:
    - "Simulate a call", or call the phone for real.
@@ -120,25 +119,18 @@ Judges install the APK and should see every feature in about 3 minutes:
 
 Demo mode never fakes results. Only the trigger is simulated, and it's labelled.
 
-## 4. Independent judge
+## 4. Schedule
 
-- A separate agent that sees only: the verbatim track rubric (from the Superteam listing), the repo, build and test output, and screenshots. It never sees our own score estimates or this plan's targets.
-- It scores 1–10 per criterion: Usefulness, CoinGecko data at work, Execution, Completeness (submission checklist), Solana integration, Design and demo, Seeker lens, plus the bonus items. It lists the top 3 fixes and any disqualifiers (leaked key, claimed but missing integration, broken wallet flow).
-- Runs at every checkpoint below. Anything under 8, and any disqualifier, gets fixed before the next checkpoint.
-- Device checks it can't run itself (no emulator here) are listed for you to run on a phone, and it scores Execution as unverified until you report back.
+| When (UTC) | Work |
+|---|---|
+| Dec 10 | Toolchain, template build, backend skeleton with CoinGecko proxy + tests, app shell: connect, sign, Sign-In With Solana, wallet value |
+| Dec 11 | F1, F3, F4 (call guard, remote-access, warning over wallet); F2 chat listener + pattern rules + unit tests |
+| Dec 12 | F5, F6 Reality Check (backend + screens + OCR); share-sheet entry |
+| Dec 13 | F8 Cool-off Vault on Squads devnet; SKR, Seeker Genesis Token; demo panel |
+| Dec 14 | Landing page; polish, onboarding, attribution everywhere, release signing, GitHub release APK, README, screenshots, dApp Store prep |
+| Dec 15 | Fixes, demo video (you record), submit by 18:00 UTC with 6 h margin |
 
-## 5. Schedule
-
-| When (UTC) | Work | Checkpoint |
-|---|---|---|
-| Dec 10 | Toolchain, template build, backend skeleton with CoinGecko proxy + tests, app shell: connect, sign, Sign-In With Solana, wallet value | **C1** judge: baseline |
-| Dec 11 | F1, F3, F4 (call guard, remote-access, warning over wallet); F2 chat listener + pattern rules + unit tests | — |
-| Dec 12 | F5, F6 Reality Check (backend + screens + OCR); share-sheet entry | **C2** judge: core features |
-| Dec 13 | F8 Cool-off Vault on Squads devnet; SKR, Seeker Genesis Token; demo panel | — |
-| Dec 14 | Landing page; polish, onboarding, attribution everywhere, release signing, GitHub release APK, README, screenshots, dApp Store prep | **C3** judge: full submission |
-| Dec 15 | Fix list from C3, demo video (you record), final judge pass, submit by 18:00 UTC with 6 h margin | **C4** judge: final |
-
-## 6. What you need to do
+## 5. What you need to do
 
 | When | What |
 |---|---|
@@ -148,11 +140,11 @@ Demo mode never fakes results. Only the trigger is simulated, and it's labelled.
 | Dec 14 | Make the GitHub repo public. |
 | Dec 15 | Record the 3-minute demo from the script I write. Submit on Superteam Earn. |
 
-## 7. Risks
+## 6. Risks
 
 | Risk | Mitigation |
 |---|---|
-| No emulator in the build environment, so live flows can't be tested here | Unit tests for all logic; you test each daily APK on a phone; judge marks anything unverified |
+| No emulator in the build environment, so live flows can't be tested here | Unit tests for all logic; you test each daily APK on a phone |
 | Android blocks starting an activity from the background | "Display over other apps" permission plus a full-screen-intent notification as fallback |
 | OEM battery killers stop the guard service | Foreground service, battery-optimisation prompt; the Seeker doesn't have aggressive killers |
 | Squads transactions are complex to build on Android | Backend builds them with the official `@sqds/multisig` SDK (2.1.4); the phone only signs |

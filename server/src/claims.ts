@@ -24,7 +24,7 @@ export interface Claim {
   since?: string;
 }
 
-interface SearchCoin {
+export interface SearchCoin {
   id: string;
   name: string;
   symbol: string;

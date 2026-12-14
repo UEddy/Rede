@@ -503,8 +503,15 @@ data class AlertsFeed(val alerts: List<SafetyAlert>, val basics: List<String>) {
 
 /** CoinGecko's live price beside the price a chat offers a coin at ("OTC", "presale"). */
 data class OfferCheck(val verdict: String, val symbol: String?, val headline: String, val belowPct: Int?) {
-    /** Far under the market, or a coin no market lists: either way, bait. */
-    val risky get() = verdict == "below_market" || verdict == "unlisted"
+    /** Far under or far over the market, or a coin no market lists: bait. */
+    val risky get() = verdict == "below_market" || verdict == "above_market" || verdict == "unlisted"
+
+    /** Off the price, or a ticker several coins share: worth a second look, not an alarm. */
+    val tone get() = when {
+        risky -> Tone.Danger
+        verdict == "off_market" || verdict == "unverified" -> Tone.Caution
+        else -> Tone.Safe
+    }
 
     companion object {
         fun from(j: JSONObject) = OfferCheck(

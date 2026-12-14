@@ -145,8 +145,14 @@ export function imitates(label: string, brand: string): LookalikeMatch | null {
   if (fl === fb) return { brand, reason: "homoglyph", distance: 0 };
 
   const d = levenshtein(fl, fb);
-  if (fb.length >= 6 && d <= 2) return { brand, reason: "typo", distance: d };
-  if (fb.length >= 4 && d === 1) return { brand, reason: "typo", distance: d };
+  // A real word that is the start of a brand (bing for BingX, zoom for Zoomex) isn't a copy.
+  if (fb.startsWith(fl)) return null;
+  // On names of four or five letters, one swapped letter is often a real word (base and BTSE),
+  // so only an added letter counts there (gatte, okxx). Longer names: any one change.
+  if (d === 1 && (fb.length >= 6 || (fb.length >= 4 && fl.length > fb.length))) return { brand, reason: "typo", distance: d };
+  // Two changes only count when the first letter is kept, as typosquats do (binnace, coinbsae).
+  // Otherwise real words two letters apart get flagged: bitcoin and Hotcoin, github and Bitkub.
+  if (fb.length >= 6 && d === 2 && fl[0] === fb[0]) return { brand, reason: "typo", distance: d };
 
   // binance-support, coinbasepro-login, krakenglobal
   if (fl.includes(fb) && fl.length > fb.length) {

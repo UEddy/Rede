@@ -132,7 +132,7 @@ class WarningActivity : ComponentActivity() {
                             val o = api.offer(offer.asset, offer.priceUsd, store.currency)
                             SentCheck(
                                 "The offer in that message", "$" + (o.symbol ?: offer.asset), o.headline,
-                                if (o.risky) Tone.Danger else Tone.Safe, onchain = false,
+                                o.tone, onchain = false,
                                 // The card shows the first sentence; the reason follows as a line of its own.
                                 also = listOfNotNull(o.headline.substringAfter(". ", "").takeIf { it.isNotBlank() && o.risky }),
                             )
@@ -177,8 +177,9 @@ class WarningActivity : ComponentActivity() {
                     },
                     onContinue = {
                         store.pass(wallet, System.currentTimeMillis() + GuardRules.PASS_MS)
-                        // On a light check, "continue" covers the rest of this call unless something else turns up.
-                        if (GuardRules.isLight(reasons)) store.callPassFor = store.callSince
+                        // On a call-only pause, "continue" covers the rest of this call (and the minutes
+                        // after it) unless something else turns up. A long call is asked about once more.
+                        if (GuardRules.callOnly(reasons)) store.passCall(GuardRules.callLevel(reasons))
                         finish()
                     },
                 )
@@ -218,11 +219,14 @@ fun WarningScreen(
     clock: () -> Long = System::currentTimeMillis,
     sent: Load<SentCheck> = Load.Idle,
 ) {
-    val danger = LocalVerdicts.current.danger
+    // A call with nothing else wrong gets a lighter check: amber, one tap of haptics, its own words.
+    // Calling it out as loudly as a scam message would teach people to tap through both.
+    val light = GuardRules.isLight(reasons)
+    val danger = if (light) LocalVerdicts.current.caution else LocalVerdicts.current.danger
     val haptics = rememberHaptics()
     var now by remember { mutableLongStateOf(clock()) }
     LaunchedEffect(Unit) {
-        haptics.alarm()
+        if (light) haptics.tick() else haptics.alarm()
         while (true) {
             delay(500)
             now = clock()
@@ -247,7 +251,7 @@ fun WarningScreen(
                   Icon(MarkIcon, null, tint = danger, modifier = Modifier.size(20.dp))
               }
               Spacer(Modifier.width(2.dp))
-              Eyebrow("Pause", color = danger)
+              Eyebrow(if (light) "Check" else "Pause", color = danger)
           }
           Column(Modifier.weight(1f).fillMaxWidth()) {
           val scroll = rememberScrollState()
@@ -260,9 +264,21 @@ fun WarningScreen(
             ) {
                 Text(
                     buildAnnotatedString {
-                        append(if (coolOff != null) "You asked for\n" else "Wait.\nSomeone may be\n")
-                        withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = Coral80)) {
-                            append(if (coolOff != null) tightHyphens("a cool-off.") else androidx.compose.ui.text.AnnotatedString("rushing you."))
+                        val recent = reasons.any { it is Reason.RecentCall }
+                        append(
+                            when {
+                                coolOff != null -> "You asked for\n"
+                                light && recent -> "You just\nhung up.\n"
+                                light -> "You’re on\na call.\n"
+                                else -> "Wait.\nSomeone may be\n"
+                            },
+                        )
+                        withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = if (light) danger else Coral80)) {
+                            when {
+                                coolOff != null -> append(tightHyphens("a cool-off."))
+                                light -> append("Who’s asking?")
+                                else -> append("rushing you.")
+                            }
                         }
                     },
                     // One headline size on every pause; only a small phone gets the smaller one.
@@ -310,7 +326,7 @@ fun WarningScreen(
                 // The amount comes from CoinGecko: credit it here when no coin card carries the credit.
                 Spacer(Modifier.height(if (short || sent !is Load.Idle) 12.dp else 18.dp))
                 RevedCard(Modifier.appear(1), color = MaterialTheme.colorScheme.surfaceContainer) {
-                    Eyebrow("Why this pause")
+                    Eyebrow(if (light) "Why this check" else "Why this pause")
                     Spacer(Modifier.height(6.dp))
                     reasons.forEach { r -> WhyRow(r, now, danger, coinShown = sent !is Load.Idle, light = GuardRules.isLight(reasons)) }
                 }
@@ -449,7 +465,11 @@ private fun WhyRow(r: Reason, now: Long, danger: Color, coinShown: Boolean = fal
         Reason.Call -> Icons.Rounded.Call to "You’re on a call. Scammers keep you talking so you send or buy before you think." +
             if (light) " If you trust this call, continue. Rede won’t ask again during it unless another warning sign turns up." else ""
         is Reason.LongCall -> Icons.Rounded.Call to
-            "You’ve been on this call for ${((now - r.sinceMs) / 60_000).coerceAtLeast(1)} minutes. Scammers keep people on the line so they can’t stop and check."
+            "You’ve been on this call for ${((now - r.sinceMs) / 60_000).coerceAtLeast(1)} minutes. Scammers keep people on the line so they can’t stop and check." +
+            if (coinShown) "" else " Continue once and Rede leaves the rest of this call alone, unless another warning sign turns up."
+        is Reason.RecentCall -> Icons.Rounded.Call to
+            "You were on a call ${((now - r.endedMs) / 60_000).let { if (it < 1) "just now" else "$it min ago" }}. “Hang up and send it now” is how many scams end." +
+            if (light) " If you trust that call, continue." else ""
         Reason.SimulatedCall -> Icons.Rounded.Science to "Demo: a simulated call is on. This is what a real call would show."
         is Reason.RemoteAccess -> Icons.Rounded.ScreenShare to "${r.app} was open in the last 30 minutes. It lets someone see and control your phone."
         is Reason.Chat -> Icons.Rounded.Chat to

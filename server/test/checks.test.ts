@@ -26,6 +26,29 @@ describe("parseSite", () => {
   });
 });
 
+describe("real sites", () => {
+  it("never calls a well-known real site a fake", async () => {
+    // Each of these was once flagged: a near spelling of an exchange (bitcoin and Hotcoin,
+    // github and Bitkub, bing and BingX, zoom and Zoomex, base and BTSE), a moved domain
+    // (gate.io), or a CoinGecko entry filed under a big site (x.com, bitcoin.com).
+    for (const site of [
+      "gate.io", "gate.com", "htx.com", "bitcoin.org", "bitcoin.com", "github.com", "x.com", "twitter.com",
+      "bing.com", "zoom.us", "base.org", "ethereum.org", "t.me", "discord.com", "medium.com", "squads.so",
+    ]) {
+      const r = await checkPlatform(site, registry, noAge);
+      expect(r.verdict, site).not.toBe("impersonation");
+    }
+    expect((await checkPlatform("x.com", registry, noAge)).headline).toBe("This is the real X website.");
+    expect((await checkPlatform("bitcoin.com", registry, noAge)).headline).toBe("This is the real Bitcoin.com website.");
+  });
+
+  it("still catches the copies", async () => {
+    for (const site of ["binnance.com", "coinbsae.com", "gate-io.com", "gateio-support.com", "bitgett.com", "bingxx.com", "phantom-app.org"]) {
+      expect((await checkPlatform(site, registry, noAge)).verdict, site).toBe("impersonation");
+    }
+  });
+});
+
 describe("imitates", () => {
   it("catches typos, look-alike letters and brand-plus-bait names", () => {
     expect(imitates("c0inbase", "coinbase")?.reason).toBe("homoglyph");

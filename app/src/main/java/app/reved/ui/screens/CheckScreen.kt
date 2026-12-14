@@ -174,7 +174,7 @@ fun CheckScreen(
                 Spacer(Modifier.height(16.dp))
                 Box(Modifier.onGloballyPositioned { resultTop = it.positionInParent().y.toInt() })
                 if (state.offer !is Load.Idle) {
-                    Result(state.offer, haptics::confirm, haptics::reject, { if (it.risky) Tone.Danger else Tone.Safe }) { OfferCard(it, state.guard.trustedName) }
+                    Result(state.offer, haptics::confirm, haptics::reject, { it.tone }) { OfferCard(it, state.guard.trustedName) }
                 } else if (state.token !is Load.Idle) {
                     Result(state.token, haptics::confirm, haptics::reject, { it.tone }) { TokenCard(it, state.guard.trustedName) }
                 } else {
@@ -367,7 +367,7 @@ private fun tell(trusted: String, what: String) = Tell(
 private fun PlatformCard(r: PlatformResult, trusted: String = "") {
     val chip = when (r.verdict) {
         "known_exchange" -> "Real exchange"
-        "known_app" -> if (r.appKind == "wallet") "Real wallet" else "Real app"
+        "known_app" -> if (r.appKind == "wallet") "Real wallet" else "Real site"
         "impersonation" -> "Imitation"
         "not_tracked" -> "Unknown site"
         else -> "Can’t read that"
@@ -386,10 +386,13 @@ private fun PlatformCard(r: PlatformResult, trusted: String = "") {
 private fun OfferCard(r: OfferCheck, trusted: String = "") {
     val chip = when (r.verdict) {
         "below_market" -> "Below market"
+        "above_market" -> "Over market"
         "unlisted" -> "Not listed"
+        "off_market" -> "Off the price"
+        "unverified" -> "Can’t verify"
         else -> "Market price"
     }
-    val tone = if (r.risky) Tone.Danger else Tone.Safe
+    val tone = r.tone
     val text = r.headline.replace(Regex("^[A-Z][a-z]+: "), "")
     val title = text.substringBefore(". ", text).let { if (it == text) it else "$it." }
     val rest = text.substringAfter(". ", "").takeIf { it.isNotBlank() }

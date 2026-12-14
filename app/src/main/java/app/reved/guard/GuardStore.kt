@@ -26,12 +26,33 @@ class GuardStore(context: Context) {
         get() = prefs.getLong("callSince", 0)
         set(v) = prefs.edit { putLong("callSince", v) }
 
-    /** The [callSince] of the call the person said was fine. */
+    /** When the last call ended, and when that call had started. */
+    var callEndedAt: Long
+        get() = prefs.getLong("callEndedAt", 0)
+        set(v) = prefs.edit { putLong("callEndedAt", v) }
+    var lastCallSince: Long
+        get() = prefs.getLong("lastCallSince", 0)
+        set(v) = prefs.edit { putLong("lastCallSince", v) }
+
+    /** The start of the call the person said was fine, and how far: see [GuardRules.callLevel]. */
     var callPassFor: Long
         get() = prefs.getLong("callPassFor", 0)
         set(v) = prefs.edit { putLong("callPassFor", v) }
+    var callPassLevel: Int
+        get() = prefs.getInt("callPassLevel", 0)
+        set(v) = prefs.edit { putInt("callPassLevel", v) }
 
-    val callPassed: Boolean get() = callSince != 0L && callPassFor == callSince
+    /** The call a pass would cover: the one going on, or else the one that just ended. */
+    private val currentCall: Long get() = callSince.takeIf { it != 0L } ?: lastCallSince
+
+    /** How much of the current (or just-ended) call the person has passed. */
+    val callPass: Int get() = if (currentCall != 0L && callPassFor == currentCall) callPassLevel else 0
+
+    fun passCall(level: Int) {
+        val call = currentCall
+        if (call == 0L) return
+        prefs.edit { putLong("callPassFor", call); putInt("callPassLevel", maxOf(level, if (callPassFor == call) callPassLevel else 0)) }
+    }
 
     fun passUntil(wallet: String): Long =
         if (prefs.getString("passWallet", null) == wallet) prefs.getLong("passUntil", 0) else 0

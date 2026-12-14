@@ -58,14 +58,33 @@ class GuardSignals(private val context: Context, private val store: GuardStore =
         return (used.keys + seen.keys).associateWith { maxOf(used[it] ?: 0, seen[it] ?: 0) }
     }
 
-    /** Notes when a call starts and clears it when the call ends. Writes only on those two changes. */
+    /** When this object last saw a call going on. Only the guard service's long-lived copy fills it in. */
+    private var callSeenAt = 0L
+
+    /**
+     * Notes when a call starts and ends. Writes only on those changes. If the guard couldn't look
+     * for [CALL_GAP_MS] (the phone slept), a call it hasn't seen in that time is taken to have
+     * ended, and one going on now is a new call: back-to-back calls don't merge into one long one.
+     */
     private fun callSince(inCall: Boolean, now: Long): Long {
-        val since = store.callSince
-        return when {
-            !inCall -> { if (since != 0L) store.callSince = 0; 0 }
-            since == 0L -> now.also { store.callSince = it }
-            else -> since
+        var since = store.callSince
+        val missed = callSeenAt != 0L && now - callSeenAt > CALL_GAP_MS
+        if (since != 0L && (!inCall || missed)) {
+            store.lastCallSince = since
+            store.callEndedAt = if (missed) callSeenAt else now
+            store.callSince = 0
+            since = 0
         }
+        if (inCall) {
+            if (since == 0L) since = now.also { store.callSince = it }
+            callSeenAt = now
+        }
+        return since
+    }
+
+    /** Updates when the current call started and the last one ended. Cheap: one audio-mode read. */
+    fun noteCall(now: Long = System.currentTimeMillis()) {
+        callSince(inCall(), now)
     }
 
     fun current(now: Long = System.currentTimeMillis()): Signals {
@@ -74,6 +93,7 @@ class GuardSignals(private val context: Context, private val store: GuardStore =
             now = now,
             inCall = call,
             callSince = callSince(call, now),
+            callEndedAt = store.callEndedAt,
             simulatedCallUntil = store.simulatedCallUntil,
             remoteAccessLastUsed = remoteCached(now),
             chat = store.chatReason(),
@@ -101,6 +121,8 @@ class GuardSignals(private val context: Context, private val store: GuardStore =
     }
 
     companion object {
+        const val CALL_GAP_MS = 60_000L
+
         fun hasUsageAccess(context: Context): Boolean {
             val ops = context.getSystemService(AppOpsManager::class.java)
             val mode = if (Build.VERSION.SDK_INT >= 29) {

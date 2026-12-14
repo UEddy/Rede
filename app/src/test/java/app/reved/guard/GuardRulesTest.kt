@@ -67,11 +67,29 @@ class GuardRulesTest {
     }
 
     @Test fun aCallTheyTrustIsAskedAboutOnce() {
+        val long = Reason.LongCall(now - GuardRules.LONG_CALL_MS)
         // Saying "continue" on a light check covers the rest of that call...
-        assertFalse(GuardRules.shouldWarn(listOf(Reason.Call), passUntil = 0, now = now, callPassed = true))
-        // ...until another warning sign turns up during it.
-        assertTrue(GuardRules.shouldWarn(listOf(Reason.Call, Reason.Chat("WhatsApp", "Send 2 SOL now")), passUntil = 0, now = now, callPassed = true))
-        assertTrue(GuardRules.shouldWarn(listOf(Reason.LongCall(now - GuardRules.LONG_CALL_MS)), passUntil = 0, now = now, callPassed = true))
+        assertFalse(GuardRules.shouldWarn(listOf(Reason.Call), passUntil = 0, now = now, callPass = 1))
+        // ...until another warning sign turns up during it,
+        assertTrue(GuardRules.shouldWarn(listOf(Reason.Call, Reason.Chat("WhatsApp", "Send 2 SOL now")), passUntil = 0, now = now, callPass = 1))
+        // or the call runs long: that is asked about once more, as a full pause,
+        assertTrue(GuardRules.shouldWarn(listOf(long), passUntil = 0, now = now, callPass = 1))
+        assertEquals(2, GuardRules.callLevel(listOf(long)))
+        // and then left alone for the rest of the call.
+        assertFalse(GuardRules.shouldWarn(listOf(long), passUntil = 0, now = now, callPass = 2))
+        assertTrue(GuardRules.shouldWarn(listOf(long, Reason.RemoteAccess("AnyDesk")), passUntil = 0, now = now, callPass = 2))
+    }
+
+    @Test fun theMinutesAfterACallGetALightCheck() {
+        val ended = now - 3 * 60_000
+        assertEquals(listOf(Reason.RecentCall(ended)), GuardRules.reasons(Signals(now, callEndedAt = ended)))
+        assertTrue(GuardRules.isLight(listOf(Reason.RecentCall(ended))))
+        assertEquals(emptyList<Reason>(), GuardRules.reasons(Signals(now, callEndedAt = now - GuardRules.AFTER_CALL_MS - 1)))
+        // A call already passed during it isn't asked about again once it ends.
+        assertFalse(GuardRules.shouldWarn(listOf(Reason.RecentCall(ended)), passUntil = 0, now = now, callPass = 1))
+        assertTrue(GuardRules.shouldWarn(listOf(Reason.RecentCall(ended)), passUntil = 0, now = now, callPass = 0))
+        // While on a new call, that call is what counts.
+        assertEquals(listOf(Reason.Call), GuardRules.reasons(Signals(now, inCall = true, callEndedAt = ended)))
     }
 
     @Test fun aCallBecomesLongAfterFifteenMinutes() {

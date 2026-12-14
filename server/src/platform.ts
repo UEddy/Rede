@@ -1,5 +1,5 @@
 import type { CoinGecko, FetchLike } from "./coingecko.js";
-import { KNOWN_APPS, type KnownApp } from "./apps.js";
+import { EXCHANGE_ALIASES, KNOWN_APPS, type KnownApp } from "./apps.js";
 import { foldHomoglyphs, imitates, parseSite, type LookalikeMatch } from "./domain.js";
 
 /** Shape of one item from CoinGecko `GET /exchanges`. */
@@ -71,6 +71,11 @@ export function buildRegistry(exchanges: CgExchange[]): ExchangeRegistry {
       (namesSite(known) && !namesSite(prev)) ||
       (namesSite(known) === namesSite(prev) && (known.trustRank ?? 1e9) < (prev.trustRank ?? 1e9));
     if (better) byDomain.set(site.domain, known);
+  }
+  const byId = new Map([...byDomain.values()].map((k) => [k.id, k]));
+  for (const [domain, id] of Object.entries(EXCHANGE_ALIASES)) {
+    const k = byId.get(id);
+    if (k && !byDomain.has(domain)) byDomain.set(domain, k);
   }
   const apps = new Map<string, KnownApp>();
   for (const a of KNOWN_APPS) for (const d of a.domains) apps.set(d, a);

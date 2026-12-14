@@ -50,4 +50,29 @@ export const KNOWN_APPS: KnownApp[] = [
   { name: "Birdeye", kind: "app", domains: ["birdeye.so"], labels: [], fuzzy: false, what: "a crypto price site" },
   { name: "Solscan", kind: "app", domains: ["solscan.io"], labels: ["solscan"], fuzzy: true, what: "a Solana block explorer" },
   { name: "Solana FM", kind: "app", domains: ["solana.fm"], labels: [], fuzzy: false, what: "a Solana block explorer" },
+  { name: "Squads", kind: "app", domains: ["squads.so", "squads.xyz"], labels: ["squads"], fuzzy: false, what: "a Solana multisig app" },
+  { name: "Etherscan", kind: "app", domains: ["etherscan.io"], labels: ["etherscan"], fuzzy: true, what: "an Ethereum block explorer" },
+  // Well-known sites that aren't exchanges. Listing them stops near spellings of exchange names
+  // and CoinGecko entries that point at them (a DEX filed under x.com or bitcoin.com) from
+  // misnaming them. Labels stay empty: they're not checked for imitations.
+  { name: "Bitcoin.org", kind: "app", domains: ["bitcoin.org"], labels: [], fuzzy: false, what: "the original Bitcoin information site" },
+  { name: "Bitcoin.com", kind: "app", domains: ["bitcoin.com"], labels: [], fuzzy: false, what: "a crypto news and wallet site" },
+  { name: "Ethereum.org", kind: "app", domains: ["ethereum.org"], labels: [], fuzzy: false, what: "the Ethereum network's own site" },
+  { name: "X", kind: "app", domains: ["x.com", "twitter.com"], labels: [], fuzzy: false, what: "a social network" },
+  { name: "Telegram", kind: "app", domains: ["telegram.org", "t.me"], labels: [], fuzzy: false, what: "a messaging app" },
+  { name: "Discord", kind: "app", domains: ["discord.com", "discord.gg"], labels: [], fuzzy: false, what: "a chat app" },
+  { name: "GitHub", kind: "app", domains: ["github.com"], labels: [], fuzzy: false, what: "a code hosting site" },
+  { name: "Medium", kind: "app", domains: ["medium.com"], labels: [], fuzzy: false, what: "a blogging site" },
+  { name: "Linktree", kind: "app", domains: ["linktr.ee"], labels: [], fuzzy: false, what: "a link page site" },
 ];
+
+/**
+ * Other official domains of exchanges CoinGecko lists under one address. Keyed by domain,
+ * valued by CoinGecko exchange id. Without these, gate.io (Gate moved to gate.com) reads as a
+ * copy of Gate.
+ */
+export const EXCHANGE_ALIASES: Record<string, string> = {
+  "gate.io": "gate",
+  "htx.com": "huobi",
+  "okex.com": "okex",
+};
