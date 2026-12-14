@@ -95,7 +95,7 @@ object GuardianWatch {
         val amount = alertAmount(w.lamports, solPrice, currency)
         val open = PendingIntent.getActivity(
             context, id,
-            Intent(Intent.ACTION_VIEW, Uri.parse("Rede://vault?m=$multisig"), context, MainActivity::class.java)
+            Intent(Intent.ACTION_VIEW, Uri.parse("reved://vault?m=$multisig"), context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -113,6 +113,8 @@ object GuardianWatch {
             .setContentTitle(if (w.isTransfer) "A withdrawal is waiting" else "A change to a vault is waiting")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            // The amount's value comes from CoinGecko's price.
+            .apply { if (w.isTransfer && solPrice != null && solPrice > 0) setSubText("Data provided by CoinGecko") }
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setContentIntent(open)

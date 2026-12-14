@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { CoinGecko } from "../src/coingecko.js";
 import { checkToken } from "../src/token.js";
+import { countedLiquidity } from "../src/token.js";
 import { fixture, mockFetch, type Route } from "./mock.js";
 
 /** Recorded from CoinGecko's onchain data (GeckoTerminal) on 2026-12-10 at about 16:45 UTC. */
@@ -122,5 +123,21 @@ describe("checkToken (F7)", () => {
     expect(r.verdict).toBe("risky");
     expect(r.attribution.text).toBe("Data provided by CoinGecko");
     expect((await app.request("/v1/token")).status).toBe(400);
+  });
+});
+
+describe("countedLiquidity", () => {
+  const pool = (reserve: number, volume: number) => ({
+    attributes: { name: "X / USDC", pool_created_at: null, reserve_in_usd: String(reserve), base_token_price_usd: null, volume_usd: { h24: String(volume) } },
+  });
+
+  it("leaves out spam pools that claim billions on a few hundred dollars of trades", () => {
+    // From USDC's busiest pools: a real SOL/USDC pool and two made-up ones.
+    expect(countedLiquidity([pool(14_340_000, 58_840_000), pool(9_980_830_000, 260_000), pool(5_944_610_000, 370_000)])).toBe(14_340_000);
+  });
+
+  it("keeps small or busy pools, and falls back to the smallest when all look inflated", () => {
+    expect(countedLiquidity([pool(40_000, 0), pool(900_000, 1_000)])).toBe(940_000);
+    expect(countedLiquidity([pool(5_000_000_000, 10), pool(3_000_000, 10)])).toBe(3_000_000);
   });
 });

@@ -34,6 +34,24 @@ interface PoolAttributes {
   quote_token_price_usd?: string | null;
   transactions?: { h24?: { buys?: number | null; sells?: number | null; buyers?: number | null; sellers?: number | null; unique_traders?: number | null } | null } | null;
   price_change_percentage?: { h24?: string | null } | null;
+  volume_usd?: { h24?: string | null } | null;
+}
+
+/**
+ * A pool's reserve counts unless it is far too big for its trading. Spam pools pair a big coin
+ * with a token priced at whatever its maker likes, and report billions in "reserves" on a few
+ * hundred dollars of trades: USDC's busiest pools once added up to $48 billion that way.
+ */
+export const RESERVE_PER_VOLUME = 100;
+const SPAM_RESERVE_FLOOR = 1_000_000;
+
+export function countedLiquidity(ps: { attributes: PoolAttributes }[]): number {
+  const reserve = (p: { attributes: PoolAttributes }) => num(p.attributes.reserve_in_usd) ?? 0;
+  const volume = (p: { attributes: PoolAttributes }) => num(p.attributes.volume_usd?.h24) ?? 0;
+  const real = ps.filter((p) => !(reserve(p) > SPAM_RESERVE_FLOOR && reserve(p) > RESERVE_PER_VOLUME * volume(p)));
+  // If every pool looks inflated, the smallest one is the most a seller could count on.
+  if (real.length === 0) return ps.length ? Math.min(...ps.map(reserve)) : 0;
+  return real.reduce((sum, p) => sum + reserve(p), 0);
 }
 
 export type Signal = { level: "danger" | "caution" | "good"; text: string };
@@ -132,7 +150,7 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
       signals: [{ level: "danger", text: "No trading pools: there may be no way to sell it once you buy." }],
     };
   }
-  const liquidityUsd = ps.reduce((s, p) => s + (num(p.attributes.reserve_in_usd) ?? 0), 0);
+  const liquidityUsd = countedLiquidity(ps);
   const created = ps.map((p) => (p.attributes.pool_created_at ? Date.parse(p.attributes.pool_created_at) : NaN)).filter((t) => !Number.isNaN(t));
   const oldest = created.length ? Math.min(...created) : null;
   out.poolAgeHours = oldest == null ? null : Math.max(0, (now - oldest) / 3_600_000);

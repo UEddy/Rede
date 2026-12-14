@@ -17,7 +17,7 @@ No second phone, no real call and no SOL needed.
 
 1. **Install and sign in (15 s).** Open the APK link above on the phone, then tap **Sign in with your wallet**. Your wallet signs one message on mainnet; nothing is sent and no SOL is spent.
 2. **Check a scam site (10 s).** Tap the **Check** tab, paste `binance-support.net` and tap **Check it**. Rede names the exchange it imitates, using CoinGecko's list of exchanges.
-3. **See the pause (35 s).** On **Home**, tap the **Pressure guard** card and allow steps 1 and 2 (usage access and display over other apps). If Android greys them out, the screen shows how to turn on "Allow restricted settings". Then tap **Try a sample scam message**, or **Simulate a call for 2 minutes**, and open your wallet. Rede covers it with the pause and quotes the message.
+3. **See the pause (35 s).** On **Home**, tap the **Pressure guard** card and allow steps 1 and 2 (usage access and display over other apps). If Android greys them out, the screen shows how to turn on "Allow restricted settings". Then tap **Try a sample scam message** and open your wallet. Rede covers it with the full pause, quotes the message and shows CoinGecko's verdict on the coin it pushes. **Simulate a call for 2 minutes** shows the lighter check a call on its own gets.
 
 **Two more minutes for the vault:** turn on Testnet mode in Phantom, tap the **Vault** tab, pick **2 min, to try it** and tap **Make my vault**. Rede pays the fees and adds 0.05 test SOL while the day's allowance lasts. Start a withdrawal and tap **Send early**: Solana refuses it until the wait is over. Your wallet asks twice, once for sign-in on mainnet and once for the vault on devnet. Pick the same account both times.
 
@@ -39,11 +39,11 @@ Rede works at the moments that matter: when the pressure arrives, when your wall
 ## What Rede does
 
 ### 1. Pressure guard
-- **Calls.** Open your wallet while a call is active and a full-screen pause appears over it (F1). A saved contact gets no pass, since a scammer can be saved under any name. On a short call with no other warning sign, you can continue straight away, and Rede won't ask again during that call. A scam message, a remote-control app, or a call that has run for 15 minutes makes it a full pause, with Continue held back for 10 seconds.
+- **Calls.** Open your wallet during a call, or in the 10 minutes after one ("hang up and send it now"), and Rede steps in (F1). A saved contact gets no pass, since a scammer can be saved under any name. A call with no other warning sign gets a light, amber check: Continue works at once, and Rede doesn't ask again about that call. A scam message or a remote-control app makes it the full pause, with Continue held back for 10 seconds. A call that runs past 15 minutes gets the full pause once, then is left alone.
 - **The coin or link, checked on the pause.** When a message set off the pause and it names a token or a link, the pause itself shows CoinGecko's verdict on it: the token's age and pool liquidity from the onchain data, or whether the site is a real exchange. The person sees "5 minutes old, 170 USD in its pools" at the moment they are about to buy.
 - **Chats and email.** Rede reads notifications from WhatsApp, Telegram, Signal, Messenger, Instagram, X, Discord, SMS, Gmail, Outlook, Samsung Email, Yahoo Mail and Proton Mail, on the phone, as each message arrives. A scam message raises a heads-up notification at once, and opening a wallet in the next hour shows the warning and quotes the message (F2). The rules cover the tactics regulators and researchers document: guaranteed returns, fees to withdraw, fake support asking for your phrase or a code, urgent requests to send, remote-access installs, gift cards and crypto ATMs, fake jobs and task scams, recovery scams, fake arrests and parcels, "hi mum, new number", tech support, giveaways and fake SKR airdrops.
 - **Slow scams.** Pig-butchering scammers chat for months before money comes up, and each message looks harmless. Rede remembers which quiet tactics each chat has used (a wrong-number opener, affection, a trading mentor, a platform, a request for money), as labels and times only, under a one-way hash of the chat's name, and warns when they line up into a known playbook. The guard screen's "Try a slow scam" shows it with three messages.
-- **Measured, not guessed.** The blind runs are the numbers to judge it by, each the first time the rules met a set: 72%, 50% and 58% of scams caught on three sets of chat scams written by an independent agent (with 6.7%, 6.3% and 2% of ordinary messages flagged), and 39.5% of real one-line phishing texts in Scam Shield's untouched test split (0.41% flagged). The higher figures below come after tuning, on messages the rules were fitted to. The rules were tuned by scam family, then tested on sets written by an independent agent that never saw the code. First run on the first blind set: 43 of 60 scams caught, 4 of 60 ordinary messages flagged. On the second, after the first round of fixes: 40 of 80 caught, 5 of 80 flagged; most misses were friendly openers that only count across a conversation. On the third, after the second round: 58 of 100 caught, 2 of 100 flagged; the misses were families with no rule yet, such as wallet-drainer approvals and changed bank details. On an outside labelled set from Hugging Face (8,400 template-written scams and 5,600 ordinary messages, mostly Indian banking and "digital arrest" scams), the first run caught 57.6% and flagged 0.39%; after adding the missing families, 96.5% and 0.02%. That set's license isn't stated, so it isn't in this repository. A second outside set, Scam Shield (real texts, CC BY 4.0), is the weak spot: 948 scam texts, mostly bank, parcel and phone-company phishing, and 489 ordinary ones. The first run caught 15.8% and flagged 0.41%. The set swaps each link for a placeholder, and these rules look for a link in a phishing text; with the placeholders filled back in, 25.0%. After tuning on its separate validation split, the untouched test split reached 39.5% caught (31.4% with the placeholders left alone), still 0.41% flagged. Many of the misses have their link cut off or read like a bank's own alerts. Rules built around pressure tactics see much less in a one-line bank or parcel text than in a chat, and a trained model would do better there. On 4,827 real ordinary texts (the UCI SMS corpus), 6 are flagged (0.12%). Each set was then added to the tests, which now pass on all of them. Apart from Scam Shield's untouched test split, the numbers after tuning are on messages the rules were fitted to, so read them as coverage, not as a blind score.
+- **Measured, not guessed.** On chat scams written by an independent agent, never seen before the run, the rules caught 72%, 50% and 58% of scams across three sets, and flagged 6.7%, 6.3% and 2% of ordinary messages. On 4,827 real everyday texts (the UCI SMS corpus), 6 are flagged (0.12%). One-line bank and parcel phishing texts are the weak spot. Every run, and what changed after it, is in [docs/DETECTION.md](docs/DETECTION.md).
 - **Remote access.** Rede warns if AnyDesk, TeamViewer, RustDesk or a similar app is installed or was recently open (F3).
 - **The warning screen** shows what's in the wallet right now, priced by CoinGecko, and why Rede stepped in. It offers three choices: call your trusted person, check what they sent you, or lock your wallets for 10 minutes (F4).
 
@@ -177,7 +177,7 @@ A signed release needs `revedStoreFile`, `revedStorePassword`, `revedKeyAlias` a
 ```
 cd server
 npm install
-npm test                  # 118 tests, including the real Squads v4 program running in LiteSVM
+npm test                  # 125 tests, including the real Squads v4 program running in LiteSVM
 npm run dev               # local server on Node
 npm run vault:live        # live vault run on devnet (about 2.5 minutes)
 ```
@@ -188,7 +188,7 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 
 ## Tests
 
-- **API: 118 tests.**
+- **API: 125 tests.**
   - Fake-site scoring, including wallets, Solana apps, short brands and plain words that must not be flagged.
   - Profit-claim checks, including dateless entries, dated gains, old dates and leverage.
   - Seeker Genesis Token checks and fake SKR, from recorded mainnet data.
@@ -196,10 +196,10 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
   - Sign-in replay, test SOL grants (once per wallet, the daily allowance, Genesis Token and SKR holders), the withdrawal limit, and check limits per wallet and per network.
   - Sign-In With Solana.
   - Wallet pricing.
-  - Offer checks: SKR sold under CoinGecko's live price, an offer close to it, and a presale for a coin CoinGecko doesn't list.
+  - Offer checks: SKR sold under or over CoinGecko's live price, an offer close to it, a ticker several small coins share, and a presale for a coin CoinGecko doesn't list.
   - The breach feed.
   - The vault, run against the real Squads v4 program in LiteSVM: create, wait, early send refused, cancel by the trusted person, send after the wait, refusals for non-members and foreign signers, a wallet-signed vault that refuses changed or unsigned transactions, and deposits.
-- **App: 113 tests.**
+- **App: 117 tests.**
   - Pressure rules, against tuned, holdout and blind scam sets, real ordinary SMS, and whole conversations.
   - Conversation memory and the slow-scam demo.
   - Screenshot parsing.
