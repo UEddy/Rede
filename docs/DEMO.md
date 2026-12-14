@@ -4,7 +4,7 @@ Record on a Seeker, or on any Android phone with Phantom or Solflare installed. 
 
 Before you start:
 
-- Install the release APK from https://reved-api.eddyudotong.workers.dev/reved.apk. If Play Protect says "App blocked to protect your device", turn off "Scan apps with Play Protect" in the Play Store (profile → Play Protect → ⚙) while you install, then turn it back on.
+- Install the release APK from https://tryrede.vercel.app/reved.apk. If Play Protect says "App blocked to protect your device", turn off "Scan apps with Play Protect" in the Play Store (profile → Play Protect → ⚙) while you install, then turn it back on.
 - In Phantom, turn on Testnet mode (Settings, Developer settings) so your wallet can own the devnet vault.
 - If the usage access or notification access switch is greyed out, follow "Is the switch greyed out?" on the guard screen (tap the Pressure guard card on Home).
 - Set up before you record, so the video skips Android's permission screens: sign in, name a trusted person ("Ada") on the guard screen, turn on the guard and allow each permission.

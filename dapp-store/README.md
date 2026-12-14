@@ -31,9 +31,9 @@ Message text, email text and screenshots stay on your phone. There are no accoun
 **What's new (1.0):**
 First release.
 
-**Website:** https://reved-api.eddyudotong.workers.dev
+**Website:** https://tryrede.vercel.app
 
-**Privacy policy:** https://reved-api.eddyudotong.workers.dev/privacy
+**Privacy policy:** https://tryrede.vercel.app/privacy
 
 **Category:** Security (or Tools, if Security isn't offered)
 
