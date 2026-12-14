@@ -42,22 +42,43 @@ class GuardStore(context: Context) {
         get() = prefs.getInt("callPassLevel", 0)
         set(v) = prefs.edit { putInt("callPassLevel", v) }
 
-    /** The call a pass would cover: the one going on, or else the one that just ended. */
-    private val currentCall: Long get() = callSince.takeIf { it != 0L } ?: lastCallSince
+    /** The call that ended, when the person said the minutes after it were fine. Kept apart from
+     *  the pass during the call: "hang up and send it now" is how many scams end, so a call they
+     *  trusted still gets the after-call check. */
+    var afterPassFor: Long
+        get() = prefs.getLong("afterPassFor", 0)
+        set(v) = prefs.edit { putLong("afterPassFor", v) }
 
-    /** How much of the current (or just-ended) call the person has passed. */
-    val callPass: Int get() = if (currentCall != 0L && callPassFor == currentCall) callPassLevel else 0
+    /** How much of the current call, or of the minutes after the last one, the person has passed. */
+    val callPass: Int get() = when {
+        callSince != 0L -> if (callPassFor == callSince) callPassLevel else 0
+        lastCallSince != 0L && afterPassFor == lastCallSince -> 1
+        else -> 0
+    }
 
     fun passCall(level: Int) {
-        val call = currentCall
-        if (call == 0L) return
-        prefs.edit { putLong("callPassFor", call); putInt("callPassLevel", maxOf(level, if (callPassFor == call) callPassLevel else 0)) }
+        val call = callSince
+        if (call != 0L) {
+            prefs.edit { putLong("callPassFor", call); putInt("callPassLevel", maxOf(level, if (callPassFor == call) callPassLevel else 0)) }
+        } else if (lastCallSince != 0L) {
+            afterPassFor = lastCallSince
+        }
     }
 
     fun passUntil(wallet: String): Long =
         if (prefs.getString("passWallet", null) == wallet) prefs.getLong("passUntil", 0) else 0
 
-    fun pass(wallet: String, until: Long) = prefs.edit { putString("passWallet", wallet); putLong("passUntil", until) }
+    /** The warning signs the last "Continue" covered: see [GuardRules.kind]. */
+    val passedKinds: Set<String> get() = prefs.getStringSet("passKinds", null)?.toSet() ?: emptySet()
+
+    fun pass(wallet: String, until: Long, kinds: Set<String>) = prefs.edit {
+        putString("passWallet", wallet); putLong("passUntil", until); putStringSet("passKinds", kinds.toSet())
+    }
+
+    /** Forgets every "Continue", so a demo always shows its warning. */
+    fun clearPasses() = prefs.edit {
+        remove("passWallet"); remove("passUntil"); remove("passKinds"); remove("callPassFor"); remove("callPassLevel"); remove("afterPassFor")
+    }
 
     /** Until when the wallet in front is answering Rede's own request (sign-in or a vault step). */
     var selfRequestUntil: Long

@@ -38,12 +38,31 @@ describe("real sites", () => {
       const r = await checkPlatform(site, registry, noAge);
       expect(r.verdict, site).not.toBe("impersonation");
     }
-    expect((await checkPlatform("x.com", registry, noAge)).headline).toBe("This is the real X website.");
     expect((await checkPlatform("bitcoin.com", registry, noAge)).headline).toBe("This is the real Bitcoin.com website.");
   });
 
+  it("doesn't vouch for a page anyone can make", async () => {
+    // A "Binance Support" Telegram chat still opens t.me. Calling that real would vouch for the scammer.
+    for (const site of ["t.me/binance_support_help", "https://x.com/phantom_airdrop", "discord.gg/abc", "linktr.ee/claim", "github.com/a/b", "medium.com/@x"]) {
+      const r = await checkPlatform(site, registry, noAge);
+      expect(r.verdict, site).toBe("user_content");
+      expect(r.headline, site).toMatch(/^A link on .+\. Anyone can make one/);
+    }
+  });
+
+  it("softens a brand's name on a domain registered years ago", async () => {
+    const old = async () => 3140; // kraken.app: registered in 2017
+    const r = await checkPlatform("kraken.app", registry, old);
+    expect(r.verdict).toBe("not_tracked");
+    expect(r.headline).toBe("Uses Kraken's name, but isn't kraken.com.");
+    // A new one is still a fake, and so is an old typo: squatters park those for years.
+    expect((await checkPlatform("kraken.app", registry, async () => 40)).verdict).toBe("impersonation");
+    expect((await checkPlatform("krakken.com", registry, old)).verdict).toBe("impersonation");
+  });
+
   it("still catches the copies", async () => {
-    for (const site of ["binnance.com", "coinbsae.com", "gate-io.com", "gateio-support.com", "bitgett.com", "bingxx.com", "phantom-app.org"]) {
+    for (const site of ["binnance.com", "coinbsae.com", "gate-io.com", "gateio-support.com", "bitgett.com", "bingxx.com", "phantom-app.org",
+      "phantomwallet.app", "solflarewallet.com", "jupiterexchange.io", "bybitglobal.com", "seekerdrop.com", "hyperliquid-app.com"]) {
       expect((await checkPlatform(site, registry, noAge)).verdict, site).toBe("impersonation");
     }
   });
@@ -156,6 +175,13 @@ describe("checkClaim (F6)", () => {
     expect(r.verdict).toBe("fake_price");
     expect(r.coin?.id).toBe("solana");
     expect(r.real!.high).toBeLessThan(100);
+  });
+
+  it("says how far under the real range a low entry price is", async () => {
+    const { cg: c } = cg();
+    const r = await checkClaim(c, { asset: "SOL", price: 20, date: "2026-12-02" }, RECORDED_AT);
+    expect(r.verdict).toBe("fake_price");
+    expect(r.headline).toMatch(/so the screen shows \d+% under the lowest real price\.$/);
   });
 
   it("accepts a price that matches the chart", async () => {

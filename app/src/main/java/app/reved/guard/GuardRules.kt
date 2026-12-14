@@ -85,16 +85,33 @@ object GuardRules {
     fun callLevel(reasons: List<Reason>): Int = if (reasons.any { it is Reason.LongCall }) 2 else 1
 
     /**
-     * Warn when a wallet comes to the front and there's a reason, unless the person already chose to
-     * continue to this wallet in the last few minutes, or already said this call is fine and nothing
-     * else has turned up since. A long call is asked about once more, as a full pause, then left
-     * alone. A running cool-off can't be skipped either way.
+     * What a "Continue" covers. Each warning sign has its own kind, so a pass given for a call
+     * doesn't cover a scam message that lands a minute later, and a pass for one message doesn't
+     * cover the next. A long call and the minutes after a call are new kinds too.
      */
-    fun shouldWarn(reasons: List<Reason>, passUntil: Long, now: Long, callPass: Int = 0): Boolean {
+    fun kind(r: Reason): String = when (r) {
+        Reason.Call, Reason.SimulatedCall -> "call"
+        is Reason.LongCall -> "longcall"
+        is Reason.RecentCall -> "aftercall"
+        is Reason.RemoteAccess -> "remote:${r.app}"
+        is Reason.Chat -> "chat:${r.quote}"
+        is Reason.CoolingOff -> "cooloff"
+    }
+
+    fun kinds(reasons: List<Reason>): Set<String> = reasons.mapTo(sortedSetOf(), ::kind)
+
+    /**
+     * Warn when a wallet comes to the front and there's a reason, unless the person already chose to
+     * continue to this wallet in the last few minutes for these same signs, or already said this
+     * call is fine and nothing else has turned up since. Any new sign brings the warning back. A
+     * long call is asked about once more, as a full pause, then left alone. A running cool-off
+     * can't be skipped either way.
+     */
+    fun shouldWarn(reasons: List<Reason>, passUntil: Long, now: Long, callPass: Int = 0, passed: Set<String> = emptySet()): Boolean {
         if (reasons.isEmpty()) return false
         if (reasons.any { it is Reason.CoolingOff }) return true
         if (callOnly(reasons) && callPass >= callLevel(reasons)) return false
-        return passUntil <= now
+        return passUntil <= now || !passed.containsAll(kinds(reasons))
     }
 
     /** "Continue to my wallet" works at once on a light check, after 10 seconds on a full pause, never while cooling off. */

@@ -309,7 +309,7 @@ data class PlatformResult(
         get() = when (verdict) {
             "known_exchange", "known_app" -> Tone.Safe
             "impersonation" -> Tone.Danger
-            "not_tracked" -> Tone.Caution
+            "not_tracked", "user_content" -> Tone.Caution
             else -> Tone.Neutral
         }
 

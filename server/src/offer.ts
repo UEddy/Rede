@@ -35,6 +35,9 @@ export const BELOW_MARKET = 0.7;
 export const ABOVE_MARKET = 1.5;
 /** Within this of the live price, an offer reads as the market price. */
 export const NEAR_MARKET = 0.1;
+/** Dollar coins hold within a cent or two; one sold 5% under is not a bargain, it's bait. */
+export const STABLE_BELOW = 0.05;
+const STABLECOINS = new Set(["usdt", "usdc", "pyusd", "dai", "usds", "usde", "fdusd", "tusd", "usdp", "usdg"]);
 /** A ticker shared by several coins is only trusted when the top one ranks at least this high. */
 const KNOWN_RANK = 500;
 
@@ -86,13 +89,17 @@ export async function checkOffer(cg: CoinGecko, asset: string, quotedUsd: number
   const live = sp[coin.id]?.[vs] ?? (vs === "usd" ? liveUsd : undefined);
   const ratio = quotedUsd / liveUsd;
   const base = { asset: name, coin: info, quotedUsd, liveUsd, live, currency: vs };
-  if (ratio < BELOW_MARKET) {
-    const belowPct = Math.round((1 - ratio) * 100);
+  const belowPct = Math.round((1 - ratio) * 100);
+  const stable = STABLECOINS.has(coin.symbol.toLowerCase());
+  // Compare the rounded figure the user reads, so "30% under" is never shown as merely off the price.
+  if (belowPct >= Math.round((1 - BELOW_MARKET) * 100) || (stable && 1 - ratio > STABLE_BELOW)) {
     return {
       ...base, verdict: "below_market", belowPct,
       headline:
         `Risky: This offer is ${belowPct}% under CoinGecko's price for $${info.symbol}: ${usd(quotedUsd)} against ${usd(liveUsd)}. ` +
-        `Anyone holding real $${info.symbol} could sell it for more on an exchange, so a deal like this takes your SOL and sends nothing.`,
+        (stable
+          ? `$${info.symbol} is a dollar coin: anyone holding it can swap it for a dollar on any exchange, so a discount like this takes your SOL and sends nothing.`
+          : `Anyone holding real $${info.symbol} could sell it for more on an exchange, so a deal like this takes your SOL and sends nothing.`),
     };
   }
   if (ratio > ABOVE_MARKET) {

@@ -17,7 +17,7 @@ No second phone, no real call and no SOL needed.
 
 1. **Install and sign in (15 s).** Open the APK link above on the phone, then tap **Sign in with your wallet**. Your wallet signs one message on mainnet; nothing is sent and no SOL is spent.
 2. **Check a scam site (10 s).** Tap the **Check** tab, paste `binance-support.net` and tap **Check it**. Rede names the exchange it imitates, using CoinGecko's list of exchanges.
-3. **See the pause (35 s).** On **Home**, tap the **Pressure guard** card and allow steps 1 and 2 (usage access and display over other apps). If Android greys them out, the screen shows how to turn on "Allow restricted settings". Then tap **Try a sample scam message** and open your wallet. Rede covers it with the full pause, quotes the message and shows CoinGecko's verdict on the coin it pushes. **Simulate a call for 2 minutes** shows the lighter check a call on its own gets.
+3. **See the pause (35 s).** On **Home**, tap the **Pressure guard** card and allow steps 1 and 2 (usage access and display over other apps). If Android greys them out, the screen shows how to turn on "Allow restricted settings". Tap **Simulate a call for 2 minutes** and open your wallet: a call on its own gets a light check you can pass at once. Back in Rede, tap **Try a sample scam message** and open the wallet again. This time Rede covers it with the full pause, quotes the message and shows CoinGecko's verdict on the coin it pushes. A new warning sign always brings the pause back, even right after **Continue**.
 
 **Two more minutes for the vault:** turn on Testnet mode in Phantom, tap the **Vault** tab, pick **2 min, to try it** and tap **Make my vault**. Rede pays the fees and adds 0.05 test SOL while the day's allowance lasts. Start a withdrawal and tap **Send early**: Solana refuses it until the wait is over. Your wallet asks twice, once for sign-in on mainnet and once for the vault on devnet. Pick the same account both times.
 
@@ -177,7 +177,7 @@ A signed release needs `revedStoreFile`, `revedStorePassword`, `revedKeyAlias` a
 ```
 cd server
 npm install
-npm test                  # 125 tests, including the real Squads v4 program running in LiteSVM
+npm test                  # 130 tests, including the real Squads v4 program running in LiteSVM
 npm run dev               # local server on Node
 npm run vault:live        # live vault run on devnet (about 2.5 minutes)
 ```
@@ -188,24 +188,24 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 
 ## Tests
 
-- **API: 125 tests.**
-  - Fake-site scoring, including wallets, Solana apps, short brands and plain words that must not be flagged.
+- **API: 130 tests.**
+  - Fake-site scoring, including wallets, Solana apps, short brands, brand names with words added (phantomwallet.app, seekerdrop.com), plain words and well-known real sites that must not be flagged, links to pages anyone can make (t.me, x.com), and a brand's own older domains.
   - Profit-claim checks, including dateless entries, dated gains, old dates and leverage.
   - Seeker Genesis Token checks and fake SKR, from recorded mainnet data.
   - Token checks, from CoinGecko onchain data recorded for a pump.fun token 11 minutes after launch, a new Meteora pool, and BONK, and a copy that wears $SKR's ticker at another address.
   - Sign-in replay, test SOL grants (once per wallet, the daily allowance, Genesis Token and SKR holders), the withdrawal limit, and check limits per wallet and per network.
   - Sign-In With Solana.
   - Wallet pricing.
-  - Offer checks: SKR sold under or over CoinGecko's live price, an offer close to it, a ticker several small coins share, and a presale for a coin CoinGecko doesn't list.
+  - Offer checks: SKR sold under or over CoinGecko's live price, an offer close to it, a dollar coin sold at a discount, a ticker several small coins share, and a presale for a coin CoinGecko doesn't list.
   - The breach feed.
   - The vault, run against the real Squads v4 program in LiteSVM: create, wait, early send refused, cancel by the trusted person, send after the wait, refusals for non-members and foreign signers, a wallet-signed vault that refuses changed or unsigned transactions, and deposits.
-- **App: 117 tests.**
+- **App: 121 tests.**
   - Pressure rules, against tuned, holdout and blind scam sets, real ordinary SMS, and whole conversations.
   - Conversation memory and the slow-scam demo.
   - Screenshot parsing.
   - Chat scanning, including checks that fail offline and are tried again.
   - Reading offers ("selling SKR OTC at $0.002", "$GROK presale 0.004 USDT per token") and leaving ordinary sales alone, the SKR share of a wallet, and the trusted person's alert in their currency.
-  - Guard rules.
+  - Guard rules: what Continue covers, new warning signs after it, calls, long calls and the minutes after a call.
   - The weekly summary.
   - The NaCl crypto used by the Phantom fallback.
   - Screenshot tests of the main screens (in [docs/screens](docs/screens)), including dark mode, a small screen and large text.

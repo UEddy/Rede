@@ -176,9 +176,10 @@ class WarningActivity : ComponentActivity() {
                         goHome()
                     },
                     onContinue = {
-                        store.pass(wallet, System.currentTimeMillis() + GuardRules.PASS_MS)
-                        // On a call-only pause, "continue" covers the rest of this call (and the minutes
-                        // after it) unless something else turns up. A long call is asked about once more.
+                        // Covers only the signs on this screen: a new one brings the warning back.
+                        store.pass(wallet, System.currentTimeMillis() + GuardRules.PASS_MS, GuardRules.kinds(reasons))
+                        // On a call-only pause, "continue" covers the rest of this call unless something
+                        // else turns up. A long call is asked about once more, and so are the minutes after it.
                         if (GuardRules.callOnly(reasons)) store.passCall(GuardRules.callLevel(reasons))
                         finish()
                     },

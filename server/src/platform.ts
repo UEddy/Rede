@@ -1,6 +1,6 @@
 import type { CoinGecko, FetchLike } from "./coingecko.js";
 import { EXCHANGE_ALIASES, KNOWN_APPS, type KnownApp } from "./apps.js";
-import { foldHomoglyphs, imitates, parseSite, type LookalikeMatch } from "./domain.js";
+import { brandPlusBait, foldHomoglyphs, imitates, parseSite, type LookalikeMatch } from "./domain.js";
 
 /** Shape of one item from CoinGecko `GET /exchanges`. */
 export interface CgExchange {
@@ -103,7 +103,7 @@ export async function loadRegistry(cg: CoinGecko): Promise<ExchangeRegistry> {
 export interface PlatformResult {
   input: string;
   domain: string | null;
-  verdict: "known_exchange" | "known_app" | "impersonation" | "not_tracked" | "invalid";
+  verdict: "known_exchange" | "known_app" | "user_content" | "impersonation" | "not_tracked" | "invalid";
   headline: string;
   exchange?: Omit<KnownExchange, "label">;
   app?: { name: string; kind: KnownApp["kind"]; domain: string };
@@ -173,6 +173,9 @@ export async function domainAgeDays(domain: string, fetchImpl: FetchLike, now = 
   }
 }
 
+/** A look-alike domain this old is more likely the brand's own than a scam's. */
+export const OWN_DOMAIN_DAYS = 5 * 365;
+
 export async function checkPlatform(
   raw: string,
   registry: ExchangeRegistry,
@@ -214,6 +217,22 @@ export async function checkPlatform(
   }
 
   const app = registry.apps.get(site.domain);
+  if (app?.userContent) {
+    // A t.me or x.com link opens a page anyone can make: "Binance Support" on Telegram is
+    // still Telegram's address. Neither real nor fake, so say what it is and nothing more.
+    return {
+      input: raw,
+      domain: site.domain,
+      verdict: "user_content",
+      headline: `A link on ${app.name}. Anyone can make one, so it says nothing about who's behind it.`,
+      app: { name: app.name, kind: app.kind, domain: app.domains[0]! },
+      reasons: [
+        `${site.domain} is ${app.name}'s own address, but the page or chat it opens belongs to whoever made it.`,
+        "Real exchanges and wallets don't send support or payment links in chats.",
+      ],
+      exchangesTracked: registry.count,
+    };
+  }
   if (app) {
     const asks = app.kind === "wallet" ? "your recovery phrase" : "you to send crypto";
     return {
@@ -270,6 +289,13 @@ export async function checkPlatform(
     const inSub = registry.brands.find((b) => parts.includes(foldHomoglyphs(b.label)));
     if (inSub) match = { brand: inSub, m: { brand: inSub.label, reason: "brand-in-subdomain", distance: 0 } };
   }
+  // A whole brand name with a bait word, for every brand: seekerdrop, phantomwallet.
+  if (!match) {
+    for (const brand of registry.brands) {
+      const m = brandPlusBait(site.label, brand.label);
+      if (m) { match = { brand, m }; break; }
+    }
+  }
   for (const brand of match ? [] : registry.brands.filter((b) => b.fuzzy)) {
     const m = imitates(site.label, brand.label);
     if (m && (!match || m.distance < match.m.distance)) match = { brand, m };
@@ -280,6 +306,25 @@ export async function checkPlatform(
   const reasons: string[] = [];
   if (site.punycode) reasons.push("The address uses look-alike characters from another alphabet.");
   if (age != null && age < 180) reasons.push(`The domain was registered ${age} days ago.`);
+
+  // A brand's name on a domain registered years ago is often the brand's own spare address
+  // (kraken.app, coinbase.co.uk). Scam sites are weeks or months old. Say so instead of "Fake".
+  if (match && age != null && age >= OWN_DOMAIN_DAYS && match.m.reason === "other-domain") {
+    reasons.unshift(
+      `It uses ${match.brand.name}'s name but isn't ${match.brand.domain}.`,
+      `It was registered ${Math.floor(age / 365)} years ago, so it may belong to ${match.brand.name} itself. Use it only if ${match.brand.domain} links to it.`,
+    );
+    return {
+      input: raw,
+      domain: site.domain,
+      verdict: "not_tracked",
+      headline: `Uses ${match.brand.name}'s name, but isn't ${match.brand.domain}.`,
+      imitates: { name: match.brand.name, domain: match.brand.domain, reason: match.m.reason },
+      domainAgeDays: age,
+      reasons,
+      exchangesTracked: registry.count,
+    };
+  }
 
   if (match) {
     reasons.unshift(

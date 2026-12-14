@@ -40,9 +40,27 @@ class GuardRulesTest {
     }
 
     @Test fun continuingSilencesTheGuardForAFewMinutes() {
-        val r = listOf(Reason.Call)
-        assertFalse(GuardRules.shouldWarn(r, passUntil = now + 1, now = now))
-        assertTrue(GuardRules.shouldWarn(r, passUntil = now, now = now))
+        val r = listOf(Reason.RemoteAccess("AnyDesk"))
+        val passed = GuardRules.kinds(r)
+        assertFalse(GuardRules.shouldWarn(r, passUntil = now + 1, now = now, passed = passed))
+        assertTrue(GuardRules.shouldWarn(r, passUntil = now, now = now, passed = passed))
+    }
+
+    @Test fun aNewWarningSignBringsThePauseBack() {
+        // Continue on a call, then a scam message lands a minute later: that wasn't what they passed.
+        val passed = GuardRules.kinds(listOf(Reason.Call))
+        val later = listOf(Reason.Call, Reason.Chat("WhatsApp", "Send 2 SOL now"))
+        assertTrue(GuardRules.shouldWarn(later, passUntil = now + 60_000, now = now, passed = passed))
+        // A second message isn't covered by a pass for the first one.
+        val first = GuardRules.kinds(listOf(Reason.Chat("WhatsApp", "Send 2 SOL now")))
+        assertTrue(GuardRules.shouldWarn(listOf(Reason.Chat("WhatsApp", "Pay the release fee")), passUntil = now + 60_000, now = now, passed = first))
+        // The same signs stay passed for the few minutes.
+        assertFalse(GuardRules.shouldWarn(later, passUntil = now + 60_000, now = now, passed = GuardRules.kinds(later)))
+    }
+
+    @Test fun hangingUpIsANewSign() {
+        val during = GuardRules.kinds(listOf(Reason.Call))
+        assertTrue(GuardRules.shouldWarn(listOf(Reason.RecentCall(now - 5_000)), passUntil = now + 60_000, now = now, passed = during))
     }
 
     @Test fun aCoolOffCantBeSkipped() {

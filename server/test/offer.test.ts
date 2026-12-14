@@ -19,13 +19,30 @@ function cg(extra: Route[] = []) {
     ...extra,
     [/\/search\?query=SKR$/i, () => SEEKER],
     [/\/search\?query=GROK$/i, () => GROK],
+    [/\/search\?query=USDT$/i, () => ({ coins: [{ id: "tether", name: "Tether", symbol: "USDT", market_cap_rank: 3 }] })],
     [/\/search\?query=/, () => ({ coins: [] })],
+    [/\/simple\/price\?ids=tether/, () => ({ tether: { usd: 1.0 } })],
     [/\/simple\/price\?ids=seeker-2/, () => ({ "seeker-2": { usd: 0.152, eur: 0.131 } })],
   ];
   return new CoinGecko({ allowPublicFallback: true, fetch: mockFetch(routes) });
 }
 
 describe("checkOffer", () => {
+  it("flags a dollar coin sold at a discount", async () => {
+    const r = await checkOffer(cg(), "USDT", 0.9);
+    expect(r.verdict).toBe("below_market");
+    expect(r.belowPct).toBe(10);
+    expect(r.headline).toMatch(/\$USDT is a dollar coin/);
+    expect((await checkOffer(cg(), "USDT", 0.97)).verdict).not.toBe("below_market");
+  });
+
+  it("calls an offer shown as 30% under a bait, not just off the price", async () => {
+    // 0.1065 / 0.152 is 70.07% of the price: shown as 30% under, so it must count as 30%.
+    const r = await checkOffer(cg(), "SKR", 0.1065);
+    expect(r.belowPct).toBe(30);
+    expect(r.verdict).toBe("below_market");
+  });
+
   it("flags SKR offered far under CoinGecko's live price", async () => {
     const r = await checkOffer(cg(), "SKR", 0.02);
     expect(r.verdict).toBe("below_market");

@@ -15,6 +15,8 @@ export interface KnownApp {
   domains: string[];
   /** Brand labels to check imitations against. Empty: never matched as a brand. */
   labels: string[];
+  /** Anyone can publish a page here (t.me/…, x.com/…), so the address says nothing about who's behind it. */
+  userContent?: boolean;
   fuzzy: boolean;
   what: string;
 }
@@ -51,6 +53,7 @@ export const KNOWN_APPS: KnownApp[] = [
   { name: "Solscan", kind: "app", domains: ["solscan.io"], labels: ["solscan"], fuzzy: true, what: "a Solana block explorer" },
   { name: "Solana FM", kind: "app", domains: ["solana.fm"], labels: [], fuzzy: false, what: "a Solana block explorer" },
   { name: "Squads", kind: "app", domains: ["squads.so", "squads.xyz"], labels: ["squads"], fuzzy: false, what: "a Solana multisig app" },
+  { name: "Hyperliquid", kind: "app", domains: ["hyperliquid.xyz", "hyperfoundation.org"], labels: ["hyperliquid"], fuzzy: true, what: "a trading app" },
   { name: "Etherscan", kind: "app", domains: ["etherscan.io"], labels: ["etherscan"], fuzzy: true, what: "an Ethereum block explorer" },
   // Well-known sites that aren't exchanges. Listing them stops near spellings of exchange names
   // and CoinGecko entries that point at them (a DEX filed under x.com or bitcoin.com) from
@@ -58,12 +61,12 @@ export const KNOWN_APPS: KnownApp[] = [
   { name: "Bitcoin.org", kind: "app", domains: ["bitcoin.org"], labels: [], fuzzy: false, what: "the original Bitcoin information site" },
   { name: "Bitcoin.com", kind: "app", domains: ["bitcoin.com"], labels: [], fuzzy: false, what: "a crypto news and wallet site" },
   { name: "Ethereum.org", kind: "app", domains: ["ethereum.org"], labels: [], fuzzy: false, what: "the Ethereum network's own site" },
-  { name: "X", kind: "app", domains: ["x.com", "twitter.com"], labels: [], fuzzy: false, what: "a social network" },
-  { name: "Telegram", kind: "app", domains: ["telegram.org", "t.me"], labels: [], fuzzy: false, what: "a messaging app" },
-  { name: "Discord", kind: "app", domains: ["discord.com", "discord.gg"], labels: [], fuzzy: false, what: "a chat app" },
-  { name: "GitHub", kind: "app", domains: ["github.com"], labels: [], fuzzy: false, what: "a code hosting site" },
-  { name: "Medium", kind: "app", domains: ["medium.com"], labels: [], fuzzy: false, what: "a blogging site" },
-  { name: "Linktree", kind: "app", domains: ["linktr.ee"], labels: [], fuzzy: false, what: "a link page site" },
+  { name: "X", kind: "app", domains: ["x.com", "twitter.com"], labels: [], fuzzy: false, what: "a social network", userContent: true },
+  { name: "Telegram", kind: "app", domains: ["telegram.org", "t.me"], labels: [], fuzzy: false, what: "a messaging app", userContent: true },
+  { name: "Discord", kind: "app", domains: ["discord.com", "discord.gg"], labels: [], fuzzy: false, what: "a chat app", userContent: true },
+  { name: "GitHub", kind: "app", domains: ["github.com"], labels: [], fuzzy: false, what: "a code hosting site", userContent: true },
+  { name: "Medium", kind: "app", domains: ["medium.com"], labels: [], fuzzy: false, what: "a blogging site", userContent: true },
+  { name: "Linktree", kind: "app", domains: ["linktr.ee"], labels: [], fuzzy: false, what: "a link page site", userContent: true },
 ];
 
 /**

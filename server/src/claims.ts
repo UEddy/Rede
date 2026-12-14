@@ -158,10 +158,12 @@ export async function checkClaim(cg: CoinGecko, claim: Claim, now = Date.now()):
 
   if (claim.price != null) {
     if (claim.price > high * (1 + PRICE_TOLERANCE) || claim.price < low * (1 - PRICE_TOLERANCE)) {
-      // "3 times the real price" reads faster than "201% off", and matches the pause screen.
-      const ratio = claim.price > high ? claim.price / high : low / claim.price;
+      // Above the range, "3 times the real price" reads faster than "201% over". Below it,
+      // "times below" means nothing, so give the percentage under the lowest real price.
+      const ratio = claim.price / high;
       const times = ratio < 10 ? ratio.toFixed(1).replace(/\.0$/, "") : ratio.toFixed(0);
-      const gap = claim.price > high ? `${times} times the real price` : `${times} times below the real price`;
+      const under = Math.max(1, Math.round((1 - claim.price / low) * 100));
+      const gap = claim.price > high ? `${times} times the real price` : `${under}% under the lowest real price`;
       return {
         claim,
         coin: coinInfo,

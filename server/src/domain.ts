@@ -123,6 +123,7 @@ export function levenshtein(a: string, b: string): number {
 const BAIT_WORDS = [
   "support", "help", "login", "secure", "verify", "wallet", "pro", "global", "app", "trade", "trading",
   "invest", "official", "bonus", "airdrop", "claim", "vip", "online", "web", "auth", "recovery", "us", "x",
+  "exchange", "drop", "swap", "earn", "reward", "stake", "staking", "bridge", "connect", "dapp", "mint", "presale",
 ];
 
 export interface LookalikeMatch {
@@ -135,6 +136,16 @@ export interface LookalikeMatch {
  * Compares a domain label against a known brand label.
  * Returns a match when the label imitates the brand without being it.
  */
+/** A brand's whole name with a bait word added: phantomwallet, seekerdrop, bybitglobal. */
+export function brandPlusBait(label: string, brand: string): LookalikeMatch | null {
+  const fl = foldHomoglyphs(label.toLowerCase());
+  const fb = foldHomoglyphs(brand.toLowerCase());
+  if (fb.length < 5 || fl === fb || !fl.includes(fb)) return null;
+  const rest = fl.replace(fb, "");
+  if (!BAIT_WORDS.some((w) => w.length >= 3 && rest.includes(foldHomoglyphs(w)))) return null;
+  return { brand, reason: "brand-plus-words", distance: fl.length - fb.length };
+}
+
 export function imitates(label: string, brand: string): LookalikeMatch | null {
   const l = label.toLowerCase();
   const b = brand.toLowerCase();
@@ -157,7 +168,8 @@ export function imitates(label: string, brand: string): LookalikeMatch | null {
   // binance-support, coinbasepro-login, krakenglobal
   if (fl.includes(fb) && fl.length > fb.length) {
     const rest = fl.replace(fb, "");
-    const baited = BAIT_WORDS.some((w) => rest.includes(w)) || l.includes("-");
+    // Compare in the same folded letters: "wallet" folds to "waiiet" like the name around it.
+    const baited = BAIT_WORDS.some((w) => rest.includes(foldHomoglyphs(w))) || l.includes("-");
     if (baited) return { brand, reason: "brand-plus-words", distance: fl.length - fb.length };
   }
   return null;

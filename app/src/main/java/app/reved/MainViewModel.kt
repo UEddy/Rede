@@ -334,6 +334,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun simulateCall() {
         // Without the guard running nothing watches the wallet, so the call would show nothing.
         if (!_state.value.guard.on) setGuard(true)
+        guardStore.clearPasses()
         guardStore.simulatedCallUntil = System.currentTimeMillis() + GuardRules.SIMULATED_CALL_MS
         refreshGuard()
     }
@@ -342,6 +343,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Runs the sample message through the same path a real chat takes, link check included. */
     fun trySampleChat() = viewModelScope.launch {
         val m = PressureRules.check(SAMPLE_CHAT) ?: return@launch
+        guardStore.clearPasses()
         guardStore.recordChat("Demo chat", m.quote, System.currentTimeMillis(), m.target, m.kinds.first().label)
         refreshGuard()
         ChatScanner.scan(getApplication(), "Demo chat", SAMPLE_CHAT, force = true)
@@ -356,6 +358,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val app = getApplication<Application>()
         val memory = ChatMemory(app)
         memory.forget("Demo chat", "Lina")
+        guardStore.clearPasses()
         _state.update { it.copy(slowDemo = 0) }
         SLOW_CHAT.forEachIndexed { i, text ->
             delay(if (i == 0) 300 else 2_500)

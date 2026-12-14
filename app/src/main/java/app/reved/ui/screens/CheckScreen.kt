@@ -369,6 +369,7 @@ private fun PlatformCard(r: PlatformResult, trusted: String = "") {
         "known_exchange" -> "Real exchange"
         "known_app" -> if (r.appKind == "wallet") "Real wallet" else "Real site"
         "impersonation" -> "Imitation"
+        "user_content" -> "Anyone can post"
         "not_tracked" -> "Unknown site"
         else -> "Can’t read that"
     }
