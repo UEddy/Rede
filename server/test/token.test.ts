@@ -78,7 +78,7 @@ describe("checkToken (F7)", () => {
     expect(r.signals.every((s) => s.level !== "danger")).toBe(true);
     expect(r.headline.startsWith(`$${symbol} is a coin CoinGecko lists and has `)).toBe(true);
     expect(r.headline).toMatch(/ lists and has \$[\d,]+ in its (20 busiest )?pools\./);
-    expect(r.signals.some((x) => /^Its oldest trading pool opened .* ago\.$/.test(x.text))).toBe(true);
+    expect(r.signals.some((x) => /^(Its oldest trading pool opened .* ago|It has traded for at least .*)\.$/.test(x.text))).toBe(true);
     if (symbol === "USDC" || symbol === "USDT") expect(Math.abs(r.priceUsd! - 1)).toBeLessThan(0.02);
   });
 

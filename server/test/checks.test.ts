@@ -50,6 +50,38 @@ describe("real sites", () => {
     }
   });
 
+  it("knows big sites whose subdomains carry other names", async () => {
+    // Gemini is an exchange, and Google's AI. gemini.google.com is Google's.
+    const r = await checkPlatform("gemini.google.com", registry, noAge);
+    expect(r.verdict).toBe("known_app");
+    expect((await checkPlatform("https://docs.google.com/forms/d/abc", registry, noAge)).verdict).toBe("user_content");
+    expect((await checkPlatform("sites.google.com/view/binance-help", registry, noAge)).verdict).toBe("user_content");
+  });
+
+  it("answers short links and free hosts without vouching for them", async () => {
+    const short = await checkPlatform("bit.ly/3xYz", registry, noAge);
+    expect(short.verdict).toBe("user_content");
+    expect(short.headline).toBe("A short link hides where it goes. Rede can't check it until it's opened.");
+    for (const site of ["wa.me/2348000000", "gateway.pinata.cloud/ipfs/Qm", "my-blog.vercel.app", "someone.github.io"]) {
+      expect((await checkPlatform(site, registry, noAge)).verdict, site).toBe("user_content");
+    }
+    // A brand's name on a free host is still a copy.
+    for (const site of ["phantom-claim.vercel.app", "binance.netlify.app", "seekerdrop.pages.dev"]) {
+      expect((await checkPlatform(site, registry, noAge)).verdict, site).toBe("impersonation");
+    }
+  });
+
+  it("leaves old sites with a brand's name and an ordinary word alone", async () => {
+    const old = async () => 13 * 365;
+    for (const site of ["crypto-news.com", "kraken-rum.com"]) {
+      expect((await checkPlatform(site, registry, old)).verdict, site).toBe("not_tracked");
+    }
+    // An old domain with a scammer's word added is still a fake.
+    expect((await checkPlatform("binance-support.com", registry, old)).verdict).toBe("impersonation");
+    // So is a new one with a brand that isn't an everyday word.
+    expect((await checkPlatform("binance-rum.com", registry, async () => 20)).verdict).toBe("impersonation");
+  });
+
   it("softens a brand's name on a domain registered years ago", async () => {
     const old = async () => 3140; // kraken.app: registered in 2017
     const r = await checkPlatform("kraken.app", registry, old);
@@ -60,9 +92,37 @@ describe("real sites", () => {
     expect((await checkPlatform("krakken.com", registry, old)).verdict).toBe("impersonation");
   });
 
+  it("doesn't call ordinary words and busy sites fakes", async () => {
+    // Each was once a "Fake": one edit from a brand (phone and Pionex, orbit and Ourbit), a brand
+    // inside a word (investigate holds gate, ambitious holds bitlo), or a brand with a common word.
+    // Found by running 274,804 English words and the 100,000 most visited domains through the check.
+    for (const site of [
+      "phone.com", "table.com", "orbit.com", "radius.com", "gaming.com", "finance.com", "balance.com", "debit.com",
+      "condo.com", "valor.com", "gates.com", "toolkit.com", "paris.com", "tenor.com", "marine.com", "blank.com",
+      "bluish.com", "investigate.com", "ambitious.com", "juno.com", "cryptopro.ru", "paygate.co.za", "xboxlive.com",
+      "auth-gateway.net", "ibanking-services.com", "ocra.com", "ualr.edu", "05188.com", "crypto-news.com",
+      "jupiter-hotel.com", "backpack-store.com", "orca-whales.org", "drift-boats.com", "okcoin.com",
+    ]) {
+      expect((await checkPlatform(site, registry, noAge)).verdict, site).not.toBe("impersonation");
+    }
+  });
+
+  it("is unsure, not certain, about a short or everyday name on another domain", async () => {
+    // orcca.org and jiito.net are real sites; a doubled letter on a four-letter name proves little.
+    for (const site of ["orcca.org", "jiito.net", "drift.com", "bitflyer.jp", "seeker.com"]) {
+      const r = await checkPlatform(site, registry, noAge);
+      expect(r.verdict, site).toBe("not_tracked");
+      expect(r.headline, site).toMatch(/^Uses .+'s name, but isn't /);
+    }
+    // A new one is a fake.
+    expect((await checkPlatform("orcca.org", registry, async () => 30)).verdict).toBe("impersonation");
+  });
+
   it("still catches the copies", async () => {
     for (const site of ["binnance.com", "coinbsae.com", "gate-io.com", "gateio-support.com", "bitgett.com", "bingxx.com", "phantom-app.org",
-      "phantomwallet.app", "solflarewallet.com", "jupiterexchange.io", "bybitglobal.com", "seekerdrop.com", "hyperliquid-app.com"]) {
+      "phantomwallet.app", "solflarewallet.com", "jupiterexchange.io", "bybitglobal.com", "seekerdrop.com", "hyperliquid-app.com",
+      "bitstap.com", "cryptocom-app.net", "ledger-recover.com", "krakenfx-support.com", "phanttom.app", "metamask-restore.io",
+      "pumpfun-presale.io", "drift-claim.app", "support-binance.com", "coinbase.secure-login.net", "solana-mobile.claims"]) {
       expect((await checkPlatform(site, registry, noAge)).verdict, site).toBe("impersonation");
     }
   });
@@ -75,7 +135,16 @@ describe("imitates", () => {
     expect(imitates("krakken", "kraken")?.reason).toBe("typo");
     expect(imitates("binance-support", "binance")?.reason).toBe("brand-plus-words");
     expect(imitates("coinbase", "coinbase")).toBeNull();
-    expect(imitates("finance", "binance")).not.toBeNull(); // one letter off a big brand is still suspicious
+    // Real words a letter or two from a brand are not copies: finance, phone (Pionex), orbit (Ourbit).
+    expect(imitates("finance", "binance")).toBeNull();
+    expect(imitates("phone", "pionex")).toBeNull();
+    expect(imitates("orbit", "ourbit")).toBeNull();
+    expect(imitates("ambitious", "bitlo")).toBeNull();
+    // Typo shapes still are: a doubled letter, two swapped, one of a double dropped, a look-alike letter.
+    expect(imitates("binnance", "binance")?.reason).toBe("typo");
+    expect(imitates("coinbsae", "coinbase")?.reason).toBe("typo");
+    expect(imitates("trustwalet", "trustwallet")?.reason).toBe("typo");
+    expect(imitates("phantonn", "phantom")?.reason).toBe("typo");
     expect(imitates("weather", "binance")).toBeNull();
   });
 });

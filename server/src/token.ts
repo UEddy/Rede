@@ -200,7 +200,9 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
   if (out.poolAgeHours != null) {
     if (out.poolAgeHours < 24) danger(`It started trading ${age(out.poolAgeHours)} ago.`, `is ${age(out.poolAgeHours)} old`);
     else if (out.poolAgeHours < 24 * 7) caution(`It started trading ${age(out.poolAgeHours)} ago.`, `started trading only ${age(out.poolAgeHours)} ago`);
-    else s.push({ level: "good", text: `Its oldest trading pool opened ${age(out.poolAgeHours)} ago.` });
+    // CoinGecko returns a token's 20 busiest pools. A big coin has older, quieter ones, so then
+    // the age is a floor.
+    else s.push({ level: "good", text: ps.length >= 20 ? `It has traded for at least ${age(out.poolAgeHours)}.` : `Its oldest trading pool opened ${age(out.poolAgeHours)} ago.` });
   }
   if (liquidityUsd < 10_000) danger(`Only ${money(liq.amount, liq.currency)} sits ${inPools}. A few sellers would crash the price.`, `has ${money(liq.amount, liq.currency)} ${inPools}`);
   else if (liquidityUsd < 100_000) caution(`${money(liq.amount, liq.currency)} sits ${inPools}, which is thin.`, `has only ${money(liq.amount, liq.currency)} ${inPools}`);

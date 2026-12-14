@@ -153,6 +153,7 @@ class WarningActivity : ComponentActivity() {
                 }
                 BackHandler { goHome() }
                 WarningScreen(
+                    seenBefore = store.passedKinds.containsAll(GuardRules.kinds(reasons)),
                     sent = sent,
                     wallet = wallet,
                     reasons = reasons,
@@ -219,6 +220,7 @@ fun WarningScreen(
     onContinue: () -> Unit,
     clock: () -> Long = System::currentTimeMillis,
     sent: Load<SentCheck> = Load.Idle,
+    seenBefore: Boolean = false,
 ) {
     // A call with nothing else wrong gets a lighter check: amber, one tap of haptics, its own words.
     // Calling it out as loudly as a scam message would teach people to tap through both.
@@ -233,7 +235,7 @@ fun WarningScreen(
             now = clock()
         }
     }
-    val continueAt = GuardRules.continueAllowedAt(reasons, shownAt)
+    val continueAt = GuardRules.continueAllowedAt(reasons, shownAt, seenBefore)
     val coolOff = reasons.filterIsInstance<Reason.CoolingOff>().firstOrNull()
 
     BoxWithConstraints(

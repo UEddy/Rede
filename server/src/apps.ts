@@ -17,6 +17,10 @@ export interface KnownApp {
   labels: string[];
   /** Anyone can publish a page here (t.me/…, x.com/…), so the address says nothing about who's behind it. */
   userContent?: boolean;
+  /** Only these subdomains hold pages anyone can make (sites.google.com, docs.google.com). */
+  userSubdomains?: string[];
+  /** A link shortener: the address hides where it goes. */
+  shortener?: boolean;
   fuzzy: boolean;
   what: string;
 }
@@ -67,6 +71,38 @@ export const KNOWN_APPS: KnownApp[] = [
   { name: "GitHub", kind: "app", domains: ["github.com"], labels: [], fuzzy: false, what: "a code hosting site", userContent: true },
   { name: "Medium", kind: "app", domains: ["medium.com"], labels: [], fuzzy: false, what: "a blogging site", userContent: true },
   { name: "Linktree", kind: "app", domains: ["linktr.ee"], labels: [], fuzzy: false, what: "a link page site", userContent: true },
+  { name: "OKCoin", kind: "app", domains: ["okcoin.com"], labels: [], fuzzy: false, what: "a crypto exchange, now part of OKX" },
+  // Big sites whose subdomains carry other names (gemini.google.com, aws.amazon.com).
+  { name: "Google", kind: "app", domains: ["google.com"], labels: [], fuzzy: false, what: "Google's own site", userSubdomains: ["sites", "docs", "drive", "forms", "groups", "script"] },
+  { name: "YouTube", kind: "app", domains: ["youtube.com", "youtu.be"], labels: [], fuzzy: false, what: "a video site", userContent: true },
+  { name: "Apple", kind: "app", domains: ["apple.com", "icloud.com"], labels: [], fuzzy: false, what: "Apple's own site" },
+  { name: "Microsoft", kind: "app", domains: ["microsoft.com", "live.com", "office.com"], labels: [], fuzzy: false, what: "Microsoft's own site" },
+  { name: "Amazon", kind: "app", domains: ["amazon.com"], labels: [], fuzzy: false, what: "Amazon's own site" },
+  { name: "Wikipedia", kind: "app", domains: ["wikipedia.org"], labels: [], fuzzy: false, what: "an encyclopedia" },
+  { name: "WhatsApp", kind: "app", domains: ["whatsapp.com", "wa.me", "chat.whatsapp.com"], labels: [], fuzzy: false, what: "a messaging app", userContent: true },
+  { name: "Facebook", kind: "app", domains: ["facebook.com", "fb.com", "messenger.com"], labels: [], fuzzy: false, what: "a social network", userContent: true },
+  { name: "Instagram", kind: "app", domains: ["instagram.com"], labels: [], fuzzy: false, what: "a social network", userContent: true },
+  { name: "TikTok", kind: "app", domains: ["tiktok.com"], labels: [], fuzzy: false, what: "a video app", userContent: true },
+  { name: "Reddit", kind: "app", domains: ["reddit.com"], labels: [], fuzzy: false, what: "a forum site", userContent: true },
+  { name: "LinkedIn", kind: "app", domains: ["linkedin.com"], labels: [], fuzzy: false, what: "a social network", userContent: true },
+  // Free hosting: anyone gets name.vercel.app or name.github.io in a minute, so scam pages live here.
+  { name: "Vercel", kind: "app", domains: ["vercel.app"], labels: [], fuzzy: false, what: "a free web host", userContent: true },
+  { name: "Netlify", kind: "app", domains: ["netlify.app"], labels: [], fuzzy: false, what: "a free web host", userContent: true },
+  { name: "GitHub Pages", kind: "app", domains: ["github.io"], labels: [], fuzzy: false, what: "a free web host", userContent: true },
+  { name: "Cloudflare Pages", kind: "app", domains: ["pages.dev", "workers.dev"], labels: [], fuzzy: false, what: "a free web host", userContent: true },
+  { name: "Firebase", kind: "app", domains: ["web.app", "firebaseapp.com"], labels: [], fuzzy: false, what: "a free web host", userContent: true },
+  { name: "Blogger", kind: "app", domains: ["blogspot.com"], labels: [], fuzzy: false, what: "a free blog host", userContent: true },
+  { name: "Wix", kind: "app", domains: ["wixsite.com"], labels: [], fuzzy: false, what: "a free web host", userContent: true },
+  { name: "Notion", kind: "app", domains: ["notion.site"], labels: [], fuzzy: false, what: "a free page host", userContent: true },
+  { name: "GitBook", kind: "app", domains: ["gitbook.io"], labels: [], fuzzy: false, what: "a free docs host", userContent: true },
+  { name: "Webflow", kind: "app", domains: ["webflow.io"], labels: [], fuzzy: false, what: "a free web host", userContent: true },
+  { name: "IPFS", kind: "app", domains: ["ipfs.io", "dweb.link", "pinata.cloud", "fleek.co"], labels: [], fuzzy: false, what: "a file network anyone can publish to", userContent: true },
+  // Short links hide where they go.
+  { name: "Bitly", kind: "app", domains: ["bit.ly", "bitly.com"], labels: [], fuzzy: false, what: "a link shortener", userContent: true, shortener: true },
+  { name: "TinyURL", kind: "app", domains: ["tinyurl.com"], labels: [], fuzzy: false, what: "a link shortener", userContent: true, shortener: true },
+  { name: "Google Forms", kind: "app", domains: ["forms.gle"], labels: [], fuzzy: false, what: "a form maker", userContent: true },
+  { name: "X", kind: "app", domains: ["t.co"], labels: [], fuzzy: false, what: "a link shortener", userContent: true, shortener: true },
+  { name: "a link shortener", kind: "app", domains: ["cutt.ly", "is.gd", "rebrand.ly", "shorturl.at", "rb.gy", "tiny.cc", "ow.ly"], labels: [], fuzzy: false, what: "a link shortener", userContent: true, shortener: true },
 ];
 
 /**

@@ -121,7 +121,8 @@ class GuardSignals(private val context: Context, private val store: GuardStore =
     }
 
     companion object {
-        const val CALL_GAP_MS = 60_000L
+        // Long enough that a phone asleep for a few minutes mid-call keeps one call, not two.
+        const val CALL_GAP_MS = 5 * 60_000L
 
         fun hasUsageAccess(context: Context): Boolean {
             val ops = context.getSystemService(AppOpsManager::class.java)

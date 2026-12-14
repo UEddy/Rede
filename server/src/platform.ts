@@ -1,6 +1,6 @@
 import type { CoinGecko, FetchLike } from "./coingecko.js";
 import { EXCHANGE_ALIASES, KNOWN_APPS, type KnownApp } from "./apps.js";
-import { brandPlusBait, foldHomoglyphs, imitates, parseSite, type LookalikeMatch } from "./domain.js";
+import { anyBait, brandPlusBait, foldHomoglyphs, hasStrongBait, imitates, ORDINARY_NAMES, parseSite, type LookalikeMatch } from "./domain.js";
 
 /** Shape of one item from CoinGecko `GET /exchanges`. */
 export interface CgExchange {
@@ -27,6 +27,11 @@ export interface KnownExchange {
   image?: string;
 }
 
+/** "io" for gate.io, "co.uk" for coinbase.co.uk. */
+function tldOf(domain: string): string {
+  return domain.slice(domain.indexOf(".") + 1);
+}
+
 /** A name worth checking imitations against: a well-known exchange, wallet or Solana app. */
 export interface Brand {
   name: string;
@@ -34,6 +39,8 @@ export interface Brand {
   label: string;
   /** Also match near spellings (typos, swapped letters). Off for short names and plain words. */
   fuzzy: boolean;
+  /** The endings of its real addresses ("app" for phantom.app): phantom-app copies one. */
+  tlds: string[];
 }
 
 export interface ExchangeRegistry {
@@ -82,9 +89,10 @@ export function buildRegistry(exchanges: CgExchange[]): ExchangeRegistry {
   const exchangeBrands: Brand[] = [...byDomain.values()]
     .filter((k) => (k.trustScore ?? 0) >= 6 && k.label.length >= 3 && !apps.has(k.domain))
     .sort((a, b) => (a.trustRank ?? 1e9) - (b.trustRank ?? 1e9))
-    .map((k) => ({ name: k.name, domain: k.domain, label: k.label, fuzzy: k.label.length >= 4 }));
+    // "Coinbase Exchange" is CoinGecko's name for it; people say Coinbase.
+    .map((k) => ({ name: k.name.replace(/ Exchange$/, ""), domain: k.domain, label: k.label, fuzzy: k.label.length >= 4, tlds: [tldOf(k.domain)] }));
   const appBrands: Brand[] = KNOWN_APPS.flatMap((a) =>
-    a.labels.map((label) => ({ name: a.name, domain: a.domains[0]!, label, fuzzy: a.fuzzy && label.length >= 4 })),
+    a.labels.map((label) => ({ name: a.name, domain: a.domains[0]!, label, fuzzy: a.fuzzy && label.length >= 4, tlds: a.domains.map(tldOf) })),
   );
   return { byDomain, apps, brands: [...exchangeBrands, ...appBrands], count: exchanges.length };
 }
@@ -216,25 +224,53 @@ export async function checkPlatform(
     };
   }
 
-  const app = registry.apps.get(site.domain);
-  if (app?.userContent) {
+  const app = registry.apps.get(site.host) ?? registry.apps.get(site.domain);
+  const nearest = site.subdomain.split(".").pop() ?? "";
+  if (app && (app.userContent || app.userSubdomains?.includes(nearest))) {
+    // A brand in the page's own name on a free host (phantom-claim.vercel.app) is a copy.
+    if (app.userContent && site.subdomain) {
+      for (const part of site.subdomain.split(".")) {
+        const tokens = part.split("-").map(foldHomoglyphs);
+        const named = (b: Brand) => tokens.includes(foldHomoglyphs(b.label)) || foldHomoglyphs(part) === foldHomoglyphs(b.label);
+        // An everyday word (drift-boats.vercel.app) needs a scammer's word as well.
+        const brand = registry.brands.find((b) => brandPlusBait(part, b.label) || (named(b) && (!ORDINARY_NAMES.has(b.label) || anyBait(foldHomoglyphs(part)))));
+        if (brand) {
+          return {
+            input: raw,
+            domain: site.domain,
+            verdict: "impersonation",
+            headline: `Fake: this imitates ${brand.name}.`,
+            imitates: { name: brand.name, domain: brand.domain, reason: "brand-in-subdomain" },
+            reasons: [
+              `It uses ${brand.name}'s name on ${app.name}, ${app.what} where anyone can make a page in a minute.`,
+              `${brand.name}'s own site is ${brand.domain}.`,
+            ],
+            exchangesTracked: registry.count,
+          };
+        }
+      }
+    }
     // A t.me or x.com link opens a page anyone can make: "Binance Support" on Telegram is
     // still Telegram's address. Neither real nor fake, so say what it is and nothing more.
     return {
       input: raw,
       domain: site.domain,
       verdict: "user_content",
-      headline: `A link on ${app.name}. Anyone can make one, so it says nothing about who's behind it.`,
+      headline: app.shortener
+        ? "A short link hides where it goes. Rede can't check it until it's opened."
+        : `A link on ${app.name}. Anyone can make one, so it says nothing about who's behind it.`,
       app: { name: app.name, kind: app.kind, domain: app.domains[0]! },
       reasons: [
-        `${site.domain} is ${app.name}'s own address, but the page or chat it opens belongs to whoever made it.`,
+        app.shortener
+          ? `${site.domain} is ${app.what}: whoever made the link chose where it leads.`
+          : `${site.host} is ${app.name}'s own address, but the page or chat it opens belongs to whoever made it.`,
         "Real exchanges and wallets don't send support or payment links in chats.",
       ],
       exchangesTracked: registry.count,
     };
   }
   if (app) {
-    const asks = app.kind === "wallet" ? "your recovery phrase" : "you to send crypto";
+    const asks = app.kind === "wallet" ? "for your recovery phrase" : "you to send crypto";
     return {
       input: raw,
       domain: site.domain,
@@ -243,7 +279,7 @@ export async function checkPlatform(
       app: { name: app.name, kind: app.kind, domain: app.domains[0]! },
       reasons: [
         `${app.name} is ${app.what}, and ${site.domain} is its own address.`,
-        `${app.name} will never message you first or ask for ${asks}.`,
+        `${app.name} will never message you first or ask ${asks}.`,
       ],
       exchangesTracked: registry.count,
     };
@@ -271,35 +307,31 @@ export async function checkPlatform(
 
   let match: { brand: Brand; m: LookalikeMatch } | null = null;
   const folded = foldHomoglyphs(site.label);
-  // Same name on another domain, e.g. kraken.app, or l3dger.com.
+  const ordinary = (b: Brand) => ORDINARY_NAMES.has(b.label);
+  // Same name on another domain (kraken.app), or in look-alike letters (l3dger.com).
   const sameName = registry.brands.find((b) => b.label === site.label || foldHomoglyphs(b.label) === folded);
   if (sameName) {
     const reason = sameName.label === site.label ? "other-domain" : "homoglyph";
-    match = { brand: sameName, m: { brand: sameName.label, reason, distance: 0 } };
+    // The same name on a country's domain (bitflyer.jp), or an everyday name, is often
+    // the brand's own or someone else's real site: it takes a new domain to call it fake.
+    const tld = site.domain.slice(site.label.length + 1);
+    const weak = reason === "other-domain" && (ordinary(sameName) || (/(^|\.)[a-z]{2}$/.test(tld) && tld !== "io"));
+    match = { brand: sameName, m: { brand: sameName.label, reason, distance: 0, weak } };
   }
-  // A whole brand name as one part of a hyphenated name: okx-earn.app, phantom-app.org.
-  if (!match && site.label.includes("-")) {
-    const tokens = site.label.split("-").map(foldHomoglyphs);
-    const inName = registry.brands.find((b) => tokens.includes(foldHomoglyphs(b.label)));
-    if (inName) match = { brand: inName, m: { brand: inName.label, reason: "brand-plus-words", distance: 0 } };
-  }
-  // Brand put in front of someone else's domain, e.g. binance.account-verify.com.
+  // Brand put in front of someone else's domain: binance.account-verify.com. An everyday word
+  // there (gemini.example.com) needs a scammer's word too.
   if (!match && site.subdomain) {
     const parts = site.subdomain.split(/[.-]/).map(foldHomoglyphs);
-    const inSub = registry.brands.find((b) => parts.includes(foldHomoglyphs(b.label)));
+    const baited = anyBait(foldHomoglyphs(`${site.subdomain}${site.label}`));
+    const inSub = registry.brands.find((b) => parts.includes(foldHomoglyphs(b.label)) && (!ordinary(b) || baited));
     if (inSub) match = { brand: inSub, m: { brand: inSub.label, reason: "brand-in-subdomain", distance: 0 } };
   }
-  // A whole brand name with a bait word, for every brand: seekerdrop, phantomwallet.
+  // Typo shapes and the brand with words added, closest first; ties go to the bigger brand.
   if (!match) {
     for (const brand of registry.brands) {
-      const m = brandPlusBait(site.label, brand.label);
-      if (m) { match = { brand, m }; break; }
+      const m = imitates(site.label, brand.label, ordinary(brand), brand.tlds);
+      if (m && (!match || m.distance < match.m.distance)) match = { brand, m };
     }
-  }
-  for (const brand of match ? [] : registry.brands.filter((b) => b.fuzzy)) {
-    const m = imitates(site.label, brand.label);
-    if (m && (!match || m.distance < match.m.distance)) match = { brand, m };
-    if (match?.m.distance === 0) break;
   }
 
   const age = await ageLookup(site.domain);
@@ -307,12 +339,25 @@ export async function checkPlatform(
   if (site.punycode) reasons.push("The address uses look-alike characters from another alphabet.");
   if (age != null && age < 180) reasons.push(`The domain was registered ${age} days ago.`);
 
-  // A brand's name on a domain registered years ago is often the brand's own spare address
-  // (kraken.app, coinbase.co.uk). Scam sites are weeks or months old. Say so instead of "Fake".
-  if (match && age != null && age >= OWN_DOMAIN_DAYS && match.m.reason === "other-domain") {
+  // When the name alone can't settle it, say what's known instead of "Fake":
+  // - a brand's name on a domain registered years ago is often the brand's own spare address
+  //   (kraken.app, coinbase.co.uk), or an unrelated business (kraken-rum.com, crypto-news.com),
+  //   unless a scammer's word is in it (support, airdrop): scam sites are weeks or months old;
+  // - an everyday word as the whole name (drift.com, orca.net) may be anyone's, unless the
+  //   domain is under a year old.
+  const old = age != null && age >= OWN_DOMAIN_DAYS;
+  const plainWords = match?.m.reason === "brand-plus-words" && !hasStrongBait(site.label);
+  const young = age != null && age < 365;
+  const unsure = match && (
+    (old && (match.m.reason === "other-domain" || plainWords)) ||
+    (match.m.weak && !young)
+  );
+  if (match && unsure) {
     reasons.unshift(
       `It uses ${match.brand.name}'s name but isn't ${match.brand.domain}.`,
-      `It was registered ${Math.floor(age / 365)} years ago, so it may belong to ${match.brand.name} itself. Use it only if ${match.brand.domain} links to it.`,
+      old
+        ? `It was registered ${Math.floor(age! / 365)} years ago, so it may belong to ${match.brand.name} itself, or to someone unrelated. Use it for ${match.brand.name} only if ${match.brand.domain} links to it.`
+        : `It may be an unrelated site that happens to share the name. Use it for ${match.brand.name} only if ${match.brand.domain} links to it.`,
     );
     return {
       input: raw,

@@ -114,10 +114,14 @@ object GuardRules {
         return passUntil <= now || !passed.containsAll(kinds(reasons))
     }
 
-    /** "Continue to my wallet" works at once on a light check, after 10 seconds on a full pause, never while cooling off. */
-    fun continueAllowedAt(reasons: List<Reason>, shownAt: Long): Long? = when {
+    /**
+     * "Continue to my wallet" works at once on a light check, after 10 seconds on a full pause,
+     * never while cooling off. A pause for signs the person already read and passed (the same
+     * message, later in its hour) opens at once too: the wait is for reading, not a penalty.
+     */
+    fun continueAllowedAt(reasons: List<Reason>, shownAt: Long, seenBefore: Boolean = false): Long? = when {
         reasons.any { it is Reason.CoolingOff } -> null
-        isLight(reasons) -> shownAt
+        isLight(reasons) || seenBefore -> shownAt
         else -> shownAt + 10_000
     }
 }

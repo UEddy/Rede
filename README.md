@@ -17,7 +17,7 @@ No second phone, no real call and no SOL needed.
 
 1. **Install and sign in (15 s).** Open the APK link above on the phone, then tap **Sign in with your wallet**. Your wallet signs one message on mainnet; nothing is sent and no SOL is spent.
 2. **Check a scam site (10 s).** Tap the **Check** tab, paste `binance-support.net` and tap **Check it**. Rede names the exchange it imitates, using CoinGecko's list of exchanges.
-3. **See the pause (35 s).** On **Home**, tap the **Pressure guard** card and allow steps 1 and 2 (usage access and display over other apps). If Android greys them out, the screen shows how to turn on "Allow restricted settings". Tap **Simulate a call for 2 minutes** and open your wallet: a call on its own gets a light check you can pass at once. Back in Rede, tap **Try a sample scam message** and open the wallet again. This time Rede covers it with the full pause, quotes the message and shows CoinGecko's verdict on the coin it pushes. A new warning sign always brings the pause back, even right after **Continue**.
+3. **See the pause (35 s).** On **Home**, tap the **Pressure guard** card and allow steps 1 and 2 (usage access and display over other apps). If Android greys them out, the screen shows how to turn on "Allow restricted settings". Tap **Simulate a call for 2 minutes** and open your wallet: a call on its own gets a light check you can pass at once. Back in Rede, tap **Try a sample scam message** and open the wallet again. This time Rede covers it with the full pause, quotes the message and names the exchange its link imitates, from CoinGecko's list. A new warning sign always brings the pause back, even right after **Continue**.
 
 **Two more minutes for the vault:** turn on Testnet mode in Phantom, tap the **Vault** tab, pick **2 min, to try it** and tap **Make my vault**. Rede pays the fees and adds 0.05 test SOL while the day's allowance lasts. Start a withdrawal and tap **Send early**: Solana refuses it until the wait is over. Your wallet asks twice, once for sign-in on mainnet and once for the vault on devnet. Pick the same account both times.
 
@@ -177,7 +177,7 @@ A signed release needs `revedStoreFile`, `revedStorePassword`, `revedKeyAlias` a
 ```
 cd server
 npm install
-npm test                  # 130 tests, including the real Squads v4 program running in LiteSVM
+npm test                  # 135 tests, including the real Squads v4 program running in LiteSVM
 npm run dev               # local server on Node
 npm run vault:live        # live vault run on devnet (about 2.5 minutes)
 ```
@@ -188,8 +188,8 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 
 ## Tests
 
-- **API: 130 tests.**
-  - Fake-site scoring, including wallets, Solana apps, short brands, brand names with words added (phantomwallet.app, seekerdrop.com), plain words and well-known real sites that must not be flagged, links to pages anyone can make (t.me, x.com), and a brand's own older domains.
+- **API: 135 tests.**
+  - Fake-site scoring, including wallets, Solana apps, short brands, brand names with words added (phantomwallet.app, seekerdrop.com), links to pages anyone can make (t.me, bit.ly, sites.google.com), a brand's own older domains, and ordinary words and busy sites that must not be flagged, found by running 274,804 English words and the 100,000 most visited domains through the check ([numbers](docs/DETECTION.md#how-often-the-site-check-cries-wolf)).
   - Profit-claim checks, including dateless entries, dated gains, old dates and leverage.
   - Seeker Genesis Token checks and fake SKR, from recorded mainnet data.
   - Token checks, from CoinGecko onchain data recorded for a pump.fun token 11 minutes after launch, a new Meteora pool, and BONK, and a copy that wears $SKR's ticker at another address.

@@ -120,57 +120,204 @@ export function levenshtein(a: string, b: string): number {
   return prev[b.length];
 }
 
+/** Words scammers add to a brand's name: binance-support, phantomwallet, seekerdrop. */
 const BAIT_WORDS = [
   "support", "help", "login", "secure", "verify", "wallet", "pro", "global", "app", "trade", "trading",
-  "invest", "official", "bonus", "airdrop", "claim", "vip", "online", "web", "auth", "recovery", "us", "x",
+  "invest", "official", "bonus", "airdrop", "claim", "vip", "online", "web", "auth", "recovery",
   "exchange", "drop", "swap", "earn", "reward", "stake", "staking", "bridge", "connect", "dapp", "mint", "presale",
+  "service", "desk", "unlock", "restore", "refund", "giveaway", "gift", "free", "event", "promo",
+  "account", "accounts", "team", "center", "centre", "care", "live", "hub", "portal", "update", "security",
+  "safe", "validate", "sync", "now", "fix", "pay", "rewards", "claims", "airdrops", "wallets", "network",
+  "recover", "rescue", "dispute", "kyc", "migrate", "migration",
 ];
+
+/** Folded the same way as the names they're looked for in ("claim" reads as "ciaim"). */
+const FOLDED_BAIT = BAIT_WORDS.map((w) => foldHomoglyphs(w));
+
+/**
+ * Words that only make sense as a scam's: an everyday-word brand needs one of these around it
+ * (crypto-support, seekerdrop, pump-airdrop). Words like pro or pay are too common to count:
+ * cryptopro and paygate are real businesses.
+ */
+const STRONG_BAIT = [
+  "support", "help", "helpdesk", "login", "verify", "verification", "wallet", "wallets", "airdrop", "airdrops",
+  "claim", "claims", "bonus", "recovery", "unlock", "restore", "refund", "giveaway", "reward", "rewards",
+  "presale", "auth", "secure", "official", "service", "desk", "account", "validate", "sync", "drop", "connect",
+  "recover", "rescue", "dispute", "kyc", "migrate", "migration",
+].map((w) => foldHomoglyphs(w));
+
+/** The brand's own address written into the name: gate-io, jup-ag, cryptocom, pump-fun. */
+const ADDRESS_PARTS = ["io", "com", "ag", "fun", "so", "xyz", "net", "org", "trade", "finance", "exchange", "network"];
+
+/**
+ * Brand names that are also everyday words. A site called crypto-news, gate-house or
+ * drift-boats isn't copying anyone, so these only count with a scammer's word added
+ * (crypto-support, pump-airdrop) or in a typo shape (pummp, orrca).
+ */
+export const ORDINARY_NAMES = new Set([
+  "crypto", "gate", "gemini", "bullish", "backpack", "phantom", "ledger", "exodus", "orca", "pump", "tensor",
+  "marinade", "drift", "seeker", "squads", "kraken", "jupiter", "meteora", "kamino", "jito",
+]);
 
 export interface LookalikeMatch {
   brand: string;
   reason: "homoglyph" | "typo" | "brand-plus-words" | "other-domain" | "brand-in-subdomain" | "hidden-before-at";
   distance: number;
+  /** A match the name alone can't settle (a doubled letter on a four-letter name): fake only if the domain is new. */
+  weak?: boolean;
+}
+
+/** Letters people mistake for each other at a glance, beyond those [foldHomoglyphs] already folds. */
+const LOOK_ALIKE = new Set(["mn", "nm", "uv", "vu", "gq", "qg"]);
+
+/**
+ * How many typo-shaped changes turn [brand] into [label], or Infinity past two. Only the
+ * changes typosquatters make count: a doubled letter (binnance, gatte), one of a double
+ * dropped (trustwalet), two letters swapped (coinbsae), a look-alike letter (phantonn), and
+ * on long names any dropped letter (metamsk). An ordinary edit, like the one between phone
+ * and Pionex or orbit and Ourbit, doesn't count: those are real words, not copies.
+ */
+export function typoCost(label: string, brand: string): number {
+  const a = label, b = brand;
+  if (Math.abs(a.length - b.length) > 2) return Infinity;
+  const INF = Infinity;
+  const d: number[][] = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(INF));
+  d[0]![0] = 0;
+  for (let i = 0; i <= a.length; i++) {
+    for (let j = 0; j <= b.length; j++) {
+      if (i === 0 && j === 0) continue;
+      let best = INF;
+      if (i > 0 && j > 0) {
+        if (a[i - 1] === b[j - 1]) best = Math.min(best, d[i - 1]![j - 1]!);
+        else if (LOOK_ALIKE.has(a[i - 1]! + b[j - 1]!)) best = Math.min(best, d[i - 1]![j - 1]! + 1);
+      }
+      // A letter added to the label: only a doubled one.
+      if (i > 0 && (a[i - 1] === a[i - 2] || a[i - 1] === a[i])) best = Math.min(best, d[i - 1]![j]! + 1);
+      // A brand letter left out: one of a double, or any on a long name. Leaving out a letter
+      // that isn't doubled makes real words too (marine from Marinade), so it weighs a little more.
+      if (j > 0 && (b[j - 1] === b[j - 2] || b[j - 1] === b[j])) best = Math.min(best, d[i]![j - 1]! + 1);
+      else if (j > 0 && b.length >= 8) best = Math.min(best, d[i]![j - 1]! + 1.5);
+      // Two letters swapped, past the first, on names of six letters or more: typosquats keep
+      // the first letter (blank isn't LBank), and on short names a swap makes words (ocra, bitos).
+      if (b.length >= 6 && i > 2 && j > 2 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] && a[i - 1] !== a[i - 2]) {
+        best = Math.min(best, d[i - 2]![j - 2]! + 1);
+      }
+      d[i]![j] = best;
+    }
+  }
+  return d[a.length]![b.length]!;
+}
+
+/** Whether what's left of a name, once the brand is taken off one end, is a scammer's word or the brand's own address. */
+function baitRest(rest: string): boolean {
+  if (!rest) return false;
+  if (ADDRESS_PARTS.some((p) => rest === p || rest.startsWith(p) || rest.endsWith(p)) && rest.length <= 12) {
+    // gateio, cryptocom-app, jupag-claim. Only a short remainder: "comfort" isn't an address.
+    if (ADDRESS_PARTS.includes(rest) || FOLDED_BAIT.some((w) => rest.includes(w))) return true;
+  }
+  return FOLDED_BAIT.some((w) => rest.includes(w));
+}
+
+/** Whether a word only a scam would use is in the name: support, claim, airdrop. */
+export function hasStrongBait(label: string): boolean {
+  const f = foldHomoglyphs(label);
+  return STRONG_BAIT.some((w) => f.includes(w));
+}
+
+/** Whether a scammer's word appears anywhere in the text. */
+export function anyBait(text: string): boolean {
+  return FOLDED_BAIT.some((w) => text.includes(w));
+}
+
+/** A brand's whole name at one end, with a scammer's word: phantomwallet, seekerdrop, bybitglobal. */
+export function brandPlusBait(label: string, brand: string): boolean {
+  const fb = foldHomoglyphs(brand);
+  return fb.length >= 3 && hasBait(label, brand);
+}
+
+/** Whether the text splits wholly into scammer words, the brand's address and digits: "iosupport", "wallet24". */
+function allBait(text: string): boolean {
+  const parts = [...STRONG_BAIT, ...ADDRESS_PARTS];
+  const ok: boolean[] = new Array(text.length + 1).fill(false);
+  ok[0] = true;
+  for (let i = 1; i <= text.length; i++) {
+    if (ok[i - 1] && /[0-9]/.test(text[i - 1]!)) { ok[i] = true; continue; }
+    ok[i] = parts.some((w) => w.length <= i && ok[i - w.length]! && text.slice(i - w.length, i) === w);
+  }
+  // Digits alone aren't a word: 05188 isn't OSL plus anything.
+  return /[a-z]/.test(text) && ok[text.length]!;
+}
+
+/** The rest of the name when it starts or ends with the brand, else null. */
+function restAround(fl: string, fb: string): string | null {
+  if (fl.length <= fb.length) return null;
+  if (fl.startsWith(fb)) return fl.slice(fb.length);
+  if (fl.endsWith(fb)) return fl.slice(0, fl.length - fb.length);
+  return null;
+}
+
+/** Whether the name, with the brand at one end, carries a scammer's word: binance-support, supportbinance. */
+export function hasBait(label: string, brand: string): boolean {
+  const rest = restAround(foldHomoglyphs(label), foldHomoglyphs(brand));
+  return rest != null && baitRest(rest);
 }
 
 /**
  * Compares a domain label against a known brand label.
  * Returns a match when the label imitates the brand without being it.
  */
-/** A brand's whole name with a bait word added: phantomwallet, seekerdrop, bybitglobal. */
-export function brandPlusBait(label: string, brand: string): LookalikeMatch | null {
-  const fl = foldHomoglyphs(label.toLowerCase());
-  const fb = foldHomoglyphs(brand.toLowerCase());
-  if (fb.length < 5 || fl === fb || !fl.includes(fb)) return null;
-  const rest = fl.replace(fb, "");
-  if (!BAIT_WORDS.some((w) => w.length >= 3 && rest.includes(foldHomoglyphs(w)))) return null;
-  return { brand, reason: "brand-plus-words", distance: fl.length - fb.length };
-}
-
-export function imitates(label: string, brand: string): LookalikeMatch | null {
+export function imitates(label: string, brand: string, ordinary = ORDINARY_NAMES.has(brand.toLowerCase()), tlds: string[] = []): LookalikeMatch | null {
   const l = label.toLowerCase();
   const b = brand.toLowerCase();
-  if (b.length < 4 || l === b) return null;
+  if (b.length < 3 || l === b) return null;
 
   const fl = foldHomoglyphs(l);
   const fb = foldHomoglyphs(b);
   if (fl === fb) return { brand, reason: "homoglyph", distance: 0 };
 
-  const d = levenshtein(fl, fb);
-  // A real word that is the start of a brand (bing for BingX, zoom for Zoomex) isn't a copy.
-  if (fb.startsWith(fl)) return null;
-  // On names of four or five letters, one swapped letter is often a real word (base and BTSE),
-  // so only an added letter counts there (gatte, okxx). Longer names: any one change.
-  if (d === 1 && (fb.length >= 6 || (fb.length >= 4 && fl.length > fb.length))) return { brand, reason: "typo", distance: d };
-  // Two changes only count when the first letter is kept, as typosquats do (binnace, coinbsae).
-  // Otherwise real words two letters apart get flagged: bitcoin and Hotcoin, github and Bitkub.
-  if (fb.length >= 6 && d === 2 && fl[0] === fb[0]) return { brand, reason: "typo", distance: d };
+  // Typo shapes, keeping the first letter as typosquats do, and never on a name that is the
+  // start of the brand (bing for BingX, zoom for Zoomex).
+  if (!fb.startsWith(fl) && fl[0] === fb[0]) {
+    const cost = typoCost(fl, fb);
+    // Short names: only a letter added (gatte, okxx), since one dropped gives words (wex). On
+    // four letters or fewer even that gives real sites (orcca.org, jiito.net), so it's weak.
+    if (cost <= 1.5 && (fb.length >= 6 || fl.length >= fb.length)) return { brand, reason: "typo", distance: 1, weak: fb.length <= 4 };
+    // Two changes, on long names that keep their first two letters (phantonn, not bluish).
+    if (cost === 2 && fb.length >= 7 && fl.slice(0, 2) === fb.slice(0, 2)) return { brand, reason: "typo", distance: 2 };
+  }
 
-  // binance-support, coinbasepro-login, krakenglobal
-  if (fl.includes(fb) && fl.length > fb.length) {
-    const rest = fl.replace(fb, "");
-    // Compare in the same folded letters: "wallet" folds to "waiiet" like the name around it.
-    const baited = BAIT_WORDS.some((w) => rest.includes(foldHomoglyphs(w))) || l.includes("-");
-    if (baited) return { brand, reason: "brand-plus-words", distance: fl.length - fb.length };
+  // The whole brand at one end of the name, with a scammer's word or its own address:
+  // binance-support, supportbinance, gate-io, seekerdrop. In the middle of a word it's
+  // chance (ambitious holds "bitio"), so it doesn't count.
+  // Only when the brand's own letters are there (or digits and other look-alike tricks):
+  // folding makes LBank read "ibank", which ibanking holds by chance.
+  const rest = restAround(fl, fb);
+  const letters = l.replace(/[^a-z]/g, "").length;
+  const spelled = l.replace(/-/g, "").includes(b) || (/[^a-z-]|rn|vv/.test(l) && letters >= fb.length - 1);
+  // The brand with its own address written in: phantom-app (phantom.app), cryptocom-app,
+  // gate-io, jup-ag. That spells the brand out, everyday word or not.
+  if (rest != null && spelled && fl.startsWith(fb)) {
+    for (const t of tlds.map((x) => x.replace(/\./g, ""))) {
+      if (!t || !rest.startsWith(t)) continue;
+      const more = rest.slice(t.length);
+      if (!more || FOLDED_BAIT.some((w) => more.includes(w))) return { brand, reason: "brand-plus-words", distance: rest.length };
+    }
+  }
+  // A scammer's word as its own part of a hyphenated name, next to the brand with letters on
+  // it: krakenfx-support, ledgerlive-recover.
+  const tokens = l.split("-").map(foldHomoglyphs);
+  if (tokens.length > 1 && l.includes(b) && tokens.some((t) => STRONG_BAIT.includes(t)) &&
+      tokens.some((t) => t !== fb && (t.startsWith(fb) || t.endsWith(fb)) && t.length - fb.length <= (ordinary ? 2 : 4))) {
+    return { brand, reason: "brand-plus-words", distance: fl.length - fb.length };
+  }
+  if (rest != null && spelled) {
+    const hyphenated = l.split("-").map(foldHomoglyphs).includes(fb);
+    // An everyday-word brand, or one of three letters, needs nothing but a scammer's words around
+    // it: gate-support and okx-claim, not investigate or xboxlive.
+    const baited = ordinary || fb.length <= 3 ? allBait(rest) : baitRest(rest);
+    // A trailing x on a long brand reads as a trading app's name: hyperliquidx, binancex.
+    const exed = !ordinary && fb.length >= 6 && rest === "x" && fl.startsWith(fb);
+    if (baited || exed || (hyphenated && !ordinary)) return { brand, reason: "brand-plus-words", distance: rest.length };
   }
   return null;
 }

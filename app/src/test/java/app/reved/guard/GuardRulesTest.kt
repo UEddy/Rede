@@ -73,6 +73,9 @@ class GuardRulesTest {
     @Test fun aFullPauseUnlocksAfterTenSeconds() {
         assertEquals(now + 10_000, GuardRules.continueAllowedAt(listOf(Reason.Call, Reason.RemoteAccess("AnyDesk")), shownAt = now))
         assertEquals(now + 10_000, GuardRules.continueAllowedAt(listOf(Reason.LongCall(now - GuardRules.LONG_CALL_MS)), shownAt = now))
+        // The same message again, later in its hour: they've read it once, so no second wait.
+        assertEquals(now, GuardRules.continueAllowedAt(listOf(Reason.Chat("WhatsApp", "Send 2 SOL now")), shownAt = now, seenBefore = true))
+        assertNull(GuardRules.continueAllowedAt(listOf(Reason.CoolingOff(now + 1)), shownAt = now, seenBefore = true))
     }
 
     @Test fun aCallOnItsOwnIsALightCheck() {
