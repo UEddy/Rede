@@ -2,7 +2,7 @@ package app.reved.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// "reved" turns "verde" around: the palette is greens, with coral kept for danger only.
+// The palette is greens ("verde"), with coral kept for danger only.
 
 // Light
 val Verde10 = Color(0xFF00210F)

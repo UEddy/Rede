@@ -232,7 +232,7 @@ object ChatScanner {
             .setSmallIcon(R.drawable.ic_guard)
             .setContentTitle("Careful with that $noun")
             .setContentText(why)
-            .setStyle(NotificationCompat.BigTextStyle().bigText("$why Don't send or buy anything because of it. Tap to see what reved found." + (source?.let { "\n$it" } ?: "")))
+            .setStyle(NotificationCompat.BigTextStyle().bigText("$why Don't send or buy anything because of it. Tap to see what Rede found." + (source?.let { "\n$it" } ?: "")))
             .apply { source?.let { setSubText(it) } }
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)

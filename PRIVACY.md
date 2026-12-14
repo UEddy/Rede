@@ -1,16 +1,16 @@
-# reved privacy note
+# Rede privacy note
 
-reved reads your notifications so you never have to paste anything. That only works if you can trust it, so this note sets out what reved reads, what it keeps, and what it sends.
+Rede reads your notifications so you never have to paste anything. That only works if you can trust it, so this note sets out what Rede reads, what it keeps, and what it sends.
 
 ## What never leaves your phone
 
-- **Message and email text.** reved checks notifications from chat and email apps with rules that run on the phone. The text is never sent anywhere.
+- **Message and email text.** Rede checks notifications from chat and email apps with rules that run on the phone. The text is never sent anywhere.
 - **Screenshots and photos.** Text recognition (Google ML Kit, bundled in the app) runs on the phone. If you allow photo access, it reads new screenshots and pictures saved from chat apps as they land; camera photos are never read. The picture is never uploaded.
-- **Your contacts and calls.** reved can tell whether a call is active. It doesn't read the number, the contact or the conversation.
+- **Your contacts and calls.** Rede can tell whether a call is active. It doesn't read the number, the contact or the conversation.
 
-## What reved sends to its server
+## What Rede sends to its server
 
-The server is the reved API, which runs on Cloudflare Workers. It is the only server the app talks to. It forwards some requests to CoinGecko and to Solana. To see how old a site is, it also asks that domain's registry for the date it was registered, using RDAP, the public lookup for domain records. Only the domain name is sent, for example binance-support.net.
+The server is the Rede API, which runs on Cloudflare Workers. It is the only server the app talks to. It forwards some requests to CoinGecko and to Solana. To see how old a site is, it also asks that domain's registry for the date it was registered, using RDAP, the public lookup for domain records. Only the domain name is sent, for example binance-support.net.
 
 | What | When | Why |
 |---|---|---|
@@ -19,21 +19,21 @@ The server is the reved API, which runs on Cloudflare Workers. It is the only se
 | The coin, price, date and gain read from a screenshot or a message | A new screenshot or saved chat picture quotes profits, you check one, or a chat message quotes profits | To compare them with CoinGecko's price history |
 | The coin a message offers and the price it asks | A chat message or screenshot offers a coin at its own price ("OTC", "presale", "discount"), or you paste one in Check | To compare it with CoinGecko's live price |
 | Your wallet address | You connect your wallet | To show what your wallet is worth, priced by CoinGecko |
-| A signed sign-in message | You sign in with your wallet | To prove the wallet is yours. reved never sees your keys |
+| A signed sign-in message | You sign in with your wallet | To prove the wallet is yours. Rede never sees your keys |
 | Vault keys and signed transactions | You use the Cool-off Vault | To build and send the vault's Solana transactions |
 
-The server keeps no database of people. It caches CoinGecko answers for a few minutes. To stop abuse of the free test SOL, it keeps a few counters in a Cloudflare Durable Object: whether a wallet (and a Seeker Genesis Token) already got its test SOL, for a year; how many test vaults were made today, in total and from each network address; how many withdrawals a wallet started in the last hour; how many vault steps each network address sent in the last hour; how many token and profit checks came from each network address in the last 10 minutes; and, for a year, which vaults name each trusted person's reved key, so their phone can be told when a withdrawal is waiting, and which vaults each owner's wallet made, so a new phone can find them again. Wallet addresses, reved keys, token addresses and network addresses in those counters are stored as keyed one-way hashes, never in the clear. Vault addresses are public on Solana already. Used sign-in codes are kept for 11 minutes so they can't be reused. There are no analytics, no ads, and no tracking.
+The server keeps no database of people. It caches CoinGecko answers for a few minutes. To stop abuse of the free test SOL, it keeps a few counters in a Cloudflare Durable Object: whether a wallet (and a Seeker Genesis Token) already got its test SOL, for a year; how many test vaults were made today, in total and from each network address; how many withdrawals a wallet started in the last hour; how many vault steps each network address sent in the last hour; how many token and profit checks came from each network address in the last 10 minutes; and, for a year, which vaults name each trusted person's Rede key, so their phone can be told when a withdrawal is waiting, and which vaults each owner's wallet made, so a new phone can find them again. Wallet addresses, Rede keys, token addresses and network addresses in those counters are stored as keyed one-way hashes, never in the clear. Vault addresses are public on Solana already. Used sign-in codes are kept for 11 minutes so they can't be reused. There are no analytics, no ads, and no tracking.
 
-## What reved keeps on your phone
+## What Rede keeps on your phone
 
 - Your settings, your trusted person's name and number, and your sign-in session. The session token is encrypted with a key held in Android Keystore.
-- The last pushy message reved spotted. It's kept so the warning can quote it, and each new one replaces it.
+- The last pushy message Rede spotted. It's kept so the warning can quote it, and each new one replaces it.
 - The last 12 things checked for you (the app, the site, token or coin, and the result), listed on the Check tab.
-- Which withdrawals from vaults you guard reved already told you about, so it tells you once.
-- A count of what reved checked and caught in the last 35 days, used for the weekly summary. Only the kind of event and its time are kept, not the content.
+- Which withdrawals from vaults you guard Rede already told you about, so it tells you once.
+- A count of what Rede checked and caught in the last 35 days, used for the weekly summary. Only the kind of event and its time are kept, not the content.
 - The key that signs for your vault. It's encrypted with a key held in Android Keystore.
 
-Uninstalling reved deletes all of it.
+Uninstalling Rede deletes all of it.
 
 ## Permissions, and why each is needed
 
@@ -46,13 +46,13 @@ Uninstalling reved deletes all of it.
 | Photos (optional) | To read new screenshots and pictures saved from chat apps. Camera folders are skipped |
 | Notifications | For warnings, breach alerts and the weekly summary |
 | Run in the background and start at boot | To keep the guard running |
-| Internet | To reach the reved API |
+| Internet | To reach the Rede API |
 
 The camera and photo picker are Android's own, so sharing or taking a picture needs no extra permission.
 
 ## The Cool-off Vault
 
-The vault is a Squads v4 multisig on Solana devnet. The reved server builds each transaction and pays the network fee, but it isn't a member of your vault and can't move your savings. Only you can start a withdrawal, and only your trusted person or you can cancel one.
+The vault is a Squads v4 multisig on Solana devnet. The Rede server builds each transaction and pays the network fee, but it isn't a member of your vault and can't move your savings. Only you can start a withdrawal, and only your trusted person or you can cancel one.
 
 ## Data from CoinGecko
 

@@ -13,7 +13,7 @@ import java.net.URLEncoder
 class ApiException(val status: Int, message: String) : IOException(message)
 
 /**
- * Client for the reved API. The API holds the CoinGecko key; the app never sees it.
+ * Client for the Rede API. The API holds the CoinGecko key; the app never sees it.
  * Plain HttpURLConnection + org.json keeps the APK small and dependency-free.
  */
 /**
@@ -68,7 +68,7 @@ class RevedApi(private val baseUrl: () -> String, private val checker: () -> Str
             NewVault(it.getString("multisig"), it.optString("grant", "allowance"))
         }
 
-    /** Vaults this reved key guards, each with the withdrawals waiting on it. [sign] signs with that key. */
+    /** Vaults this Rede key guards, each with the withdrawals waiting on it. [sign] signs with that key. */
     suspend fun guarding(member: String, currency: String, sign: (ByteArray) -> ByteArray): List<Guarded> {
         val minute = System.currentTimeMillis() / 60_000
         val sig = java.util.Base64.getEncoder().encodeToString(sign("reved: $member checks its vaults at $minute".toByteArray()))
@@ -95,7 +95,7 @@ class RevedApi(private val baseUrl: () -> String, private val checker: () -> Str
         Prepared.from(request("POST", "/v1/vault/${enc(multisig)}/withdraw", JSONObject().put("member", member).put("to", to).put("lamports", lamports), session))
 
     /** An unsigned transfer from your wallet into the vault; the wallet signs and sends it. */
-    /** The wallet only signs; reved pays the fee and sends it, like every other vault step. */
+    /** The wallet only signs; Rede pays the fee and sends it, like every other vault step. */
     suspend fun prepareDeposit(multisig: String, from: String, lamports: Long): Prepared =
         Prepared.from(post("/v1/vault/${enc(multisig)}/deposit", JSONObject().put("from", from).put("lamports", lamports)).put("index", 0))
 
@@ -153,9 +153,9 @@ class RevedApi(private val baseUrl: () -> String, private val checker: () -> Str
             val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
             val json = runCatching { JSONObject(text) }.getOrNull()
             if (code !in 200..299) {
-                throw ApiException(code, json?.optString("error")?.takeIf { it.isNotBlank() } ?: "reved couldn't reach its data ($code).")
+                throw ApiException(code, json?.optString("error")?.takeIf { it.isNotBlank() } ?: "Rede couldn't reach its data ($code).")
             }
-            json ?: throw ApiException(code, "Unexpected answer from the reved API.")
+            json ?: throw ApiException(code, "Unexpected answer from the Rede API.")
         } finally {
             conn.disconnect()
         }
@@ -302,7 +302,7 @@ data class PlatformResult(
     val imitatesDomain: String?,
     val domainAgeDays: Int?,
     val exchangesTracked: Int,
-    /** "wallet" or "app" when the site is a wallet or Solana app on reved's list. */
+    /** "wallet" or "app" when the site is a wallet or Solana app on Rede's list. */
     val appKind: String? = null,
 ) {
     val tone: Tone
@@ -406,7 +406,7 @@ data class Withdrawal(
     val lamports: Long?,
     val to: String?,
     val readyAt: Long?,
-    /** transfer (one reved made), settings (a change to the vault itself) or other. */
+    /** transfer (one Rede made), settings (a change to the vault itself) or other. */
     val kind: String = "transfer",
     /** For a settings change or other: what it would do, such as "shorten the wait to no wait". */
     val change: String? = null,

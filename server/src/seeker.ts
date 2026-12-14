@@ -1,7 +1,7 @@
 /**
  * The Seeker side of a wallet: is there a Seeker Genesis Token, how much SKR it holds and what that
  * is worth (CoinGecko), and whether it holds a token pretending to be SKR. Fake "Seeker" tokens are
- * already trading, so this is part of the same job as the rest of reved: spotting the imitation.
+ * already trading, so this is part of the same job as the rest of Rede: spotting the imitation.
  */
 import type { CoinGecko, FetchLike } from "./coingecko.js";
 import { isSolanaAddress, rpc } from "./wallet.js";

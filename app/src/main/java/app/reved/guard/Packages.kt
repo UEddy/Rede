@@ -4,7 +4,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 
-/** Apps reved watches for (wallets) and warns about (remote control). All also listed in <queries>. */
+/** Apps Rede watches for (wallets) and warns about (remote control). All also listed in <queries>. */
 object Packages {
     /** Wallets and exchange apps that hold crypto. Any app that answers Mobile Wallet Adapter counts too. */
     val WALLETS = mapOf(
@@ -22,7 +22,7 @@ object Packages {
     )
 
     /**
-     * Exchanges and multi-chain wallets: the value reved shows is the Solana wallet you signed in
+     * Exchanges and multi-chain wallets: the value Rede shows is the Solana wallet you signed in
      * with, not what's in these, so the warning says so.
      */
     val NOT_THE_SIGNED_IN_WALLET = setOf("Trust Wallet", "MetaMask", "Coinbase Wallet", "Coinbase", "Exodus", "Binance", "OKX", "Bybit")

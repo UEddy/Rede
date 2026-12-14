@@ -170,8 +170,8 @@ class Video:
         end = Image.new("RGB", (W, H), FOREST)
         dr = ImageDraw.Draw(end)
         big = ImageFont.truetype(FONT + "instrument_serif_regular.ttf", 200)
-        w = dr.textlength("reved", font=big)
-        dr.text(((W - w) / 2, H / 2 - 170), "reved", font=big, fill=WHITE)
+        w = dr.textlength("Rede", font=big)
+        dr.text(((W - w) / 2, H / 2 - 170), "Rede", font=big, fill=WHITE)
         small = ImageFont.truetype(FONT + "instrument_serif_italic.ttf", 70)
         line = "Scams run on pressure."
         w = dr.textlength(line, font=small)
@@ -186,7 +186,7 @@ class Video:
 
 def main(out: str):
     v = Video(out)
-    v.start("00_agree", ("Open reved.", "Agree once."))
+    v.start("00_agree", ("Open Rede.", "Agree once."))
     v.hold(1.0)
     v.tap("I’ve read")
     v.tap("Agree and continue", move=0.5)

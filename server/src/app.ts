@@ -233,9 +233,9 @@ export function createApp(deps: Deps) {
   app.get("/favicon.ico", serveIcon);
   app.get("/", (c) =>
     c.html(
-      `<!doctype html><meta charset="utf-8"><title>reved</title><link rel="icon" href="/favicon.png">` +
+      `<!doctype html><meta charset="utf-8"><title>Rede</title><link rel="icon" href="/favicon.png">` +
         `<body style="font-family:sans-serif;background:#F6F9F3;color:#13201A;padding:40px">` +
-        `<h1>reved</h1><p>The API behind the reved app. Data provided by <a href="https://www.coingecko.com">CoinGecko</a>.</p>`,
+        `<h1>Rede</h1><p>The API behind the Rede app. Data provided by <a href="https://www.coingecko.com">CoinGecko</a>.</p>`,
     ),
   );
 
@@ -246,18 +246,18 @@ export function createApp(deps: Deps) {
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m)) return c.text("Not a vault link.", 404);
     const open = `intent://vault?m=${m}#Intent;scheme=reved;package=app.reved;end`;
     return c.html(
-      `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>reved vault</title>` +
+      `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rede vault</title>` +
         `<link rel="icon" href="/favicon.png"><body style="font-family:sans-serif;background:#F6F9F3;color:#13201A;padding:28px;max-width:520px;margin:auto">` +
         `<h1 style="font-weight:600">Someone trusts you with their savings</h1>` +
-        `<p>They started a withdrawal from their reved cool-off vault. It waits before it can leave, and you can cancel it.</p>` +
+        `<p>They started a withdrawal from their Rede cool-off vault. It waits before it can leave, and you can cancel it.</p>` +
         `<p><b>Call them first.</b> If someone is pushing them to send or buy crypto, cancel it.</p>` +
-        `<p><a href="${open}" style="display:inline-block;background:#1F6F4E;color:#fff;padding:16px 26px;border-radius:999px;text-decoration:none;font-weight:600">Open in reved</a></p>` +
+        `<p><a href="${open}" style="display:inline-block;background:#1F6F4E;color:#fff;padding:16px 26px;border-radius:999px;text-decoration:none;font-weight:600">Open in Rede</a></p>` +
         `<p style="color:#5B6B62;font-size:14px">Vault ${m} on Solana devnet · <a href="https://explorer.solana.com/address/${m}?cluster=devnet">Explorer</a></p>`,
     );
   });
 
   // Digital Asset Links: lets a wallet confirm that the app asking to connect as this site is the
-  // reved APK signed with this certificate.
+  // Rede APK signed with this certificate.
   app.get("/.well-known/assetlinks.json", (c) =>
     c.json([
       {
@@ -318,7 +318,7 @@ export function createApp(deps: Deps) {
     const signedIn = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
     if (!signedIn) return c.json({ error: "Sign in with your wallet first." }, 401);
     const b = await body(c);
-    // The owner is the signed-in wallet, or a reved key on the phone that proves it agreed. So nobody
+    // The owner is the signed-in wallet, or a Rede key on the phone that proves it agreed. So nobody
     // can make a vault "owned" by someone else's wallet with themselves as the trusted person.
     if (b.owner !== signedIn && !(await ownerAgreed(b.owner, signedIn, b.ownerProof))) {
       return c.json({ error: "The vault's owner has to be the wallet you signed in with." }, 403);
@@ -335,7 +335,7 @@ export function createApp(deps: Deps) {
       return c.json({ error: "This network has made the test vaults it can today. Try again tomorrow." }, 429);
     }
     if (!seeker && !(await ledger.take("create:day", VAULTS_PER_DAY, DAY_MS))) {
-      return c.json({ error: "reved has made all the test vaults it can today. Try again tomorrow." }, 429);
+      return c.json({ error: "Rede has made all the test vaults it can today. Try again tomorrow." }, 429);
     }
     // Checked after the daily limits, so a "try tomorrow" doesn't also start a 10 minute wait.
     if (!(await ledger.take(`create:${await tag(signedIn)}`, 1, 10 * 60_000))) {
@@ -373,7 +373,7 @@ export function createApp(deps: Deps) {
       return c.json({ error: "That's a lot of vault steps from this network. Try again in an hour." }, 429);
     }
     if (!(await ledger.take("submit:day", SUBMITS_PER_DAY, DAY_MS))) {
-      return c.json({ error: "reved has sent all the vault steps it can today. Try again tomorrow." }, 429);
+      return c.json({ error: "Rede has sent all the vault steps it can today. Try again tomorrow." }, 429);
     }
     const b = await body(c);
     // Either the whole transaction, signed by the wallet, or a member key's signature to add.
@@ -382,15 +382,15 @@ export function createApp(deps: Deps) {
   }));
 
   /**
-   * For the trusted person's phone: the vaults this reved key can cancel withdrawals from, with
+   * For the trusted person's phone: the vaults this Rede key can cancel withdrawals from, with
    * any withdrawal that is waiting. Vault membership is public on Solana; this only saves a search.
    */
   app.get("/v1/guarding", vaultRoute(async (c) => {
     const member = (c.req.query("member") ?? "").trim();
-    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(member)) return c.json({ error: "Add ?member= with a reved key." }, 400);
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(member)) return c.json({ error: "Add ?member= with a Rede key." }, 400);
     // Only the phone holding that key may ask, so nobody can look up whose vaults it guards.
     if (!(await memberAsked(member, c.req.query("at"), c.req.query("sig"), now()))) {
-      return c.json({ error: "Sign the request with that reved key." }, 401);
+      return c.json({ error: "Sign the request with that Rede key." }, 401);
     }
     const vaults = [];
     for (const multisig of (await ledger.members(`guarding:${await tag(member)}`)).slice(-5)) {

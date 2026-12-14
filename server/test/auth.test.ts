@@ -27,7 +27,7 @@ async function wallet() {
 }
 
 const message = (domain: string, address: string, nonce: string, issuedAt = "2026-12-10T08:59:00Z") =>
-  `${domain} wants you to sign in with your Solana account:\n${address}\n\nSign in to reved.\n\nURI: https://${domain}\nVersion: 1\nChain ID: mainnet\nNonce: ${nonce}\nIssued At: ${issuedAt}`;
+  `${domain} wants you to sign in with your Solana account:\n${address}\n\nSign in to Rede.\n\nURI: https://${domain}\nVersion: 1\nChain ID: mainnet\nNonce: ${nonce}\nIssued At: ${issuedAt}`;
 
 async function signed(domain = "reved.pages.dev", issuedAt?: string, nonce?: string) {
   const w = await wallet();

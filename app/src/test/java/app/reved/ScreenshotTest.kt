@@ -93,7 +93,7 @@ class ScreenshotTest {
         listOf("It looks like Binance (binance.com) but it is a different website."),
         null, null, null, "Binance", "binance.com", 182, 898,
     )
-    // What reved reads from assets/sample_profits.png, and the live API's answers (10 and 11 Dec 2026).
+    // What Rede reads from assets/sample_profits.png, and the live API's answers (10 and 11 Dec 2026).
     private val entry = ProfitClaim("SOL", 182.40, date = LocalDate.of(2026, 12, 8), label = "Entry Price")
     private val mark = ProfitClaim("SOL", 245.85, since = LocalDate.of(2026, 12, 8), label = "Mark Price")
     private val gain = ProfitClaim("SOL", gainPct = 34.786, since = LocalDate.of(2026, 12, 8), leverage = 20, label = "Gain +696% at 20x")

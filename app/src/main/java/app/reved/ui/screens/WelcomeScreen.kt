@@ -101,7 +101,7 @@ fun WelcomeScreen(busy: Boolean, message: String?, onGuest: () -> Unit = {}, onS
                 )
                 Spacer(Modifier.height(gap))
                 Text(
-                    "Scammers win by rushing you. reved notices when someone is pushing you to send or buy crypto and gives you a moment to check.",
+                    "Scammers win by rushing you. Rede notices when someone is pushing you to send or buy crypto and gives you a moment to check.",
                     style = if (short) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -171,7 +171,7 @@ private fun Point(icon: ImageVector, text: String, short: Boolean = false, modif
     }
 }
 
-/** reved's mark drawn large: the shield of three leaves. The side leaves sway a little, out of step. */
+/** Rede's mark drawn large: the shield of three leaves. The side leaves sway a little, out of step. */
 @Composable
 fun Leaves(modifier: Modifier = Modifier) {
     val a = sway(2f, 4200)

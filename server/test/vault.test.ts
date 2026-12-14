@@ -161,7 +161,7 @@ describe("cool-off vault on Squads v4 (F8)", () => {
     expect(s.lamports).toBe(DEMO_SAVINGS_LAMPORTS);
   });
 
-  it("reports a settings change made outside reved, and lets the trusted person cancel it", async () => {
+  it("reports a settings change made outside Rede, and lets the trusted person cancel it", async () => {
     const v = await createVault(chain, payer, owner.publicKey.toBase58(), trusted.publicKey.toBase58());
     const multisigPda = new PublicKey(v.multisig);
     // The owner's wallet, used directly with Squads, tries to drop the trusted person and the wait.
@@ -256,7 +256,7 @@ describe("vault signed by the user's wallet (Mobile Wallet Adapter)", () => {
     // The fee counts as price times limit: a modest price with no limit (1.4M units) is still too much.
     await expect(submitSigned(chain, payer, walletAdds([ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 1_000_000 })]), w.seal)).rejects.toThrow("changed the transaction");
     const drain = SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: wallet.publicKey, lamports: 1_000_000 });
-    // A Lighthouse instruction may check accounts, but not take reved's fee payer as one.
+    // A Lighthouse instruction may check accounts, but not take Rede's fee payer as one.
     const lighthouse = (keys: PublicKey[]) => new TransactionInstruction({ programId: new PublicKey("L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95"), keys: keys.map((pubkey) => ({ pubkey, isSigner: false, isWritable: true })), data: Buffer.from([0]) });
     await expect(submitSigned(chain, payer, walletAdds([lighthouse([payer.publicKey])]), w.seal)).rejects.toThrow("changed the transaction");
     await expect(submitSigned(chain, payer, walletAdds([drain]), w.seal)).rejects.toThrow("changed the transaction");
@@ -270,7 +270,7 @@ describe("vault signed by the user's wallet (Mobile Wallet Adapter)", () => {
     const before = Number(svm.getBalance(addr(wallet.publicKey)));
     const d = await prepareDeposit(chain, payer, v.multisig, wallet.publicKey.toBase58(), 250_000_000);
     expect(d.signer).toBe(wallet.publicKey.toBase58());
-    // The wallet only signs; reved sends it and pays the fee. A wallet that adds a priority fee is fine.
+    // The wallet only signs; Rede sends it and pays the fee. A wallet that adds a priority fee is fine.
     const original = VersionedTransaction.deserialize(Buffer.from(d.tx, "base64"));
     const m = TransactionMessage.decompile(original.message);
     const withFee = new VersionedTransaction(new TransactionMessage({ ...m, instructions: [ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 5_000 }), ...m.instructions] }).compileToV0Message());
@@ -279,7 +279,7 @@ describe("vault signed by the user's wallet (Mobile Wallet Adapter)", () => {
     expect((await vaultState(chain, v.multisig)).lamports).toBe(DEMO_SAVINGS_LAMPORTS + 250_000_000);
     expect(Number(svm.getBalance(addr(wallet.publicKey)))).toBe(before - 250_000_000);
     await expect(prepareDeposit(chain, payer, v.multisig, wallet.publicKey.toBase58(), 9_000_000_000)).rejects.toThrow("faucet.solana.com");
-    // A deposit of a few lamports would cost reved more in fees than it moves.
+    // A deposit of a few lamports would cost Rede more in fees than it moves.
     await expect(prepareDeposit(chain, payer, v.multisig, wallet.publicKey.toBase58(), 1)).rejects.toThrow("at least 0.001 SOL");
   });
 });
@@ -406,7 +406,7 @@ describe("vault API", () => {
     const signedIn = Keypair.generate().publicKey.toBase58();
     const { token } = await issueSession(signedIn, "test-secret", clockMs());
     const auth = { authorization: `Bearer ${token}` };
-    // A reved key on the phone owns this vault, so it has to agree; someone else's key can't be named owner.
+    // A Rede key on the phone owns this vault, so it has to agree; someone else's key can't be named owner.
     const ownerKey = owner.publicKey.toBase58();
     const stranger = await post("/v1/vault", { owner: ownerKey, trusted: trusted.publicKey.toBase58() }, auth);
     expect(stranger.status).toBe(403);
@@ -422,7 +422,7 @@ describe("vault API", () => {
     expect((await post(`/v1/vault/${v.multisig}/withdraw`, wBody)).status).toBe(401);
     const w = await (await post(`/v1/vault/${v.multisig}/withdraw`, wBody, auth)).json();
     expect((await post("/v1/vault/submit", { tx: w.tx, signer: w.signer, signature: phoneSigns(w, owner) })).status).toBe(200);
-    // The trusted person's phone finds the waiting withdrawal on its own, from its reved key.
+    // The trusted person's phone finds the waiting withdrawal on its own, from its Rede key.
     const guardUrl = (kp: Keypair, by = kp) => {
       const minute = Math.floor(clockMs() / 60_000);
       const sig = Buffer.from(ed25519.sign(new TextEncoder().encode(guardingMessage(kp.publicKey.toBase58(), minute)), by.secretKey.slice(0, 32))).toString("base64");

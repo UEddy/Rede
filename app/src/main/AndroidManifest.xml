@@ -75,7 +75,7 @@
                 <!-- A friend's vault, opened from their "please cancel" link. -->
                 <data android:scheme="reved" android:host="vault" />
             </intent-filter>
-            <!-- Share a "profits" screenshot, a link or a message to reved to check it. -->
+            <!-- Share a "profits" screenshot, a link or a message to Rede to check it. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
 

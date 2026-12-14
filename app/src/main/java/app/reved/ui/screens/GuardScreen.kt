@@ -120,7 +120,7 @@ fun GuardScreen(
             IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
             Text("Set up your guard", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 20.dp))
             Text(
-                "reved steps in when a wallet opens at a risky moment. Your calls, apps and messages stay on this phone. Only a link’s site, a coin’s address or a quoted price is sent to be checked.",
+                "Rede steps in when a wallet opens at a risky moment. Your calls, apps and messages stay on this phone. Only a link’s site, a coin’s address or a quoted price is sent to be checked.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 6.dp),
@@ -137,14 +137,14 @@ fun GuardScreen(
                 Step(3, "Keep the guard running", "A quiet notification while it’s on.", guard.notifications, next = next == 3, optional = false) {
                     if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                Step(4, "Check chats and email", "Notification access. Messages stay on the phone.", guard.chats, next = next == 4, optional = false, more = "reved reads chat and email apps only, spots pushy messages on this phone, and checks links, tokens and quoted profits against CoinGecko by itself. Only a site’s name, or a coin with its price, leaves the phone. Never the message.") {
+                Step(4, "Check chats and email", "Notification access. Messages stay on the phone.", guard.chats, next = next == 4, optional = false, more = "Rede reads chat and email apps only, spots pushy messages on this phone, and checks links, tokens and quoted profits against CoinGecko by itself. Only a site’s name, or a coin with its price, leaves the phone. Never the message.") {
                     open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 }
                 if (!guard.chats && Build.VERSION.SDK_INT >= 33 && guard.usageAccess) RestrictedSettingsHelp(step = 4)
-                Step(5, "Check new screenshots", "Optional. Photo access. Pictures stay on the phone.", guard.pictures, next = next == 5, optional = true, more = "When you take a screenshot, or save a picture from WhatsApp, Telegram and the like, reved reads its text on this phone and checks any profit, link or token in it. Camera photos are left alone.") {
+                Step(5, "Check new screenshots", "Optional. Photo access. Pictures stay on the phone.", guard.pictures, next = next == 5, optional = true, more = "When you take a screenshot, or save a picture from WhatsApp, Telegram and the like, Rede reads its text on this phone and checks any profit, link or token in it. Camera photos are left alone.") {
                     ask.launch(PictureWatcher.permission)
                 }
-                Step(6, "Catch held calls too", "Optional. Phone state.", guard.phone, next = next == 6, optional = true, more = "reved already notices calls from the phone’s sound mode. This adds calls on hold.") {
+                Step(6, "Catch held calls too", "Optional. Phone state.", guard.phone, next = next == 6, optional = true, more = "Rede already notices calls from the phone’s sound mode. This adds calls on hold.") {
                     ask.launch(Manifest.permission.READ_PHONE_STATE)
                 }
             }
@@ -206,7 +206,7 @@ private fun RestrictedSettingsHelp(step: Int) {
         Text("Is the switch greyed out?", style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Android blocks some settings for apps installed from a file. Try the switch once, then open reved’s app info, " +
+            "Android blocks some settings for apps installed from a file. Try the switch once, then open Rede’s app info, " +
                 "tap the \u22ee menu in the corner and choose \u201cAllow restricted settings\u201d. Come back and try step $step again. " +
                 "This unlocks steps 1 and 4 together.",
             style = MaterialTheme.typography.bodySmall,
@@ -220,7 +220,7 @@ private fun RestrictedSettingsHelp(step: Int) {
                 )
             },
             contentPadding = PaddingValues(0.dp),
-        ) { Text("Open reved’s app info") }
+        ) { Text("Open Rede’s app info") }
     }
 }
 
@@ -419,7 +419,7 @@ private fun TryIt(
             }
             if (!running) {
                 Text(
-                    "None of these is a scam alone. Together they’re how pig-butchering scams open, so reved warned on the third.",
+                    "None of these is a scam alone. Together they’re how pig-butchering scams open, so Rede warned on the third.",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 6.dp),
                 )

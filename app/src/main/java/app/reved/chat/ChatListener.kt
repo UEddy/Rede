@@ -76,7 +76,7 @@ class ChatListener : NotificationListenerService() {
     }
 
     companion object {
-        /** The only apps whose notifications reved reads: chat and email. */
+        /** The only apps whose notifications Rede reads: chat and email. */
         val CHAT_APPS = mapOf(
             "com.whatsapp" to "WhatsApp",
             "com.whatsapp.w4b" to "WhatsApp Business",

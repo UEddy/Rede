@@ -26,7 +26,7 @@ class GuardStore(context: Context) {
 
     fun pass(wallet: String, until: Long) = prefs.edit { putString("passWallet", wallet); putLong("passUntil", until) }
 
-    /** Until when the wallet in front is answering reved's own request (sign-in or a vault step). */
+    /** Until when the wallet in front is answering Rede's own request (sign-in or a vault step). */
     var selfRequestUntil: Long
         get() = prefs.getLong("selfRequestUntil", 0)
         set(v) = prefs.edit { putLong("selfRequestUntil", v) }
@@ -126,7 +126,7 @@ class GuardStore(context: Context) {
     fun unlisten(l: SharedPreferences.OnSharedPreferenceChangeListener) = prefs.unregisterOnSharedPreferenceChangeListener(l)
 }
 
-/** One thing reved checked by itself as a message arrived. */
+/** One thing Rede checked by itself as a message arrived. */
 data class AutoScan(val app: String, val what: String, val headline: String, val at: Long, val flagged: Boolean) {
     internal fun encode() = listOf(app, what, headline, at.toString(), if (flagged) "1" else "0")
         .joinToString(SEP) { it.replace(SEP, " ").replace("\n", " ") }

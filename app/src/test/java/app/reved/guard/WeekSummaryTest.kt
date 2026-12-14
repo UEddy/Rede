@@ -19,7 +19,7 @@ class WeekSummaryTest {
         val w = WeekSummary.of(events, now)
         assertEquals(2, w.checked)
         assertEquals(1, w.caught)
-        assertEquals("reved caught 1 thing this week", w.headline)
+        assertEquals("Rede caught 1 thing this week", w.headline)
         assertEquals(
             listOf("1 fake site in your messages", "1 pause before a wallet or vault payment", "2 links and screenshots checked against CoinGecko"),
             w.lines,
@@ -30,7 +30,7 @@ class WeekSummaryTest {
     fun `quiet and all-clear weeks`() {
         assertEquals("A quiet week. Nothing needed checking.", WeekSummary.of(emptyList(), now).headline)
         assertEquals(
-            "reved checked 1 thing this week. All clear.",
+            "Rede checked 1 thing this week. All clear.",
             WeekSummary.of(listOf(ProtectionEvent.ClaimsChecked to now), now).headline,
         )
     }

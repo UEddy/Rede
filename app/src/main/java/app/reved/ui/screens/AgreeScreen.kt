@@ -43,7 +43,7 @@ import app.reved.BuildConfig
 import app.reved.ui.components.PrimaryButton
 
 /**
- * The first screen on a new install: what reved reads, links to the privacy note and terms of use,
+ * The first screen on a new install: what Rede reads, links to the privacy note and terms of use,
  * and an agreement the person has to tick before anything else opens.
  */
 @Composable
@@ -81,7 +81,7 @@ fun AgreeScreen(apiBase: String = BuildConfig.API_BASE, onAgree: () -> Unit) {
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "reved does its reading on this phone. Only links, coins, prices and your wallet address go to its server. " +
+                    "Rede does its reading on this phone. Only links, coins, prices and your wallet address go to its server. " +
                         "It can miss a scam or flag a normal message.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

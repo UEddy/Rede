@@ -2,7 +2,7 @@
  * Wallets and Solana apps that scammers copy. CoinGecko's exchange list covers exchanges and
  * trading pools, but not wallets, and it files several pools under one app's domain
  * (Humidifi and Meteora pools under jup.ag, PumpSwap under pump.fun). This short list gives
- * those domains their real names and lets reved catch imitations of wallets.
+ * those domains their real names and lets Rede catch imitations of wallets.
  *
  * `fuzzy` is false for names that are ordinary words (orca, pump, drift), where one changed
  * letter gives a real, unrelated word. Those are matched only when the name appears whole,

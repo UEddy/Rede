@@ -5,7 +5,7 @@ import androidx.core.content.edit
 import org.json.JSONArray
 
 /**
- * What reved did for you, kept on the phone for five weeks: the weekly summary on Home and in a
+ * What Rede did for you, kept on the phone for five weeks: the weekly summary on Home and in a
  * Sunday notification. Only the kind of event and its time are stored, never a message or link.
  */
 enum class ProtectionEvent(val key: String) {
@@ -22,9 +22,9 @@ data class WeekSummary(val counts: Map<ProtectionEvent, Int>) {
 
     val headline: String
         get() = when {
-            caught > 0 -> "reved caught $caught thing${s(caught)} this week"
-            paused > 0 -> "reved paused $paused payment${s(paused)} this week"
-            checked > 0 -> "reved checked $checked thing${s(checked)} this week. All clear."
+            caught > 0 -> "Rede caught $caught thing${s(caught)} this week"
+            paused > 0 -> "Rede paused $paused payment${s(paused)} this week"
+            checked > 0 -> "Rede checked $checked thing${s(checked)} this week. All clear."
             else -> "A quiet week. Nothing needed checking."
         }
 
@@ -43,7 +43,7 @@ data class WeekSummary(val counts: Map<ProtectionEvent, Int>) {
             )
         }
 
-    /** What reved caught, one bullet each: these add up to the headline's count. */
+    /** What Rede caught, one bullet each: these add up to the headline's count. */
     val caughtLines: List<String>
         get() = lines.filter { "pause" !in it && "checked against" !in it }
 

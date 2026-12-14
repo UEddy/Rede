@@ -88,7 +88,7 @@ class ScamCorpusTest {
         assertTrue(flagged.size.toDouble() / benign.size <= 0.05)
     }
 
-    /** The third held-out set, written after the rules were frozen: the number reved reports. */
+    /** The third held-out set, written after the rules were frozen: the number Rede reports. */
     @Test fun finalHeldOutMessages() {
         val scams = lines("final_scam.txt")
         val benign = lines("final_benign.txt")

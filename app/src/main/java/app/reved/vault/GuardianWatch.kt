@@ -27,8 +27,8 @@ import java.util.Locale
 
 /**
  * For the trusted person: when someone who named you starts a withdrawal from their vault, your
- * phone tells you, without them having to send anything. It asks the reved API which vaults your
- * reved key guards and whether a withdrawal is waiting on one.
+ * phone tells you, without them having to send anything. It asks the Rede API which vaults your
+ * Rede key guards and whether a withdrawal is waiting on one.
  */
 object GuardianWatch {
     private const val JOB_ID = 4_201
@@ -61,7 +61,7 @@ object GuardianWatch {
     /**
      * Whether the guard's loop should ask now. A phone that guards a vault asks every minute; one
      * that guards none (most phones) asks every half hour, in case someone names it, or every
-     * minute for a day after its key was shared. Opening reved also asks at once.
+     * minute for a day after its key was shared. Opening Rede also asks at once.
      */
     fun due(context: Context, now: Long = System.currentTimeMillis()): Boolean {
         if (!anyKey(context)) return false
@@ -95,7 +95,7 @@ object GuardianWatch {
         val amount = alertAmount(w.lamports, solPrice, currency)
         val open = PendingIntent.getActivity(
             context, id,
-            Intent(Intent.ACTION_VIEW, Uri.parse("reved://vault?m=$multisig"), context, MainActivity::class.java)
+            Intent(Intent.ACTION_VIEW, Uri.parse("Rede://vault?m=$multisig"), context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -106,7 +106,7 @@ object GuardianWatch {
         val text = if (standIn) {
             "$what your vault.$change This is the alert your trusted person's phone gets, without you sending anything. They can cancel it before the wait ends."
         } else {
-            "$what a vault you guard.$change If they might be under pressure, open reved and cancel it before the wait ends."
+            "$what a vault you guard.$change If they might be under pressure, open Rede and cancel it before the wait ends."
         }
         val n = NotificationCompat.Builder(context, GuardService.CHANNEL_WARNING)
             .setSmallIcon(R.drawable.ic_guard)

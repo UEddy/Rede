@@ -14,8 +14,8 @@ import * as multisig from "@sqds/multisig";
  * F8, the Cool-off Vault: the same pause as the guard, for savings, enforced on-chain.
  *
  * Savings sit in a Squads v4 multisig on devnet with a time lock. Two members:
- *  - the owner (reved on your phone): proposes, approves and executes withdrawals;
- *  - your trusted person (reved on their phone): can vote, which with a threshold of one means
+ *  - the owner (Rede on your phone): proposes, approves and executes withdrawals;
+ *  - your trusted person (Rede on their phone): can vote, which with a threshold of one means
  *    they can cancel any pending withdrawal alone.
  * Every withdrawal waits `timeLock` seconds after approval before Squads will execute it, and the
  * multisig has no config authority, so nobody can shorten the wait without going through it.
@@ -74,8 +74,8 @@ async function build(chain: Chain, payer: Keypair, ixs: TransactionInstruction[]
 
 /**
  * A transaction the phone must sign: the message bytes to sign, the transaction to return, and a
- * seal over reved's own instructions. With the seal, a wallet may add a priority fee (or Lighthouse
- * checks) and reved still sends it, signing again as fee payer; any other change is refused.
+ * seal over Rede's own instructions. With the seal, a wallet may add a priority fee (or Lighthouse
+ * checks) and Rede still sends it, signing again as fee payer; any other change is refused.
  */
 async function forPhone(tx: VersionedTransaction, signer: PublicKey, payer: Keypair) {
   return { tx: b64(tx.serialize()), message: b64(tx.message.serialize()), signer: signer.toBase58(), seal: await seal(payer, tx) };
@@ -84,14 +84,14 @@ async function forPhone(tx: VersionedTransaction, signer: PublicKey, payer: Keyp
 const COMPUTE_BUDGET = ComputeBudgetProgram.programId.toBase58();
 const LIGHTHOUSE = "L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95";
 /**
- * The most priority fee a wallet may add to a transaction reved pays for: 100,000 lamports
+ * The most priority fee a wallet may add to a transaction Rede pays for: 100,000 lamports
  * (0.0001 SOL), counted as unit price times unit limit. Without a limit, a transaction may use 1.4M units.
  */
 const MAX_PRIORITY_LAMPORTS = 100_000n;
-/** The smallest deposit: below this, the fee reved pays is most of what moves. */
+/** The smallest deposit: below this, the fee Rede pays is most of what moves. */
 export const MIN_DEPOSIT_LAMPORTS = 1_000_000;
 
-/** reved's own instructions in [tx], as text: what the seal covers. */
+/** Rede's own instructions in [tx], as text: what the seal covers. */
 function ownInstructions(tx: VersionedTransaction): string {
   const keys = tx.message.staticAccountKeys.map((k) => k.toBase58());
   return tx.message.compiledInstructions
@@ -105,7 +105,7 @@ async function seal(payer: Keypair, tx: VersionedTransaction): Promise<string> {
   return b64(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(ownInstructions(tx)))));
 }
 
-/** Whether the wallet only added a priority fee or Lighthouse checks to a transaction reved sealed. */
+/** Whether the wallet only added a priority fee or Lighthouse checks to a transaction Rede sealed. */
 async function onlyFeesAdded(payer: Keypair, tx: VersionedTransaction, sealS: unknown): Promise<boolean> {
   if (typeof sealS !== "string" || tx.message.addressTableLookups.length > 0) return false;
   const keys = tx.message.staticAccountKeys.map((k) => k.toBase58());
@@ -119,10 +119,10 @@ async function onlyFeesAdded(payer: Keypair, tx: VersionedTransaction, sealS: un
       if (ix.data[0] === 2) unitLimit = BigInt(Buffer.from(ix.data).readUInt32LE(1));
       if (![1, 2, 3, 4].includes(ix.data[0])) return false;
     } else if (program === LIGHTHOUSE) {
-      // Lighthouse checks only read accounts; one that names reved's fee payer could spend its SOL.
+      // Lighthouse checks only read accounts; one that names Rede's fee payer could spend its SOL.
       if (ix.accountKeyIndexes.includes(0)) return false;
     } else if (program !== multisig.PROGRAM_ID.toBase58() && program !== SystemProgram.programId.toBase58()) return false;
-    // Squads and System Program instructions are reved's own: the seal below proves they're unchanged.
+    // Squads and System Program instructions are Rede's own: the seal below proves they're unchanged.
   }
   // Unit price is in micro-lamports per unit.
   if (unitLimit > 1_400_000n || (unitPrice * unitLimit) / 1_000_000n > MAX_PRIORITY_LAMPORTS) return false;
@@ -171,7 +171,7 @@ export async function createVault(
       createKey: createKey.publicKey,
       // Rent for finished withdrawals can be closed back to the fee payer that paid it.
       rentCollector: payer.publicKey,
-      memo: "reved cool-off vault",
+      memo: "Rede cool-off vault",
     }),
     // Free test SOL, so the vault has something to protect. The route decides who gets it.
     ...(grantLamports > 0 ? [SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: vaultPda, lamports: grantLamports })] : []),
@@ -182,7 +182,7 @@ export async function createVault(
 
 export interface Withdrawal {
   index: number;
-  /** A SOL transfer reved made, a change to the vault's settings, or anything else. */
+  /** A SOL transfer Rede made, a change to the vault's settings, or anything else. */
   kind: "transfer" | "settings" | "other";
   /** For settings and other: what it would do, in plain words. */
   change: string | null;
@@ -245,7 +245,7 @@ export async function vaultState(chain: Chain, multisigS: unknown, nowSec = Math
 }
 
 /**
- * What sits at a transaction index. reved only makes SOL transfers, but the owner's wallet can
+ * What sits at a transaction index. Rede only makes SOL transfers, but the owner's wallet can
  * propose anything Squads allows, and a settings change (dropping the trusted person, shortening
  * the wait, a spending limit that skips it) is just what someone pressuring them would ask for.
  * Squads holds those behind the same wait, so they're reported the same way.
@@ -254,7 +254,7 @@ function readItem(info: AccountInfo<Buffer>, timeLock: number): { kind: Withdraw
   try {
     const vt = multisig.accounts.VaultTransaction.fromAccountInfo(info)[0];
     const transfer = readTransfer(vt.message);
-    return transfer ? { kind: "transfer", change: null, transfer } : { kind: "other", change: "run a transaction reved didn't make", transfer: null };
+    return transfer ? { kind: "transfer", change: null, transfer } : { kind: "other", change: "run a transaction Rede didn't make", transfer: null };
   } catch {
     // Not a vault transaction.
   }
@@ -262,7 +262,7 @@ function readItem(info: AccountInfo<Buffer>, timeLock: number): { kind: Withdraw
     const ct = multisig.accounts.ConfigTransaction.fromAccountInfo(info)[0];
     return { kind: "settings", change: describeChanges(ct.actions, timeLock), transfer: null };
   } catch {
-    return { kind: "other", change: "run a transaction reved didn't make", transfer: null };
+    return { kind: "other", change: "run a transaction Rede didn't make", transfer: null };
   }
 }
 
@@ -284,7 +284,7 @@ export function describeChanges(actions: multisig.generated.ConfigAction[], time
   return parts.length ? parts.join(", ") : "change the vault's settings";
 }
 
-/** A plain SOL transfer out of the vault, the only kind of withdrawal reved creates. */
+/** A plain SOL transfer out of the vault, the only kind of withdrawal Rede creates. */
 function readTransfer(message: multisig.generated.VaultTransactionMessage): { lamports: number; to: string } | null {
   const ix = message.instructions[0];
   if (!ix) return null;
@@ -316,7 +316,7 @@ export async function prepareWithdrawal(chain: Chain, payer: Keypair, multisigS:
   const tx = await build(chain, payer, [
     multisig.instructions.vaultTransactionCreate({
       multisigPda, transactionIndex, creator: member, rentPayer: payer.publicKey, vaultIndex: 0, ephemeralSigners: 0, transactionMessage: inner,
-      memo: "reved withdrawal",
+      memo: "Rede withdrawal",
     }),
     multisig.instructions.proposalCreate({ multisigPda, transactionIndex, creator: member, rentPayer: payer.publicKey }),
     // Approving starts the wait; nothing can make it shorter.
@@ -332,7 +332,7 @@ export async function prepareCancel(chain: Chain, payer: Keypair, multisigS: unk
   const ms = await loadMultisig(chain, multisigPda);
   if (!ms.members.some((m) => m.key.equals(member))) throw new VaultError(400, "Only the vault's owner or trusted person can cancel.");
   const tx = await build(chain, payer, [
-    multisig.instructions.proposalCancel({ multisigPda, transactionIndex: BigInt(index), member, memo: "reved: cancelled" }),
+    multisig.instructions.proposalCancel({ multisigPda, transactionIndex: BigInt(index), member, memo: "Rede: cancelled" }),
   ]);
   return { index, ...(await forPhone(tx, member, payer)) };
 }
@@ -341,7 +341,7 @@ export async function prepareExecute(chain: Chain, payer: Keypair, multisigS: un
   const multisigPda = key(multisigS, "vault");
   const member = key(memberS, "member");
   if (typeof index !== "number" || !Number.isSafeInteger(index) || index < 1) throw new VaultError(400, "Which withdrawal?");
-  // The SDK only reads the vault transaction (and lookup tables, which reved never uses).
+  // The SDK only reads the vault transaction (and lookup tables, which Rede never uses).
   const connection = {
     getAccountInfo: (k: PublicKey) => chain.account(k),
     getAddressLookupTable: async () => ({ value: null }),
@@ -371,7 +371,7 @@ export async function submit(chain: Chain, payer: Keypair, txS: unknown, signerS
   const tx = VersionedTransaction.deserialize(Buffer.from(txS, "base64"));
   const signer = key(signerS, "signer");
   // Only transactions this server built and paid for: anything else isn't ours to send.
-  if (!tx.message.staticAccountKeys[0]?.equals(payer.publicKey)) throw new VaultError(400, "That transaction wasn't prepared by reved.");
+  if (!tx.message.staticAccountKeys[0]?.equals(payer.publicKey)) throw new VaultError(400, "That transaction wasn't prepared by Rede.");
   const sig = Buffer.from(signatureS, "base64");
   if (sig.length !== 64) throw new VaultError(400, "A signature is 64 bytes.");
   try {
@@ -387,8 +387,8 @@ export async function submit(chain: Chain, payer: Keypair, txS: unknown, signerS
 }
 
 /**
- * A transaction the phone's wallet signed whole, through Mobile Wallet Adapter. reved's own
- * fee-payer signature must still verify: that proves reved built it and the wallet changed nothing.
+ * A transaction the phone's wallet signed whole, through Mobile Wallet Adapter. Rede's own
+ * fee-payer signature must still verify: that proves Rede built it and the wallet changed nothing.
  */
 export async function submitSigned(chain: Chain, payer: Keypair, signedS: unknown, sealS?: unknown) {
   if (typeof signedS !== "string") throw new VaultError(400, "Send {signedTx}.");
@@ -398,13 +398,13 @@ export async function submitSigned(chain: Chain, payer: Keypair, signedS: unknow
   } catch {
     throw new VaultError(400, "That isn't a Solana transaction.");
   }
-  if (!tx.message.staticAccountKeys[0]?.equals(payer.publicKey)) throw new VaultError(400, "That transaction wasn't prepared by reved.");
+  if (!tx.message.staticAccountKeys[0]?.equals(payer.publicKey)) throw new VaultError(400, "That transaction wasn't prepared by Rede.");
   const bytes = (b: Uint8Array) => new Uint8Array(b) as Uint8Array<ArrayBuffer>;
   const message = bytes(tx.message.serialize());
   const verifier = await crypto.subtle.importKey("raw", bytes(payer.publicKey.toBytes()), { name: "Ed25519" }, false, ["verify"]);
   if (!(await crypto.subtle.verify("Ed25519", verifier, bytes(tx.signatures[0]), message))) {
-    if (!(await onlyFeesAdded(payer, tx, sealS))) throw new VaultError(400, "Your wallet changed the transaction, so reved won't send it.");
-    // The wallet added a priority fee: reved's instructions are as sealed, so pay for it again.
+    if (!(await onlyFeesAdded(payer, tx, sealS))) throw new VaultError(400, "Your wallet changed the transaction, so Rede won't send it.");
+    // The wallet added a priority fee: Rede's instructions are as sealed, so pay for it again.
     tx.sign([payer]);
   }
   for (let i = 1; i < tx.message.header.numRequiredSignatures; i++) {
@@ -419,7 +419,7 @@ export async function submitSigned(chain: Chain, payer: Keypair, signedS: unknow
 
 /**
  * Moving SOL from your wallet into your vault, straight from your wallet to the vault. Like every
- * other step, reved pays the fee and the wallet only signs (signTransactions): some wallets, Phantom
+ * other step, Rede pays the fee and the wallet only signs (signTransactions): some wallets, Phantom
  * among them in Testnet mode, sign but never answer a request to sign and send.
  */
 export async function prepareDeposit(chain: Chain, payer: Keypair, multisigS: unknown, fromS: unknown, lamports: unknown) {

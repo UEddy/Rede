@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
-/** reved's easing: quick to start, soft to land. */
+/** Rede's easing: quick to start, soft to land. */
 val Settle = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 /** True when the person turned animations off in Android's settings. */

@@ -125,7 +125,7 @@ export async function verifySiws(
     return { ok: false, reason: "The sign-in request has expired." };
   }
   if ((opts.requireNonce ?? true) && !(await checkNonce(fields.nonce, opts.secret, now))) {
-    return { ok: false, reason: "The sign-in request wasn't issued by reved, or has expired." };
+    return { ok: false, reason: "The sign-in request wasn't issued by Rede, or has expired." };
   }
 
   const key = await crypto.subtle.importKey("raw", publicKey, { name: "Ed25519" }, false, ["verify"]);
@@ -159,7 +159,7 @@ export async function readSession(token: string | undefined, secret: string, now
   return diff === 0 ? address : null;
 }
 
-/** What a reved key signs to see the vaults it guards. [minute] is Unix time in minutes. */
+/** What a Rede key signs to see the vaults it guards. [minute] is Unix time in minutes. */
 export const guardingMessage = (member: string, minute: number) => `reved: ${member} checks its vaults at ${minute}`;
 
 /** Whether [member] signed [guardingMessage] within five minutes of [nowMs]. */
@@ -175,7 +175,7 @@ export async function memberAsked(member: string, minute: unknown, proof: unknow
   }
 }
 
-/** What a reved key on the phone signs to agree to own a vault made by a signed-in wallet. */
+/** What a Rede key on the phone signs to agree to own a vault made by a signed-in wallet. */
 export const ownerMessage = (owner: string, signedIn: string) => `reved: ${owner} owns a vault for ${signedIn}`;
 
 /** Whether [owner] signed [ownerMessage] for this signed-in wallet. */

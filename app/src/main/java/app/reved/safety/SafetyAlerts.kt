@@ -44,7 +44,7 @@ object SafetyAlerts {
         log.seenAlerts = seen + marked.alerts.map { it.id }
     }
 
-    /** Once a week, what reved did. Skipped when nothing happened at all. */
+    /** Once a week, what Rede did. Skipped when nothing happened at all. */
     fun weeklyIfDue(context: Context, now: Long = System.currentTimeMillis()) {
         val log = ProtectionLog(context)
         if (log.lastWeekly == 0L) {

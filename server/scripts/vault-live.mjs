@@ -21,7 +21,7 @@ const sign = async (prepared, kp) =>
   call("POST", "/v1/vault/submit", { tx: prepared.tx, signer: prepared.signer, signature: b64(nacl.sign(Buffer.from(prepared.message, "base64"), kp)) });
 
 // What a wallet does through Seeker Connect's signTransactions, here with a priority fee added the way
-// some wallets do: it signs the whole transaction and hands it back, and reved sends it.
+// some wallets do: it signs the whole transaction and hands it back, and Rede sends it.
 const walletSends = async (prepared, kp) => {
   const m = TransactionMessage.decompile(VersionedTransaction.deserialize(Buffer.from(prepared.tx, "base64")).message);
   const fee = [ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 5_000 })];
@@ -35,7 +35,7 @@ const me = owner.publicKey.toBase58();
 
 // 1. Sign in with Solana as the owner.
 const { nonce } = await call("GET", "/v1/auth/nonce");
-const msg = `reved-api.eddyudotong.workers.dev wants you to sign in with your Solana account:\n${me}\n\nSign in to reved\n\nURI: https://reved-api.eddyudotong.workers.dev\nVersion: 1\nChain ID: devnet\nNonce: ${nonce}\nIssued At: ${new Date().toISOString()}`;
+const msg = `reved-api.eddyudotong.workers.dev wants you to sign in with your Solana account:\n${me}\n\nSign in to Rede\n\nURI: https://reved-api.eddyudotong.workers.dev\nVersion: 1\nChain ID: devnet\nNonce: ${nonce}\nIssued At: ${new Date().toISOString()}`;
 const session = await call("POST", "/v1/auth/siws", { address: me, signedMessage: b64(Buffer.from(msg)), signature: b64(nacl.sign(Buffer.from(msg), owner)) });
 log("signed in", me.slice(0, 6));
 

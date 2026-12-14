@@ -53,7 +53,7 @@ h1 {{ font-size: 52px; line-height: 1.05; margin: 24px 0 16px; }} h2 {{ font-siz
 a {{ color: #1F6F4A; }} .back {{ font-family: "Instrument Serif", Georgia, serif; font-size: 32px; color: #0B3A24; text-decoration: none; }}
 table {{ width: 100%; border-collapse: collapse; background: #fff; border-radius: 16px; overflow: hidden; font-size: 15px; }}
 th, td {{ text-align: left; padding: 12px 14px; border-top: 1px solid #EDF2E8; vertical-align: top; }} th {{ background: #DDF7E6; }}
-</style></head><body><main><a class="back" href="/">reved</a>
+</style></head><body><main><a class="back" href="/">Rede</a>
 {chr(10).join(out)}
 <p style="margin-top:40px;color:#6F7A6B"><a href="https://www.coingecko.com/en/api">Data provided by CoinGecko</a></p>
 </main></body></html>

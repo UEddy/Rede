@@ -360,7 +360,7 @@ private class Tell(val label: String, val text: String)
 
 private fun tell(trusted: String, what: String) = Tell(
     if (trusted.isNotBlank()) "Tell $trusted" else "Send this to someone you trust",
-    "reved flagged this before I sent anything: $what If someone is pushing me to use it, please call me.",
+    "Rede flagged this before I sent anything: $what If someone is pushing me to use it, please call me.",
 )
 
 @Composable
@@ -452,7 +452,7 @@ private fun ScreenshotPicker(onScreenshot: (Uri) -> Unit, onSample: () -> Unit, 
             Text("Shown someone’s profits?", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Fake platforms show made-up gains to get you to deposit. Choose one and reved checks its prices against CoinGecko’s real history.",
+                "Fake platforms show made-up gains to get you to deposit. Choose one and Rede checks its prices against CoinGecko’s real history.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -498,7 +498,7 @@ private fun ScreenshotCard(check: ScreenshotCheck) {
         RevedCard {
             Eyebrow("Nothing to check")
             Spacer(Modifier.height(8.dp))
-            Text("reved couldn’t find a coin with a price or a gain in ${check.source}.", style = MaterialTheme.typography.titleLarge)
+            Text("Rede couldn’t find a coin with a price or a gain in ${check.source}.", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             Text(
                 "It looks for a coin like SOL or BTC next to things like \"Entry price 182.40\" or \"ROI +695%\". Crop out anything else and try again.",
@@ -536,7 +536,7 @@ private fun verdictTitle(v: String) = when (v) {
     "inflated_gain" -> "Those profits are made up."
     "unknown_asset" -> "That coin isn’t real money."
     "consistent" -> "The prices are real."
-    else -> "reved couldn’t confirm this."
+    else -> "Rede couldn’t confirm this."
 }
 
 @Composable
@@ -579,7 +579,7 @@ internal fun price(amount: Double, currency: String): String {
     return symbol + f.format(amount)
 }
 
-/** What reved checked by itself as messages arrived, or how to turn that on. */
+/** What Rede checked by itself as messages arrived, or how to turn that on. */
 @Composable
 private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolean = false) {
     if (compact) {
@@ -601,7 +601,7 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolea
         when {
             !guard.autoChecks -> {
                 Text(
-                    "reved can read chat and email notifications on this phone and check the links, coins and profits they bring.",
+                    "Rede can read chat and email notifications on this phone and check the links, coins and profits they bring.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

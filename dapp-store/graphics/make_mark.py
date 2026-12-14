@@ -1,4 +1,4 @@
-"""reved's mark: a shield made of three leaves. Draws the shapes in a 108-unit box (the adaptive
+"""Rede's mark: a shield made of three leaves. Draws the shapes in a 108-unit box (the adaptive
 icon's grid) and writes them into the launcher and notification icons, the app's Mark.kt and the
 store graphics. Prints the path data as JSON.
 
@@ -7,7 +7,7 @@ Needs shapely. Run from the repository root: python3 dapp-store/graphics/make_ma
 import json
 import sys
 
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Polygon
 from shapely.affinity import scale
 
 
@@ -25,28 +25,38 @@ def mirror(pts):
 
 
 BOTTOM = (54, 87)
-# Three leaves from one stem. The side leaves' outer edges trace a shield: pointed tips at its
-# top corners, sides that round into the point at the bottom. Their inner edges curve back like a
-# leaf's, so a notch opens between each side leaf and the centre one, as in the first lotus.
-outer = cubic(BOTTOM, (36, 78), (21, 60), (22, 24))
-inner = cubic((22, 24), (40, 30), (51, 52), BOTTOM)
-left_leaf = Polygon(outer + inner[1:-1])
-right_leaf = Polygon(mirror(outer) + mirror(inner)[1:-1])
+# Three leaves from one stem. The side leaves' outer edges trace a shield. Their tips bend outward
+# and a little over, so the shield's top corners end in soft curls, and every point is rounded.
+outer = cubic(BOTTOM, (32, 80), (17, 60), (22, 24), 96)
+inner = cubic((22, 24), (38, 27), (52, 52), BOTTOM, 96)
+left_leaf = Polygon(outer + inner[1:-1]).buffer(0)
 
-# The centre leaf runs from the stem up past the side leaves' tips.
-centre_left = cubic(BOTTOM, (38, 70), (41, 34), (54, 17))
-centre = Polygon(centre_left + mirror(centre_left)[::-1][1:])
+
+def curl(x, y, top=44, out=0.026, over=0.014):
+    """Bends the leaf's top outward and down, more the higher it is."""
+    d = max(0.0, top - y)
+    return (x - out * d * d, y + over * d * d)
+
+
+left_leaf = Polygon([curl(x, y) for x, y in left_leaf.exterior.coords]).buffer(0)
+left_leaf = left_leaf.buffer(-2.8, join_style=1).buffer(2.8, join_style=1)  # round the tip and the base
+right_leaf = scale(left_leaf, xfact=-1, yfact=1, origin=(54, 0))
+
+# The centre leaf runs from the stem up past the side leaves' tips, with a rounded tip.
+centre_left = cubic(BOTTOM, (37, 70), (40, 33), (54, 17), 96)
+centre = Polygon(centre_left + mirror(centre_left)[::-1][1:]).buffer(0)
+centre = centre.buffer(-3.0, join_style=1).buffer(3.0, join_style=1)
 # A midrib down the centre leaf, cut through so it shows in one colour too.
-rib = Polygon(cubic((54, 80), (53.2, 66), (53.2, 46), (54, 31), 24) + cubic((54, 31), (54.8, 46), (54.8, 66), (54, 80), 24)[1:-1]).buffer(0.55)
+rib = LineString(cubic((54, 79), (53.4, 64), (53.4, 46), (54, 32), 32)).buffer(0.55, cap_style=1)
 
 GAP = 2.4
 cut = centre.buffer(GAP, join_style=1)
 parts = []
 for leaf in (left_leaf, right_leaf):
     g = leaf.difference(cut)
-    # Keep the leaf itself, not slivers by the stem; soften the cut corners a touch.
+    # Keep the leaf itself, not slivers by the stem; round the corners the cut leaves.
     g = max(getattr(g, "geoms", [g]), key=lambda x: x.area)
-    parts.append(g.buffer(-0.5).buffer(0.5).simplify(0.03))
+    parts.append(g.buffer(-1.7, join_style=1).buffer(1.7, join_style=1).simplify(0.02))
 shield = left_leaf.union(right_leaf)
 
 def ring(coords):
@@ -59,8 +69,8 @@ def path(poly):
     return " ".join([ring(poly.exterior.coords)] + [ring(i.coords) for i in poly.interiors])
 
 
-centre = centre.simplify(0.03)
-centre_cut = centre.difference(rib).simplify(0.03)
+centre = centre.simplify(0.02)
+centre_cut = centre.difference(rib).simplify(0.02)
 mark = {"left": path(parts[0]), "right": path(parts[1]), "centre": path(centre_cut), "centre_solid": path(centre), "bounds": [round(v, 2) for v in shield.union(centre).bounds]}
 json.dump(mark, sys.stdout)
 
@@ -75,7 +85,7 @@ def vector(paths, size, box, group):
     )
     return (
         '<?xml version="1.0" encoding="utf-8"?>\n'
-        "<!-- Written by dapp-store/graphics/make_mark.py: reved's mark, a shield of three leaves. -->\n"
+        "<!-- Written by dapp-store/graphics/make_mark.py: Rede's mark, a shield of three leaves. -->\n"
         f'<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    android:width="{size}dp"\n    android:height="{size}dp"\n'
         f'    android:viewportWidth="{box}"\n    android:viewportHeight="{box}">\n    <group {group}>{body}\n    </group>\n</vector>\n'
     )
@@ -92,7 +102,7 @@ kt = f'''package app.reved.ui.components
 
 // Written by dapp-store/graphics/make_mark.py. Edit the script, not this file.
 
-/** reved's mark, a shield of three leaves, as path data in the adaptive icon's 108-unit grid. */
+/** Rede's mark, a shield of three leaves, as path data in the adaptive icon's 108-unit grid. */
 object Mark {{
     /** The mark's box in that grid: left, top, right, bottom. */
     val bounds = floatArrayOf({", ".join(f"{v}f" for v in mark["bounds"])})
@@ -103,3 +113,14 @@ object Mark {{
 }}
 '''
 open("app/src/main/java/app/reved/ui/components/Mark.kt", "w").write(kt)
+
+# Store graphics: the three paths inside graphics.html's <g id="lotus">.
+import re
+G = "dapp-store/graphics/graphics.html"
+html = open(G).read()
+lotus = (
+    '<g id="lotus">\n      <!-- Rede\'s mark, a shield of three leaves: written by make_mark.py. -->\n'
+    f'      <path fill="#4FA77A" d="{L}"/>\n      <path fill="#8FD9AD" d="{R}"/>\n'
+    f'      <path fill="#BDEFCF" fill-rule="evenodd" d="{C}"/>\n    </g>'
+)
+open(G, "w").write(re.sub(r'<g id="lotus">.*?</g>', lambda _: lotus, html, count=1, flags=re.S))

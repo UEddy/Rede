@@ -360,7 +360,7 @@ fun WarningScreen(
                         }
                         Load.Loading -> WavyProgress(Modifier.padding(vertical = 14.dp))
                         is Load.Failed -> Text(stake.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Load.Idle -> Text("Sign in to reved to see your wallet’s value here.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Load.Idle -> Text("Sign in to Rede to see your wallet’s value here.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 }

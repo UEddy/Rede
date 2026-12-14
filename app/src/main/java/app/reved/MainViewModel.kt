@@ -103,7 +103,7 @@ data class AppState(
     val vault: VaultUi = VaultUi(),
     /** Breaches to know about, newest first, marked when they touch an app on this phone. */
     val alerts: Load<AlertsFeed> = Load.Idle,
-    /** What reved did in the last seven days. */
+    /** What Rede did in the last seven days. */
     val week: WeekSummary = WeekSummary(emptyMap()),
     val apiBase: String = BuildConfig.API_BASE,
     val guard: GuardStatus = GuardStatus(),
@@ -126,16 +126,16 @@ data class VaultUi(
     val demoTrusted: Boolean = false,
     /** API clock minus phone clock, in seconds, so the countdown matches the chain. */
     val clockOffset: Long = 0,
-    /** Who owns the vault: your wallet (signs through Seeker Connect), or a reved key on this phone. */
+    /** Who owns the vault: your wallet (signs through Seeker Connect), or a Rede key on this phone. */
     val owner: String? = null,
     val ownerIsWallet: Boolean = false,
-    /** Your wallet wouldn't connect on devnet, so reved offers its own key instead. */
+    /** Your wallet wouldn't connect on devnet, so Rede offers its own key instead. */
     val walletNeedsDevnet: Boolean = false,
 )
 
 data class CheckPrefill(val text: String, val mode: CheckMode = CheckMode.Site)
 
-/** F6: what reved read from a screenshot and what CoinGecko's history says about it. */
+/** F6: what Rede read from a screenshot and what CoinGecko's history says about it. */
 data class ScreenshotCheck(val read: List<ProfitClaim>, val result: ClaimsResult?, val source: String)
 
 /** What the guard setup and the Home card show. */
@@ -184,7 +184,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val seekerConnect = SeekerConnect(
         SeekerConnectConfig(
-            identity = DappIdentity("reved", "https://${BuildConfig.SIWS_DOMAIN}", "favicon.png"),
+            identity = DappIdentity("Rede", "https://${BuildConfig.SIWS_DOMAIN}", "favicon.png"),
             // Sign-in moves no funds, so it uses mainnet: some wallets (Phantom among them) stall on a
             // devnet request unless their testnet mode is on. The vault will ask for devnet separately.
             chain = "solana:mainnet",
@@ -193,7 +193,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         ),
         MwaSeekerLink(application),
         SharedPreferencesAuthorizationCache(application),
-        // Keep the "connecting" sheet, but report failures in reved's own words: the built-in
+        // Keep the "connecting" sheet, but report failures in Rede's own words: the built-in
         // failure dialog says "We can't find your Seeker" even on phones that aren't Seekers.
         object : SeekerConnectPresenter by dialogs {
             override fun interactionFailed(e: SeekerConnectException) = Unit
@@ -205,7 +205,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     private val vaultWallet = SeekerConnect(
         SeekerConnectConfig(
-            identity = DappIdentity("reved", "https://${BuildConfig.SIWS_DOMAIN}", "favicon.png"),
+            identity = DappIdentity("Rede", "https://${BuildConfig.SIWS_DOMAIN}", "favicon.png"),
             chain = "solana:devnet",
             associationTimeoutMs = 90_000,
         ),
@@ -218,7 +218,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val phantom = PhantomLink(prefs)
     private val guardStore = GuardStore(application)
 
-    /** reved itself is opening the wallet: the guard shouldn't pause its own request, even during a call. */
+    /** Rede itself is opening the wallet: the guard shouldn't pause its own request, even during a call. */
     private fun ownRequest() { guardStore.selfRequestUntil = System.currentTimeMillis() + 120_000 }
 
     /** A message checked in the background shows up on the Check tab while the app is open. */
@@ -282,7 +282,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         refreshGuard()
     }
 
-    /** Re-reads permissions and settings; called whenever reved comes back to the front. */
+    /** Re-reads permissions and settings; called whenever Rede comes back to the front. */
     fun refreshGuard() {
         val app = getApplication<Application>()
         val status = GuardStatus(
@@ -381,7 +381,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /**
      * Connect and Sign-In With Solana in one wallet prompt. The signed message proves to the
-     * reved API that this phone controls the wallet; nothing is spent and no funds move.
+     * Rede API that this phone controls the wallet; nothing is spent and no funds move.
      */
     fun signIn(host: ComponentActivity) = host.lifecycleScope.launch {
         _state.update { it.copy(busy = true, message = null) }
@@ -391,7 +391,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val nonce = try {
                 api.nonce()
             } catch (e: Exception) {
-                _state.update { it.copy(message = "reved's server isn't reachable. Check your connection and try again.") }
+                _state.update { it.copy(message = "Rede's server isn't reachable. Check your connection and try again.") }
                 return@launch
             }
             val now = Instant.now()
@@ -475,7 +475,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return Signed(address, bytes, signature)
     }
 
-    // Phantom's own link: connect, then sign the Sign-In With Solana text. Each step leaves reved
+    // Phantom's own link: connect, then sign the Sign-In With Solana text. Each step leaves Rede
     // and comes back through MainActivity.onNewIntent, so the pending sign-in is kept in prefs.
 
     private fun phantomInstalled() = PhantomLink.isInstalled(getApplication<Application>().packageManager)
@@ -559,7 +559,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         guardStore.session = null
         _state.update { it.copy(address = null, signedIn = false, wallet = Load.Idle, seeker = Load.Idle) }
         // A vault the wallet owns goes with the wallet; signing in again finds it on-chain.
-        // A vault a reved key on this phone owns stays, since that key is still here.
+        // A vault a Rede key on this phone owns stays, since that key is still here.
         if (_state.value.vault.ownerIsWallet) forgetWalletVault()
     }
 
@@ -639,13 +639,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun checkPicture(source: String, read: suspend () -> String) = viewModelScope.launch {
         _state.update { it.copy(screenshot = Load.Loading) }
         val text = runCatching { read() }.getOrElse {
-            _state.update { s -> s.copy(screenshot = Load.Failed("reved couldn't read that picture.")) }
+            _state.update { s -> s.copy(screenshot = Load.Failed("Rede couldn't read that picture.")) }
             return@launch
         }
         checkClaimsIn(text, source)
     }
 
-    /** Claims written in a message ("bought SOL at $8, up 900%"), shared to reved as text. */
+    /** Claims written in a message ("bought SOL at $8, up 900%"), shared to Rede as text. */
     fun checkClaimsText(text: String) = viewModelScope.launch { checkClaimsIn(text, "the message") }
 
     private suspend fun checkClaimsIn(text: String, source: String) {
@@ -665,7 +665,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Text shared to reved: a link goes to the site check, numbers to the profits check. */
+    /** Text shared to Rede: a link goes to the site check, numbers to the profits check. */
     fun checkShared(text: String) {
         val claims = ProfitClaims.parse(text)
         val link = PressureRules.target(text)
@@ -757,7 +757,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Makes the vault on devnet, owned by your wallet. If the wallet won't connect on devnet, reved
+     * Makes the vault on devnet, owned by your wallet. If the wallet won't connect on devnet, Rede
      * says how to fix it and offers a key of its own instead ([useRevedKey]). Without a friend's key,
      * a stand-in on this phone plays your trusted person.
      */
@@ -787,7 +787,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             picked
         }
-        // reved's own key agrees, in a signature, to own a vault made by the signed-in wallet.
+        // Rede's own key agrees, in a signature, to own a vault made by the signed-in wallet.
         val signedIn = prefs.getString(K_SESSION_ADDRESS, null)
         val proof = if (useRevedKey && signedIn != null) {
             Base64.encodeToString(myKey.sign("reved: $owner owns a vault for $signedIn".toByteArray()), Base64.NO_WRAP)
@@ -854,7 +854,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Adds devnet SOL from your wallet to the vault. The wallet only signs and reved sends it: Phantom
+     * Adds devnet SOL from your wallet to the vault. The wallet only signs and Rede sends it: Phantom
      * in Testnet mode never answered a request to sign and send. When your wallet owns the vault,
      * the SOL comes from it, so the wallet opens once instead of twice.
      */
@@ -871,7 +871,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             ?: (_state.value.vault.state as? Load.Ready)?.value?.lamports
         walletSigns(host, api.prepareDeposit(multisig, from, lamports))
         val added = "Added $sol SOL. It can only leave through a withdrawal that waits."
-        // reved answers only once Solana confirmed it, so with no balance to compare, that is enough.
+        // Rede answers only once Solana confirmed it, so with no balance to compare, that is enough.
         if (before == null) return@vaultAction added.also { refreshVault() }
         // Wait until the vault's balance shows it too, as the screen reads it from there.
         repeat(20) {
@@ -899,7 +899,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         openGuarded(g.multisig)
     }
 
-    /** The owner signs: the wallet through Seeker Connect on devnet, or the reved key on this phone. */
+    /** The owner signs: the wallet through Seeker Connect on devnet, or the Rede key on this phone. */
     private suspend fun ownerSigns(host: ComponentActivity, prepare: suspend () -> Prepared): String {
         if (!_state.value.vault.ownerIsWallet) return signAndSend(prepare(), myKey)
         // A transaction is only good for about a minute. If the wallet took longer, build a fresh one
@@ -919,7 +919,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             vaultWallet.signTransactions(host, listOf(tx)).single()
         } catch (e: SeekerConnectException) {
             // Mobile Wallet Adapter 2 lets a wallet support only "sign and send". The transaction
-            // already carries reved's fee-payer signature, so such a wallet can sign and send it.
+            // already carries Rede's fee-payer signature, so such a wallet can sign and send it.
             if (e.code != SeekerConnectException.Code.WALLET_ERROR) throw IllegalStateException(describe(e) ?: "You cancelled in your wallet.")
             return walletSignsAndSends(host, tx) ?: throw IllegalStateException(describe(e) ?: "Your wallet couldn't sign that.")
         }
@@ -994,7 +994,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     companion object {
-        private const val STATEMENT = "Sign in to reved. This doesn't cost anything and can't move your funds."
+        private const val STATEMENT = "Sign in to Rede. This doesn't cost anything and can't move your funds."
         /** Wrong number, then warmth, then a trading uncle: the opening of a pig-butchering scam. */
         val SLOW_CHAT = listOf(
             "Hi, is this Daniel? Sorry, I think I saved the wrong number. I'm Lina, nice to meet you anyway",
@@ -1009,7 +1009,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private const val K_VAULT_WALLET = "vault.ownerIsWallet"
         const val K_SESSION_ADDRESS = "session.address"
         const val DEVNET_HELP = "Your wallet didn't connect on devnet, where the vault runs. In Phantom, turn on Testnet mode " +
-            "(Settings, Developer settings), then try again. Or make the vault with a reved key on this phone."
+            "(Settings, Developer settings), then try again. Or make the vault with a Rede key on this phone."
         private const val ROUTE_PHANTOM = "phantom"
         private const val K_PENDING = "phantom.pending"
         private val USER_STOPPED = setOf(

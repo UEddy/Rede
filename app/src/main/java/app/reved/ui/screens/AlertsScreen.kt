@@ -65,7 +65,7 @@ import java.util.Locale
 private val MONTH = DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault())
 private fun month(date: String) = runCatching { LocalDate.parse(date).format(MONTH) }.getOrDefault(date)
 
-/** Home: what reved did this week. */
+/** Home: what Rede did this week. */
 @Composable
 fun WeeklyCard(week: WeekSummary, modifier: Modifier = Modifier) {
     RevedCard(modifier) {

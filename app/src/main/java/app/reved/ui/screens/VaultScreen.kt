@@ -180,7 +180,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
         Text("Savings pressure can’t reach", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(
-            "A Squads vault your wallet owns, with 0.05 free test SOL on devnet. Nobody can skip the wait, reved included.",
+            "A Squads vault your wallet owns, with 0.05 free test SOL on devnet. Nobody can skip the wait, Rede included.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -225,7 +225,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
         if (state.vault.walletNeedsDevnet) {
             Spacer(Modifier.height(6.dp))
             TextButton(onClick = { onCreate(friendKey, true, wait) }, enabled = !state.vault.busy, modifier = Modifier.fillMaxWidth()) {
-                Text("Use a reved key on this phone instead")
+                Text("Use a Rede key on this phone instead")
             }
             Text(
                 "Good for trying it. That key stays on this phone, so a lost phone means a lost vault. For real savings, let your wallet own it.",
@@ -243,7 +243,7 @@ private fun DepositCard(busy: Boolean, onDeposit: (String) -> Unit) {
         Text("Add SOL from your wallet", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Your wallet signs it, and reved pays the network fee. Free devnet SOL is at faucet.solana.com.",
+            "Your wallet signs it, and Rede pays the network fee. Free devnet SOL is at faucet.solana.com.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -275,7 +275,7 @@ private fun BalanceCard(s: VaultState, trustedName: String, v: VaultUi) {
             )
         }
         Spacer(Modifier.height(12.dp))
-        Fact("Owner", if (v.ownerIsWallet) "Your wallet · ${shortAddress(v.owner ?: "")}" else "A reved key on this phone")
+        Fact("Owner", if (v.ownerIsWallet) "Your wallet · ${shortAddress(v.owner ?: "")}" else "A Rede key on this phone")
         Fact("Wait before it leaves", waitText(s.timeLock))
         Fact("Can cancel", if (demoTrusted) "$trustedName (stand-in on this phone)" else "$trustedName · ${shortAddress(s.trusted ?: "")}")
         Fact("Squads v4 vault", shortAddress(s.vault) + " · devnet")
@@ -353,7 +353,7 @@ private fun WithdrawalCard(
             Text("A change to this vault", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(4.dp))
             Text(
-                "It would ${w.change ?: "change the vault's settings"}. reved didn’t start it: it came from the owner’s wallet in another app.",
+                "It would ${w.change ?: "change the vault's settings"}. Rede didn’t start it: it came from the owner’s wallet in another app.",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -372,7 +372,7 @@ private fun WithdrawalCard(
                     "Tell $trusted",
                     onClick = {
                         val link = apiBase.trimEnd('/') + "/v/" + s.multisig
-                        val text = "I started a withdrawal of $amount from my reved vault. If anyone is pressuring me, please cancel it before the wait ends: $link"
+                        val text = "I started a withdrawal of $amount from my Rede vault. If anyone is pressuring me, please cancel it before the wait ends: $link"
                         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
                     },
                     icon = Icons.Rounded.Share,
@@ -504,7 +504,7 @@ private fun HowItWorks(myKey: String?) {
         Eyebrow("Be someone’s trusted person")
         Spacer(Modifier.height(6.dp))
         Text(
-            "Send them your reved key. When they start a withdrawal, this phone tells you, and you can cancel it here before the wait ends.",
+            "Send them your Rede key. When they start a withdrawal, this phone tells you, and you can cancel it here before the wait ends.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -513,7 +513,7 @@ private fun HowItWorks(myKey: String?) {
             Text(myKey, style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = {
                 app.reved.vault.GuardianWatch.shared(context)
-                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "My reved key, so I can be your trusted person: $myKey"), null))
+                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "My Rede key, so I can be your trusted person: $myKey"), null))
             }) { Text("Share my key") }
         }
     }

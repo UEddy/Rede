@@ -1,6 +1,6 @@
 """Builds the dApp Store screenshots from the app's own screen renders in docs/screens.
 
-Each one is a short serif caption over reved's forest green, with the screen below it in a phone
+Each one is a short serif caption over Rede's forest green, with the screen below it in a phone
 frame that runs off the bottom edge. Run from the repository root: python3 dapp-store/make_screenshots.py
 """
 from PIL import Image, ImageDraw, ImageFont, ImageFilter

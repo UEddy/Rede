@@ -94,7 +94,7 @@ fun HomeScreen(
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("reved", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
+                Text("Rede", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.weight(1f))
                 state.address?.let {
                     Row(
@@ -144,7 +144,7 @@ fun HomeScreen(
                     Text("Sign in to see what’s at stake", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "reved shows your wallet’s value in your currency, so a warning means something.",
+                        "Rede shows your wallet’s value in your currency, so a warning means something.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                     )
@@ -187,10 +187,10 @@ private fun GuardCard(guard: GuardStatus, onOpen: () -> Unit, modifier: Modifier
         }
         guard.on && !guard.ready -> "Needs attention" to "A permission was turned off, so the guard can’t see your wallet open. Tap to fix it."
         guard.on -> "On" to when (guard.wallets.size) {
-            0 -> "No wallet app found yet. reved will watch any wallet you install."
-            else -> "Watching ${guard.wallets.let { if (it.size > 1) it.dropLast(1).joinToString() + " and " + it.last() else it.first() }}. reved steps in if one opens during a call or after a pushy message."
+            0 -> "No wallet app found yet. Rede will watch any wallet you install."
+            else -> "Watching ${guard.wallets.let { if (it.size > 1) it.dropLast(1).joinToString() + " and " + it.last() else it.first() }}. Rede steps in if one opens during a call or after a pushy message."
         }
-        else -> "Not switched on yet" to "reved can step in when your wallet opens during a call, after a remote-control app or after a pushy message. Setup takes a minute."
+        else -> "Not switched on yet" to "Rede can step in when your wallet opens during a call, after a remote-control app or after a pushy message. Setup takes a minute."
     }
     // At night a faint mint edge keeps the deep green card from sinking into the page.
     val night = MaterialTheme.colorScheme.background.luminance() < 0.5f

@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
-/** reved's mark as a one-colour icon, tinted like any other: the guard's badge and buttons. */
+/** Rede's mark as a one-colour icon, tinted like any other: the guard's badge and buttons. */
 val MarkIcon: ImageVector by lazy {
     // A square around the mark, centred on it, in the 108-unit grid the paths are drawn in.
     val (l, t, r, b) = Mark.bounds.toList()
