@@ -141,7 +141,7 @@ fun GuardScreen(
                     open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 }
                 if (!guard.chats && Build.VERSION.SDK_INT >= 33 && guard.usageAccess) RestrictedSettingsHelp(step = 4)
-                Step(5, "Check new screenshots", "Optional. Photo access. Pictures stay on the phone.", guard.pictures, next = next == 5, optional = true, more = "When you take a screenshot, or save a picture from WhatsApp, Telegram and the like, Rede reads its text on this phone and checks any profit, link or token in it. Camera photos are left alone.") {
+                Step(5, "Check new screenshots", "Optional. Photo access. Pictures stay on the phone.", guard.pictures, next = next == 5, optional = true, more = "When you take a screenshot, download a picture or save one from WhatsApp, Telegram and the like, Rede reads its text on this phone and checks any profit, link or token in it. Camera photos are left alone.") {
                     ask.launch(PictureWatcher.permission)
                 }
                 Step(6, "Catch held calls too", "Optional. Phone state.", guard.phone, next = next == 6, optional = true, more = "Rede already notices calls from the phone’s sound mode. This adds calls on hold.") {

@@ -1,6 +1,6 @@
 # Rede: build plan
 
-> This is the plan written before the build, kept as a record. Much changed on the way (the token check shipped, the vault holds SOL only, sign-in is on mainnet, the site moved to Vercel). Where it differs from the [README](../README.md), the README describes what shipped.
+> This is the plan written before the build, kept as a record. Much changed on the way (the token check shipped; the vault holds SOL only, so SKR isn't sent from it; sign-in is on mainnet, once, at the start; chat cues are kept for a year, not 24 hours; some CoinGecko endpoints listed here went unused; remote-access apps are flagged when recently open, not only installed; the site moved to Vercel). Where it differs from the [README](../README.md), the README describes what shipped.
 
 Track: Long Tail, Seeker Mobile Apps with CoinGecko Data
 Deadline: 15 Dec 2026, 23:59 UTC
