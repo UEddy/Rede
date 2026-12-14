@@ -65,9 +65,16 @@ describe("real sites", () => {
     for (const site of ["wa.me/2348000000", "gateway.pinata.cloud/ipfs/Qm", "my-blog.vercel.app", "someone.github.io"]) {
       expect((await checkPlatform(site, registry, noAge)).verdict, site).toBe("user_content");
     }
-    // A brand's name on a free host is still a copy.
-    for (const site of ["phantom-claim.vercel.app", "binance.netlify.app", "seekerdrop.pages.dev"]) {
+    // A brand's name with a scammer's word on a free host, or the bare name on a host where
+    // anyone can claim it, is a copy.
+    for (const site of ["phantom-claim.vercel.app", "binance.netlify.app", "seekerdrop.pages.dev", "binance-support.github.io"]) {
       expect((await checkPlatform(site, registry, noAge)).verdict, site).toBe("impersonation");
+    }
+    // Brands publish docs and tools on GitHub Pages: those only say whose name they use.
+    for (const site of ["binance-docs.github.io", "bybit-exchange.github.io", "metamask.github.io"]) {
+      const r = await checkPlatform(site, registry, noAge);
+      expect(r.verdict, site).toBe("not_tracked");
+      expect(r.headline, site).toMatch(/^Uses .+ name on GitHub Pages, but isn't /);
     }
   });
 
@@ -112,6 +119,14 @@ describe("real sites", () => {
     ]) {
       expect((await checkPlatform(site, registry, noAge)).verdict, site).not.toBe("impersonation");
     }
+  });
+
+  it("calls a big site's name in another alphabet's letters a fake", async () => {
+    // аpple.com with a Cyrillic "а", and the all-Cyrillic xn--80ak6aa92e.com.
+    for (const site of ["аpple.com", "xn--80ak6aa92e.com", "gооgle.com"]) {
+      expect((await checkPlatform(site, registry, async () => 4000)).verdict, site).toBe("impersonation");
+    }
+    expect((await checkPlatform("apple.com", registry, noAge)).verdict).toBe("known_app");
   });
 
   it("is unsure, not certain, about a short or everyday name on another domain", async () => {
@@ -220,7 +235,6 @@ describe("checkPlatform (F5)", () => {
 
   it.each([
     ["okx-earn.app", "OKX"],
-    ["okx.app", "OKX"],
     ["phantom-app.org", "Phantom"],
     ["solfIare.com", "Solflare"],
     ["jupiter-airdrop.com", "Jupiter"],
@@ -235,6 +249,31 @@ describe("checkPlatform (F5)", () => {
     const r = await checkPlatform(url, registry, noAge);
     expect(r.verdict).toBe("impersonation");
     expect(r.imitates?.name).toBe(name);
+  });
+
+  it("calls a brand's name on another ending fake when it's new, and only names it when the age is unknown", async () => {
+    expect((await checkPlatform("okx.app", registry, async () => 20)).verdict).toBe("impersonation");
+    const unknown = await checkPlatform("biconomy.io", registry, noAge);
+    expect(unknown.verdict).toBe("not_tracked");
+    expect(unknown.headline).toBe("Uses Biconomy.com's name, but isn't biconomy.com.");
+  });
+
+  it("catches a brand with a product word on a new domain", async () => {
+    for (const site of ["kraken-pro.net", "solana-labs.net", "okxweb3.com", "seekerphone.xyz", "drift-protocol.io"]) {
+      expect((await checkPlatform(site, registry, async () => 120)).verdict, site).toBe("impersonation");
+      // Unknown age: it says whose name it uses. Years old: a real business, left alone.
+      expect((await checkPlatform(site, registry, noAge)).headline, site).toMatch(/^Uses .+ name, but isn't /);
+      expect((await checkPlatform(site, registry, async () => 3000)).headline, site).toBe("Not a known exchange or app.");
+    }
+  });
+
+  it("knows Rede's own website and API, though they sit on free hosts", async () => {
+    for (const site of ["tryrede.vercel.app", "https://reved-api.eddyudotong.workers.dev/health"]) {
+      const r = await checkPlatform(site, registry, noAge);
+      expect(r.verdict, site).toBe("known_app");
+      expect(r.app?.name, site).toBe("Rede");
+    }
+    expect((await checkPlatform("rede.vercel.app", registry, noAge)).verdict).toBe("user_content");
   });
 
   it("sees through an address hidden before an @", async () => {

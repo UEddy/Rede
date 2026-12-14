@@ -46,6 +46,8 @@ export const KNOWN_APPS: KnownApp[] = [
   { name: "Marinade", kind: "app", domains: ["marinade.finance"], labels: ["marinade"], what: "a Solana staking app" },
   { name: "Drift", kind: "app", domains: ["drift.trade"], labels: ["drift"], what: "a Solana trading app" },
   { name: "Jito", kind: "app", domains: ["jito.network"], labels: ["jito"], what: "a Solana staking app" },
+  // Rede's own website and API, which sit on free hosts until it has its own domain.
+  { name: "Rede", kind: "app", domains: ["tryrede.vercel.app", "reved-api.eddyudotong.workers.dev"], labels: [], what: "this scam checker" },
   { name: "Solana Mobile", kind: "app", domains: ["solanamobile.com"], labels: ["solanamobile", "seeker", "skr"], what: "the maker of the Seeker phone and SKR" },
   { name: "Solana", kind: "app", domains: ["solana.com", "solana.org"], labels: ["solana"], what: "the Solana network's own site" },
   // Sites people check prices and transactions on: real ones shouldn't read as unknown.

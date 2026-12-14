@@ -17,10 +17,10 @@ Built for the Long Tail hackathon, Seeker Mobile Apps with CoinGecko Data track.
 No second phone, no real call and no SOL needed.
 
 1. **Install and sign in (15 s).** Open the APK link above on the phone, then tap **Sign in with your wallet**. Your wallet signs one message on mainnet; nothing is sent and no SOL is spent.
-2. **Check a scam site (10 s).** Tap the **Check** tab, paste `binance-support.net` and tap **Check it**. Rede names the exchange it imitates, using CoinGecko's list of exchanges.
-3. **See the pause (35 s).** On **Home**, tap the **Pressure guard** card and allow steps 1 and 2 (usage access and display over other apps). If Android greys them out, the screen shows how to turn on "Allow restricted settings". Tap **Simulate a call for 2 minutes** and open your wallet: a call on its own gets a light check you can pass at once. Back in Rede, tap **Try a sample scam message** and open the wallet again. This time Rede covers it with the full pause, quotes the message and names the exchange its link imitates, from CoinGecko's list. A new warning sign always brings the pause back, even right after **Continue**.
+2. **Check a scam site (10 s).** Tap the **Check** tab, paste `binance-support.net` and tap the arrow. Rede names the exchange it imitates, using CoinGecko's list of exchanges.
+3. **See the pause (35 s).** On **Home**, tap the **Pressure guard** card and allow steps 1 and 2 (usage access and display over other apps). If step 1 is greyed out, the screen shows how to turn on "Allow restricted settings". Tap **Simulate a call for 2 minutes** and open your wallet: a call on its own gets a light check you can pass at once. Back in Rede, tap **Try a sample scam message** and open the wallet again. This time Rede covers it with the full pause, quotes the message and names the exchange its link imitates, from CoinGecko's list. Each warning sign gets its own pause: a **Continue** for the call doesn't cover the message.
 
-**Two more minutes for the vault:** turn on Testnet mode in Phantom, tap the **Vault** tab, pick **2 min, to try it** and tap **Make my vault**. Rede pays the fees and adds 0.05 test SOL while the day's allowance lasts. Start a withdrawal and tap **Send early**: Solana refuses it until the wait is over. Your wallet asks twice, once for sign-in on mainnet and once for the vault on devnet. Pick the same account both times.
+**Two more minutes for the vault:** turn on Testnet mode in Phantom, tap the **Vault** tab, pick **2 min, to try it** and tap **Make my vault**. Rede pays the fees and adds 0.05 test SOL while the day's allowance lasts. Under **Take some out**, tap **Start the wait**, then **Send early**: Solana refuses it until the wait is over. Your wallet asks twice, once for sign-in on mainnet and once for the vault on devnet. Pick the same account both times.
 
 <p>
 <img src="docs/screens/07_warning.png" width="200" alt="Warning over a wallet during a call">
@@ -40,7 +40,7 @@ Rede works at the moments that matter: when the pressure arrives, when your wall
 ## What Rede does
 
 ### 1. Pressure guard
-- **Calls.** Open your wallet during a call, or in the 10 minutes after one ("hang up and send it now"), and Rede steps in (F1). A saved contact gets no pass, since a scammer can be saved under any name. A call with no other warning sign gets a light, amber check: Continue works at once, and Rede doesn't ask again about that call. A scam message or a remote-control app makes it the full pause, with Continue held back for 10 seconds. A call that runs past 15 minutes gets the full pause once, then is left alone, and so do the 10 minutes after it.
+- **Calls.** Open your wallet during a call, or in the 10 minutes after one ("hang up and send it now"), and Rede steps in (F1). A saved contact gets no pass, since a scammer can be saved under any name. A call with no other warning sign gets a light, amber check: Continue works at once, and Rede doesn't ask again during that call. The 10 minutes after it get their own check. A scam message or a remote-control app makes it the full pause, with Continue held back for 10 seconds. A call that runs past 15 minutes gets the full pause once, then is left alone, and so do the 10 minutes after it.
 - **The coin or link, checked on the pause.** When a message set off the pause and it names a token or a link, the pause itself shows CoinGecko's verdict on it: the token's age and pool liquidity from the onchain data, or whether the site is a real exchange. The person sees "5 minutes old, 170 USD in its pools" at the moment they are about to buy.
 - **Chats and email.** Rede reads notifications from WhatsApp, Telegram, Signal, Messenger, Instagram, X, Discord, SMS, Gmail, Outlook, Samsung Email, Yahoo Mail and Proton Mail, on the phone, as each message arrives. A scam message raises a heads-up notification at once, and opening a wallet in the next hour shows the warning and quotes the message (F2). The rules cover the tactics regulators and researchers document: guaranteed returns, fees to withdraw, fake support asking for your phrase or a code, urgent requests to send, remote-access installs, gift cards and crypto ATMs, fake jobs and task scams, recovery scams, fake arrests and parcels, "hi mum, new number", tech support, giveaways and fake SKR airdrops.
 - **Slow scams.** Pig-butchering scammers chat for months before money comes up, and each message looks harmless. Rede remembers which quiet tactics each chat has used (a wrong-number opener, affection, a trading mentor, a platform, a request for money), as labels and times only, under a one-way hash of the chat's name, and warns when they line up into a known playbook. The guard screen's "Try a slow scam" shows it with three messages.
@@ -54,7 +54,7 @@ Rede works at the moments that matter: when the pressure arrives, when your wall
 - **Fake profits (F6).** Once you allow photo access, new screenshots and pictures saved from WhatsApp, Telegram, Signal, Messenger and Discord are read on the phone as they land, so you don't share anything. Camera photos are left alone. You can still share a screenshot to Rede, or take a photo of one. Text recognition runs on the phone and pulls out coins, entry prices, dates, gains and leverage. Rede compares them with CoinGecko's hourly prices for the date on the screen. With no date, an entry price is checked against the whole period since the trade opened. A gain is checked over the 30 days up to the screenshot's date, or from the entry date when the screen shows one. Dates older than 85 days use the range endpoint, so a screenshot from 2024 still gets an answer. For example, of the demo screenshot the live API says that SOL never traded at $182.40 in that period, gives the real range, and says how many times the real price the screen shows.
 
 ### 3. Cool-off Vault (F8)
-The same pause as the guard, for your savings, enforced on-chain. Savings sit in a **Squads v4** vault on Solana, and your own wallet owns it. Rede's server makes the vault with your wallet as owner and pays the fees, and your wallet signs each withdrawal, approval and cancel through Seeker Connect. You add SOL from your wallet in the app. The vault holds SOL only for now; tokens such as USDC and SKR stay in your wallet. You choose the wait when you make the vault, 24 hours for savings or 2 minutes to try it, and Squads holds every withdrawal for that long. While it waits, "Send early" asks Solana to run the send as a dry run, with nobody signing, and shows its refusal: the wallet is never asked to sign a transaction that is bound to fail. Your trusted person can cancel it from their own phone: they install Rede and share their Rede key with you once. From then on their phone checks the vault in the background and alerts them when a withdrawal starts, without you sending anything: within about a minute while Rede's guard is on there, and within about 15 minutes otherwise. The "Tell them" link is there too, for a faster heads-up. The vault has no config authority, so even you can only change its settings (the wait, the members) through a Squads proposal that waits just as long. If your wallet starts one in another app, Rede shows it, and alerts your trusted person to it, the same way as a withdrawal, so they can cancel it. The vault's value is shown in your currency using CoinGecko. Rede pays the network fee for each step. If your wallet adds a priority fee, Rede still sends the transaction; any other change to it is refused.
+The same pause as the guard, for your savings, enforced on-chain. Savings sit in a **Squads v4** vault on Solana, and your own wallet owns it. Rede's server makes the vault with your wallet as owner and pays the fees, and your wallet signs each withdrawal, approval and cancel through Seeker Connect. You add SOL from your wallet in the app. The vault holds SOL only for now; tokens such as USDC and SKR stay in your wallet. You choose the wait when you make the vault, 24 hours for savings or 2 minutes to try it, and Squads holds every withdrawal for that long. While it waits, "Send early" asks Solana to run the send as a dry run, with nobody signing, and shows its refusal: the wallet is never asked to sign a transaction that is bound to fail. Your trusted person can cancel it from their own phone: they install Rede and share their Rede key with you once. From then on their phone checks the vault in the background and alerts them when a withdrawal starts, without you sending anything: within about a minute while Rede's guard is on there, and within about 15 minutes otherwise. The "Tell" button (with their name) is there too, for a faster heads-up. The vault has no config authority, so even you can only change its settings (the wait, the members) through a Squads proposal that waits just as long. If your wallet starts one in another app, Rede shows it, and alerts your trusted person to it, the same way as a withdrawal, so they can cancel it. The vault's value is shown in your currency using CoinGecko. Rede pays the network fee for each step. If your wallet adds a priority fee, Rede still sends the transaction; any other change to it is refused.
 
 If your wallet can't connect on devnet, Rede can own the vault with a key kept on the phone instead. The screen says which one owns it.
 
@@ -78,6 +78,7 @@ Every CoinGecko call goes through the Rede API, so the key never ships in the ap
 |---|---|
 | `/exchanges` (all pages) | Fake-site check: every exchange's official URL, trust score and year founded |
 | `/search` | Profit and offer checks: turning "SOL", "Bitcoin", "BONK" or "SKR" into a CoinGecko coin |
+| `/coins/{id}` | Token check: the real Solana address of a coin whose ticker a token copies |
 | `/coins/{id}/market_chart` | Profit check: the real price range on the day in the screenshot, and the real gain since then |
 | `/coins/{id}/market_chart/range` | Profit check for screenshots dated more than 85 days back |
 | `/onchain/networks/solana/tokens/{address}/info` | Token check: holders, top 10 share, mint and freeze authority, honeypot flag, CoinGecko listing |
@@ -94,7 +95,7 @@ Every CoinGecko call goes through the Rede API, so the key never ships in the ap
 - **Seeker Connect (Mobile Wallet Adapter)** to connect, with a Phantom deeplink fallback. Vault steps ask the wallet to sign, and Rede sends; a wallet that only supports sign-and-send gets the same transaction, already signed by Rede's fee payer, to sign and send itself.
 - **Sign-In With Solana.** The server checks the signed message and issues a session. There are no accounts and no passwords.
 - **Seeker Genesis Token.** Home shows your Seeker Genesis Token and its member number when your wallet holds a real one. Rede checks all three things that make one real: the Token-2022 mint authority, the metadata pointer and the token group (`GT22s89n…`). A copy with the right name but the wrong group fails.
-- **Seeker owners go first.** A new vault gets 0.05 devnet SOL once per wallet, while a daily allowance of 25 lasts, up to 3 per network address a day (6 vaults), so a room of judges on one Wi-Fi can each try it. A wallet holding a Seeker Genesis Token always gets it, once per token. A Genesis Token is one per phone, so it stops one person from draining the fee payer with fresh wallets. A wallet holding at least 1,000 SKR on mainnet gets it too, once per wallet, and like a Genesis Token holder it skips the shared daily vault limits, so Seeker owners can try the vault on a busy day. SKR can be passed between wallets, unlike a Genesis Token, so SKR vaults and grants have their own cap of 25 a day.
+- **Seeker owners go first.** A new vault gets 0.05 devnet SOL once per wallet, while a daily allowance of 25 lasts, up to 3 per network address a day (6 vaults), so a room of judges on one Wi-Fi can each try it. A wallet holding a Seeker Genesis Token gets it once per token, whatever the day's allowance, as long as the fee payer has test SOL to give. A Genesis Token is one per phone, so it stops one person from draining the fee payer with fresh wallets. A wallet holding at least 1,000 SKR on mainnet gets it too, once per wallet, and like a Genesis Token holder it skips the shared daily vault limits, so Seeker owners can try the vault on a busy day. SKR can be passed between wallets, unlike a Genesis Token, so SKR vaults and grants have their own cap of 25 a day.
 - **Seeker scam messages.** Messages offering an SKR or Seeker airdrop, or asking you to "verify" your Genesis Token, count as pressure. Real rewards arrive in the Seeker's own wallet, not through a chat link.
 - **SKR.** Home shows your SKR and its value from CoinGecko, and the pause says how much of the wallet it opened over is SKR. A chat selling SKR under CoinGecko's live price (the "OTC deal" Seeker owners get offered) is flagged with both prices. Any other token in your wallet that calls itself SKR or "Seeker" is flagged as fake. There is one indexed on GeckoTerminal right now (`ExQRYF7h…pump`). Sites that borrow SKR, Seeker or Solana Mobile in their name, such as skr-claim.io or seeker-claim.xyz, are flagged as imitations of Solana Mobile.
 - **Squads v4** (`SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf`) for the Cool-off Vault:
@@ -136,7 +137,10 @@ Android app (Kotlin, Jetpack Compose)
 
 Rede API (TypeScript, Hono, on Cloudflare Workers; also runs on Node)
  ├─ /v1/platform        fake-site check against CoinGecko's exchanges
+ ├─ /v1/token           token check from CoinGecko onchain data
+ ├─ /v1/offer           an offer's price against CoinGecko's live price
  ├─ /v1/claims          profit check against CoinGecko price history
+ ├─ /v1/seeker          Genesis Token, SKR value and fake SKR in the signed-in wallet
  ├─ /v1/wallet/value    wallet value, priced by CoinGecko
  ├─ /v1/auth/*          Sign-In With Solana
  ├─ /v1/vault/*         Squads v4 vault: create, withdraw, cancel, send (devnet)
@@ -157,11 +161,11 @@ Rede API (TypeScript, Hono, on Cloudflare Workers; also runs on Node)
 
 ## Privacy
 
-Message text, email text and screenshots never leave the phone. Only a link's address, a token's address, the numbers read from a screenshot, your wallet address and vault transactions reach the Rede API. The server keeps a few abuse counters, with wallet addresses stored as keyed hashes, and no analytics or tracking. See [PRIVACY.md](PRIVACY.md) for the full list, including every permission and why it's needed.
+Message text, email text and screenshots never leave the phone. What reaches the Rede API is a link's address, a token's address, the coin and price quoted in a screenshot or a chat offer, your currency, your wallet address and signed sign-in message, the Rede keys of a vault's members, and vault transactions. The server keeps a few abuse counters, with wallet addresses stored as keyed hashes, and no analytics or tracking. See [PRIVACY.md](PRIVACY.md) for the full list, including every permission and why it's needed.
 
 ## Build and run
 
-**App** (JDK 17, Android SDK 37):
+**App** (JDK 21, Android SDK 37):
 
 ```
 ./gradlew :app:assembleDebug                 # debug APK
@@ -178,7 +182,7 @@ A signed release needs `revedStoreFile`, `revedStorePassword`, `revedKeyAlias` a
 ```
 cd server
 npm install
-npm test                  # 136 tests, including the real Squads v4 program running in LiteSVM
+npm test                  # 141 tests, including the real Squads v4 program running in LiteSVM
 npm run dev               # local server on Node
 npm run vault:live        # live vault run on devnet (about 2.5 minutes)
 ```
@@ -189,8 +193,8 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 
 ## Tests
 
-- **API: 136 tests.**
-  - Fake-site scoring, including wallets, Solana apps, short brands, brand names with words added (phantomwallet.app, seekerdrop.com), links to pages anyone can make (t.me, bit.ly, sites.google.com), a brand's own older domains, and ordinary words and busy sites that must not be flagged, found by running 274,804 English words and the 100,000 most visited domains through the check ([numbers](docs/DETECTION.md#how-often-the-site-check-cries-wolf)).
+- **API: 141 tests.**
+  - Fake-site scoring, including wallets, Solana apps, short brands, brand names with words added (phantomwallet.app, seekerdrop.com), links to pages anyone can make (t.me, bit.ly, sites.google.com), a brand's own older domains, 89 look-alike scam addresses and 197 real sites kept in server/test/sites, and ordinary words and busy sites that must not be flagged, found by running 274,804 English words and the 100,000 most visited domains through the check ([numbers](docs/DETECTION.md#how-often-the-site-check-cries-wolf)).
   - Profit-claim checks, including dateless entries, dated gains, old dates and leverage.
   - Seeker Genesis Token checks and fake SKR, from recorded mainnet data.
   - Token checks, from CoinGecko onchain data recorded for a pump.fun token 11 minutes after launch, a new Meteora pool, and BONK, and a copy that wears $SKR's ticker at another address.
@@ -200,7 +204,7 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
   - Offer checks: SKR sold under or over CoinGecko's live price, an offer close to it, a dollar coin sold at a discount, a ticker several small coins share, and a presale for a coin CoinGecko doesn't list.
   - The breach feed.
   - The vault, run against the real Squads v4 program in LiteSVM: create, wait, early send refused, cancel by the trusted person, send after the wait, refusals for non-members and foreign signers, a wallet-signed vault that refuses changed or unsigned transactions, and deposits.
-- **App: 122 tests.**
+- **App: 122 tests** (one needs an outside data set that isn't in the repo, so it's skipped without it).
   - Pressure rules, against tuned, holdout and blind scam sets, real ordinary SMS, and whole conversations.
   - Conversation memory and the slow-scam demo.
   - Screenshot parsing.
@@ -224,12 +228,12 @@ On 11 December 2026, on an Android 17 phone with Phantom in Testnet mode, instal
 ## Honest limits
 
 - The vault runs on **devnet**. You pick a 24-hour wait, or 2 minutes to demo it. Mainnet needs only a config change, but it hasn't been audited.
-- The trusted person can cancel every withdrawal, and there is no way around them: removing them is a vault change, and they can cancel that too. That is the point (a scammer holding your wallet can't skip them either), but it means someone who refuses forever keeps the SOL in the vault. Nothing is lost, and nobody else can take it out. The app says this where you add them.
+- The trusted person can cancel every withdrawal, and there is no way around them: removing them is a vault change, and they can cancel that too. That is the point (a scammer holding your wallet can't skip them either), but it means someone who refuses forever keeps the SOL in the vault. Nothing is lost, and nobody else can take it out. The app says this where you add them ("They can stop any withdrawal, and nobody can remove them without their say").
 - In the demo, the trusted person's key is a stand-in on the same phone, so one person can show the alert and the cancel. In real use, the alert and the cancel happen on the trusted person's own phone. Once their phone has found a vault it guards, it checks every minute while Rede's guard is on, and about every 15 minutes otherwise (Android decides the exact time). A phone that guards no vault asks every half hour and whenever Rede opens, and every minute for a day after its owner taps "Share my key", since that is when someone is about to name it.
 - Chat and email scanning sees what apps put in their notifications. A message that only shows "New message" can't be checked. A picture in a chat is read once it's saved to the phone (WhatsApp saves them by default) or once you screenshot it, not straight from the notification.
 - On Android 13 and later, an app installed outside a store has to be allowed "restricted settings" before it can read notifications, and on newer versions before it gets usage access too. The guard screen shows how. Installs from an app store usually skip this step.
 - The server derives its devnet fee payer from the session secret, so rotating that secret means funding a new fee payer. The devnet faucet no longer serves scripts, so the fee payer is topped up by hand. Below 1 test SOL it stops giving the 0.05 SOL starter and keeps the rest for network fees.
-- The guard runs as a foreground service. With the screen on and nothing pushing you, it reads its own stored signals every 2 seconds and doesn't ask Android which app is open. Only during a call, a remote-control session or the hour after a pushy chat does it check the open app every 0.7 seconds, so it catches a wallet before you can type in it. With the screen off it does neither. That costs some battery during those windows, and very little otherwise; it hasn't been measured on a Seeker yet.
+- The guard runs as a foreground service. With the screen on and nothing pushing you, it reads its own stored signals every 2 seconds and doesn't ask Android which app is open. Only while there's a reason to step in (a call or the 10 minutes after one, a remote-control app used in the last 30 minutes, the hour after a pushy chat, a simulated call or a cool-off) does it check the open app every 0.7 seconds, so it catches a wallet before you can type in it. With the screen off it does neither. That costs some battery during those windows, and very little otherwise; it hasn't been measured on a Seeker yet.
 - The breach list is written by hand and updated with the app, not pulled from a live source.
 - Your wallet has to connect on devnet to own the vault. Phantom does this with Testnet mode on. Sign-in happens on mainnet (it reads your real SKR and Genesis Token) and the vault on devnet, so the wallet asks twice. Pick the same account both times: the vault's owner has to be the wallet you signed in with. Whether the Seeker's built-in wallet connects on devnet hasn't been tested; if it can't, Rede offers its own key on the phone instead.
 - A lost phone doesn't lose a wallet-owned vault: sign in with the same wallet on a new phone and Rede finds the vault again. If the wallet couldn't connect and Rede's own key owns the vault instead, that key lives only on the phone, so this fallback is for trying the vault, not for real savings.

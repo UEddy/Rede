@@ -130,17 +130,20 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
   const a: InfoAttributes = info?.data.attributes ?? {
     name: null, symbol: ps[0] ? poolSymbol(ps[0], mint) : null, coingecko_coin_id: null, gt_score: null,
   };
+  // A coin CoinGecko lists goes by its ticker in capitals ($BONK, not $Bonk); an unlisted one
+  // keeps the spelling it gave itself, which can be part of the trick.
+  const symbol = a.symbol && a.coingecko_coin_id ? a.symbol.toUpperCase() : a.symbol;
   const out: TokenCheck = {
     ...empty,
     name: a.name,
-    symbol: a.symbol,
+    symbol,
     coingeckoId: a.coingecko_coin_id,
     holders: num(a.holders?.count),
     top10Pct: num(a.holders?.distribution_percentage?.top_10),
     mintAuthority: yes(a.mint_authority),
     freezeAuthority: yes(a.freeze_authority),
   };
-  const label = a.symbol ? `$${a.symbol.replace(/^\$/, "")}` : "This token";
+  const label = symbol ? `$${symbol.replace(/^\$/, "")}` : "This token";
 
   if (ps.length === 0) {
     return {
@@ -194,7 +197,7 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
     else danger("Its creator can still make more of it, which can push your share toward nothing.", "can still be minted by its creator");
   }
   if (out.freezeAuthority) {
-    if (established) s.push({ level: "caution", text: "Its issuer can freeze tokens, as USDC and USDT can." });
+    if (established) s.push({ level: "caution", text: /^(USDC|USDT)$/i.test(symbol ?? "") ? "Its issuer can freeze tokens, as most dollar coins' issuers can." : "Its issuer can freeze tokens, as USDC and USDT can." });
     else danger("Its creator can freeze your tokens, so you might not be able to sell.", "can be frozen by its creator");
   }
   if (out.poolAgeHours != null) {
@@ -202,7 +205,7 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
     else if (out.poolAgeHours < 24 * 7) caution(`It started trading ${age(out.poolAgeHours)} ago.`, `started trading only ${age(out.poolAgeHours)} ago`);
     // CoinGecko returns a token's 20 busiest pools. A big coin has older, quieter ones, so then
     // the age is a floor.
-    else s.push({ level: "good", text: ps.length >= 20 ? `It has traded for at least ${age(out.poolAgeHours)}.` : `Its oldest trading pool opened ${age(out.poolAgeHours)} ago.` });
+    else s.push({ level: "good", text: ps.length >= 20 ? `Its 20 busiest pools have traded for ${age(out.poolAgeHours)} or more.` : `Its oldest trading pool opened ${age(out.poolAgeHours)} ago.` });
   }
   if (liquidityUsd < 10_000) danger(`Only ${money(liq.amount, liq.currency)} sits ${inPools}. A few sellers would crash the price.`, `has ${money(liq.amount, liq.currency)} ${inPools}`);
   else if (liquidityUsd < 100_000) caution(`${money(liq.amount, liq.currency)} sits ${inPools}, which is thin.`, `has only ${money(liq.amount, liq.currency)} ${inPools}`);

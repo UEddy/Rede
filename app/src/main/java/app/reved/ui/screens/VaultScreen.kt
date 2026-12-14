@@ -180,7 +180,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
         Text("Savings pressure can’t reach", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(
-            "A Squads vault your wallet owns, with 0.05 free test SOL on devnet. Nobody can skip the wait, Rede included.",
+            "A Squads vault your wallet owns, on devnet, with 0.05 free test SOL while today’s allowance lasts. Nobody can skip the wait, Rede included.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -205,7 +205,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
             onValueChange = { friendKey = it.trim() },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Trusted person’s key (optional)") },
-            supportingText = { Text("They’ll find it at the bottom of their Vault tab. Leave it empty to try a stand-in.") },
+            supportingText = { Text("They’ll find it at the bottom of their Vault tab. They can stop any withdrawal, and nobody can remove them without their say, so pick someone who’ll let a fair one through. Leave it empty to try a stand-in.") },
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
         )

@@ -7,7 +7,7 @@ import android.content.Context
  * the version and time. When [VERSION] goes up, the app asks again.
  */
 object Consent {
-    /** Matches "Version 1" at the top of TERMS.md. */
+    /** Matches "Version 3" at the top of TERMS.md. */
     const val VERSION = 3
 
     private fun prefs(context: Context) = context.getSharedPreferences("consent", Context.MODE_PRIVATE)

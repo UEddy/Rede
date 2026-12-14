@@ -70,7 +70,7 @@ describe("checkOffer", () => {
     const r = await checkOffer(cg(), "SKR", 0.5);
     expect(r.verdict).toBe("above_market");
     expect(r.times).toBe(3.3);
-    expect(r.headline).toMatch(/^Risky: This asks 3\.3× CoinGecko's price for \$SKR: \$0\.5 against \$0\.152\./);
+    expect(r.headline).toMatch(/^Risky: This asks 3\.3× CoinGecko's price for \$SKR: \$0\.50 against \$0\.152\./);
   });
 
   it("says plainly when an offer is noticeably off the price, without calling it a scam", async () => {

@@ -279,6 +279,7 @@ fun WarningScreen(
                         withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = if (light) danger else Coral80)) {
                             when {
                                 coolOff != null -> append(tightHyphens("a cool-off."))
+                                light && recent -> append("Who was that?")
                                 light -> append("Who’s asking?")
                                 else -> append("rushing you.")
                             }
@@ -466,7 +467,7 @@ fun WarningScreen(
 private fun WhyRow(r: Reason, now: Long, danger: Color, coinShown: Boolean = false, light: Boolean = false, callOnly: Boolean = false) {
     val (icon, text) = when (r) {
         Reason.Call -> Icons.Rounded.Call to "You’re on a call. Scammers keep you talking so you send or buy before you think." +
-            if (light) " If you trust this call, continue. Rede won’t ask again during it unless another warning sign turns up." else ""
+            if (light) " If you trust this call, continue. Rede won’t ask again during it unless another warning sign turns up or it passes 15 minutes." else ""
         is Reason.LongCall -> Icons.Rounded.Call to
             "You’ve been on this call for ${((now - r.sinceMs) / 60_000).coerceAtLeast(1)} minutes. Scammers keep people on the line so they can’t stop and check." +
             if (coinShown || !callOnly) "" else " Continue once and Rede leaves the rest of this call alone, unless another warning sign turns up."

@@ -33,7 +33,7 @@ Each shot gives what to do, then what to say over it.
 
 ## 2. Fake profits (1:10 to 1:40)
 
-**Do:** Check tab, then "Sample" under "Shown someone’s profits?". The screenshot shows SOLUSDT 20x, +696% from an entry at 182.40.
+**Do:** Check tab, then **Profits screenshot**, then "Sample" under "Shown someone’s profits?". The screenshot shows SOLUSDT 20x, +696% from an entry at 182.40.
 
 **Say:** "Scammers show off profits. Rede reads new screenshots on the phone and checks them against CoinGecko's price history. SOL never traded at 182.40 that day. And next to the gain it claims, Rede shows how far SOL really moved since then."
 
@@ -43,7 +43,7 @@ Each shot gives what to do, then what to say over it.
 
 **Say:** "One thing a scammer still can't rush: my savings. They sit in a Squads vault on Solana that my wallet owns. Every withdrawal waits, on-chain, and Ada can cancel it."
 
-**Do:** Start a withdrawal and approve it in your wallet. Tap "Send early": Solana runs the send as a dry run, with nothing to sign, and refuses. Then show Ada's phone (or the stand-in alert on this one): "A withdrawal is waiting". Cancel it there.
+**Do:** Under "Take some out", tap "Start the wait" and approve it in your wallet. Tap "Send early": Solana runs the send as a dry run, with nothing to sign, and refuses. Then show Ada's phone (or the stand-in alert on this one): "A withdrawal is waiting". Cancel it there.
 
 **Say:** "I start a withdrawal. Sending it early? Solana refuses. Ada's phone was told by itself, and one tap from her cancels it."
 

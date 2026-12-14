@@ -106,7 +106,8 @@ class GuardRulesTest {
         assertEquals(listOf(Reason.RecentCall(ended)), GuardRules.reasons(Signals(now, callEndedAt = ended)))
         assertTrue(GuardRules.isLight(listOf(Reason.RecentCall(ended))))
         assertEquals(emptyList<Reason>(), GuardRules.reasons(Signals(now, callEndedAt = now - GuardRules.AFTER_CALL_MS - 1)))
-        // A call already passed during it isn't asked about again once it ends.
+        // Once the minutes after a call are passed, they aren't asked about again. (A pass given
+        // during the call doesn't carry over: GuardStore keeps the two apart.)
         assertFalse(GuardRules.shouldWarn(listOf(Reason.RecentCall(ended)), passUntil = 0, now = now, callPass = 1))
         assertTrue(GuardRules.shouldWarn(listOf(Reason.RecentCall(ended)), passUntil = 0, now = now, callPass = 0))
         // While on a new call, that call is what counts.

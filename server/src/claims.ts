@@ -126,6 +126,14 @@ export async function checkClaim(cg: CoinGecko, claim: Claim, now = Date.now()):
     from = now - 7 * DAY;
     to = now;
   }
+  const dated = claim.date ? Date.parse(claim.date) : NaN;
+  if (!Number.isNaN(dated) && dated > now + DAY) {
+    // OCR can misread a year, so this asks for a second look rather than calling it fake.
+    return {
+      claim, coin: coinInfo, verdict: "no_data",
+      headline: `The screen is dated ${new Date(dated).toISOString().slice(0, 10)}, which hasn't happened yet. A real trade record can't come from the future, so check the date on the screen.`,
+    };
+  }
   if (Number.isNaN(from) || Number.isNaN(to) || from > now || from >= to) {
     return { claim, coin: coinInfo, verdict: "no_data", headline: "The date on the screen couldn't be read." };
   }

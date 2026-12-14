@@ -41,9 +41,15 @@ const STABLECOINS = new Set(["usdt", "usdc", "pyusd", "dai", "usds", "usde", "fd
 /** A ticker shared by several coins is only trusted when the top one ranks at least this high. */
 const KNOWN_RANK = 500;
 
+/** A dollar price as people write it: $1,446.20, $0.90, $0.0083, $0.0000001. Never "1e-7". */
 export function usd(p: number): string {
   if (p >= 1) return "$" + p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return "$" + Number(p.toPrecision(3)).toString();
+  if (!(p > 0)) return "$0.00";
+  // Three significant figures below a dollar, written out in full.
+  const places = Math.min(20, Math.max(2, Math.ceil(-Math.log10(p)) + 2));
+  const fixed = p.toFixed(places).replace(/0+$/, "");
+  const [whole, frac = ""] = fixed.split(".");
+  return "$" + whole + "." + frac.padEnd(2, "0");
 }
 
 export async function checkOffer(cg: CoinGecko, asset: string, quotedUsd: number, currency = "usd"): Promise<OfferResult> {
@@ -63,7 +69,7 @@ export async function checkOffer(cg: CoinGecko, asset: string, quotedUsd: number
       asset: name,
       quotedUsd,
       currency: vs,
-      headline: `Risky: CoinGecko lists no coin called ${name.toUpperCase()}. A presale or OTC deal for a coin no market lists is how these scams collect SOL.`,
+      headline: `Risky: CoinGecko lists no coin called ${name.toUpperCase()}. A presale or OTC deal for a coin no market lists is how these scams take people's money.`,
     };
   }
   const sameTicker = exact.filter((c) => c.symbol.toLowerCase() === lower).length;
@@ -108,7 +114,7 @@ export async function checkOffer(cg: CoinGecko, asset: string, quotedUsd: number
       ...base, verdict: "above_market", times,
       headline:
         `Risky: This asks ${times}× CoinGecko's price for $${info.symbol}: ${usd(quotedUsd)} against ${usd(liveUsd)}. ` +
-        `Real $${info.symbol} sells for less on any exchange. A "presale" or "private round" at a markup is how these scams collect SOL.`,
+        `Real $${info.symbol} sells for less on any exchange. A "presale" or "private round" at a markup is how these scams take people's money.`,
     };
   }
   if (Math.abs(ratio - 1) <= NEAR_MARKET) {
