@@ -98,8 +98,8 @@ export async function checkOffer(cg: CoinGecko, asset: string, quotedUsd: number
       headline:
         `Risky: This offer is ${belowPct}% under CoinGecko's price for $${info.symbol}: ${usd(quotedUsd)} against ${usd(liveUsd)}. ` +
         (stable
-          ? `$${info.symbol} is a dollar coin: anyone holding it can swap it for a dollar on any exchange, so a discount like this takes your SOL and sends nothing.`
-          : `Anyone holding real $${info.symbol} could sell it for more on an exchange, so a deal like this takes your SOL and sends nothing.`),
+          ? `$${info.symbol} is a dollar coin: anyone holding it can swap it for a dollar on any exchange, so a discount like this takes your payment and sends nothing.`
+          : `Anyone holding real $${info.symbol} could sell it for more on an exchange, so a deal like this takes your payment and sends nothing.`),
     };
   }
   if (ratio > ABOVE_MARKET) {

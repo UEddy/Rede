@@ -37,8 +37,8 @@ export interface Brand {
   name: string;
   domain: string;
   label: string;
-  /** Also match near spellings (typos, swapped letters). Off for short names and plain words. */
-  fuzzy: boolean;
+  /** The year the exchange opened, from CoinGecko: a domain registered before it can't be copying it. */
+  founded?: number;
   /** The endings of its real addresses ("app" for phantom.app): phantom-app copies one. */
   tlds: string[];
 }
@@ -90,9 +90,9 @@ export function buildRegistry(exchanges: CgExchange[]): ExchangeRegistry {
     .filter((k) => (k.trustScore ?? 0) >= 6 && k.label.length >= 3 && !apps.has(k.domain))
     .sort((a, b) => (a.trustRank ?? 1e9) - (b.trustRank ?? 1e9))
     // "Coinbase Exchange" is CoinGecko's name for it; people say Coinbase.
-    .map((k) => ({ name: k.name.replace(/ Exchange$/, ""), domain: k.domain, label: k.label, fuzzy: k.label.length >= 4, tlds: [tldOf(k.domain)] }));
+    .map((k) => ({ name: k.name.replace(/ Exchange$/, ""), domain: k.domain, label: k.label, tlds: [tldOf(k.domain)], ...(k.yearEstablished ? { founded: k.yearEstablished } : {}) }));
   const appBrands: Brand[] = KNOWN_APPS.flatMap((a) =>
-    a.labels.map((label) => ({ name: a.name, domain: a.domains[0]!, label, fuzzy: a.fuzzy && label.length >= 4, tlds: a.domains.map(tldOf) })),
+    a.labels.map((label) => ({ name: a.name, domain: a.domains[0]!, label, tlds: a.domains.map(tldOf) })),
   );
   return { byDomain, apps, brands: [...exchangeBrands, ...appBrands], count: exchanges.length };
 }
@@ -184,6 +184,13 @@ export async function domainAgeDays(domain: string, fetchImpl: FetchLike, now = 
 /** A look-alike domain this old is more likely the brand's own than a scam's. */
 export const OWN_DOMAIN_DAYS = 5 * 365;
 
+/** Whether an exchange's name shows in its site's name: Bitstamp by Robinhood on bitstamp.net, yes; Digital X on miraeasset.com, no. */
+function nameShowsIn(name: string, label: string): boolean {
+  const n = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const first = name.toLowerCase().split(/[^a-z0-9]+/).find((w) => w.length >= 2) ?? n;
+  return n.includes(label) || label.includes(n) || label.includes(first);
+}
+
 export async function checkPlatform(
   raw: string,
   registry: ExchangeRegistry,
@@ -234,6 +241,20 @@ export async function checkPlatform(
         const named = (b: Brand) => tokens.includes(foldHomoglyphs(b.label)) || foldHomoglyphs(part) === foldHomoglyphs(b.label);
         // An everyday word (drift-boats.vercel.app) needs a scammer's word as well.
         const brand = registry.brands.find((b) => brandPlusBait(part, b.label) || (named(b) && (!ORDINARY_NAMES.has(b.label) || anyBait(foldHomoglyphs(part)))));
+        if (brand && app.tenant) {
+          return {
+            input: raw,
+            domain: site.domain,
+            verdict: "not_tracked",
+            headline: `Uses ${brand.name}'s name on ${app.name}, but isn't ${brand.domain}.`,
+            imitates: { name: brand.name, domain: brand.domain, reason: "brand-in-subdomain" },
+            reasons: [
+              `${app.name} is ${app.what} that gives each company its own page. ${brand.name} may use this one, but anyone who signs up can name a page after it.`,
+              `Trust it only if ${brand.domain} links to it. A real exchange won't ask for a deposit or your recovery phrase here.`,
+            ],
+            exchangesTracked: registry.count,
+          };
+        }
         if (brand) {
           return {
             input: raw,
@@ -298,7 +319,9 @@ export async function checkPlatform(
       input: raw,
       domain: site.domain,
       verdict: "known_exchange",
-      headline: `This is the real ${known.name} website.`,
+      // Some exchanges list a site under another name (miraeasset.com as "Digital X"): say whose
+      // site CoinGecko has on file rather than calling it the real thing under a name it doesn't show.
+      headline: nameShowsIn(known.name, site.label) ? `This is the real ${known.name} website.` : `CoinGecko lists this as ${known.name}${known.name.endsWith("s") ? "'" : "'s"} website.`,
       exchange,
       reasons,
       exchangesTracked: registry.count,
@@ -345,25 +368,33 @@ export async function checkPlatform(
   //   unless a scammer's word is in it (support, airdrop): scam sites are weeks or months old;
   // - an everyday word as the whole name (drift.com, orca.net) may be anyone's, unless the
   //   domain is under a year old.
-  const old = age != null && age >= OWN_DOMAIN_DAYS;
-  const plainWords = match?.m.reason === "brand-plus-words" && !hasStrongBait(site.label);
+  // A domain registered years ago, or before the exchange it looks like even opened, is very
+  // rarely a scam's: they are weeks or months old. Unless it holds a scammer's word or uses
+  // another alphabet's letters, say what's known instead of "Fake" (ledgerwallet.com, tobit.com).
+  const predates = match?.brand.founded != null && age != null &&
+    age > (Date.now() - Date.UTC(match.brand.founded, 0, 1)) / 86_400_000 + 365;
+  const old = age != null && (age >= OWN_DOMAIN_DAYS || predates);
   const young = age != null && age < 365;
   const unsure = match && (
-    (old && (match.m.reason === "other-domain" || plainWords)) ||
+    (old && !site.punycode && !hasStrongBait(`${site.subdomain}${site.label}`)) ||
     (match.m.weak && !young)
   );
   if (match && unsure) {
     reasons.unshift(
       `It uses ${match.brand.name}'s name but isn't ${match.brand.domain}.`,
       old
-        ? `It was registered ${Math.floor(age! / 365)} years ago, so it may belong to ${match.brand.name} itself, or to someone unrelated. Use it for ${match.brand.name} only if ${match.brand.domain} links to it.`
+        ? predates && age! < OWN_DOMAIN_DAYS
+          ? `It was registered before ${match.brand.name} opened, so it isn't a copy of it. Use it for ${match.brand.name} only if ${match.brand.domain} links to it.`
+          : `It was registered ${Math.floor(age! / 365)} years ago, so it may belong to ${match.brand.name} itself, or to someone unrelated. Use it for ${match.brand.name} only if ${match.brand.domain} links to it.`
         : `It may be an unrelated site that happens to share the name. Use it for ${match.brand.name} only if ${match.brand.domain} links to it.`,
     );
     return {
       input: raw,
       domain: site.domain,
       verdict: "not_tracked",
-      headline: `Uses ${match.brand.name}'s name, but isn't ${match.brand.domain}.`,
+      headline: match.m.reason === "typo" || match.m.reason === "homoglyph"
+        ? `Looks like ${match.brand.name}, but isn't ${match.brand.domain}.`
+        : `Uses ${match.brand.name}'s name, but isn't ${match.brand.domain}.`,
       imitates: { name: match.brand.name, domain: match.brand.domain, reason: match.m.reason },
       domainAgeDays: age,
       reasons,

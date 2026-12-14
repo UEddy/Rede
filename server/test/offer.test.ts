@@ -49,7 +49,7 @@ describe("checkOffer", () => {
     expect(r.coin?.id).toBe("seeker-2");
     expect(r.belowPct).toBe(87);
     expect(r.headline).toBe(
-      "Risky: This offer is 87% under CoinGecko's price for $SKR: $0.02 against $0.152. Anyone holding real $SKR could sell it for more on an exchange, so a deal like this takes your SOL and sends nothing.",
+      "Risky: This offer is 87% under CoinGecko's price for $SKR: $0.02 against $0.152. Anyone holding real $SKR could sell it for more on an exchange, so a deal like this takes your payment and sends nothing.",
     );
   });
 

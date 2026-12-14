@@ -94,6 +94,7 @@ class GuardSignals(private val context: Context, private val store: GuardStore =
             inCall = call,
             callSince = callSince(call, now),
             callEndedAt = store.callEndedAt,
+            lastCallSince = store.lastCallSince,
             simulatedCallUntil = store.simulatedCallUntil,
             remoteAccessLastUsed = remoteCached(now),
             chat = store.chatReason(),

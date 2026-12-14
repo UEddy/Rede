@@ -128,7 +128,8 @@ const BAIT_WORDS = [
   "service", "desk", "unlock", "restore", "refund", "giveaway", "gift", "free", "event", "promo",
   "account", "accounts", "team", "center", "centre", "care", "live", "hub", "portal", "update", "security",
   "safe", "validate", "sync", "now", "fix", "pay", "rewards", "claims", "airdrops", "wallets", "network",
-  "recover", "rescue", "dispute", "kyc", "migrate", "migration",
+  "recover", "rescue", "dispute", "kyc", "migrate", "migration", "rectify", "synchronize", "whitelist",
+  "genesis", "sgt",
 ];
 
 /** Folded the same way as the names they're looked for in ("claim" reads as "ciaim"). */
@@ -143,7 +144,8 @@ const STRONG_BAIT = [
   "support", "help", "helpdesk", "login", "verify", "verification", "wallet", "wallets", "airdrop", "airdrops",
   "claim", "claims", "bonus", "recovery", "unlock", "restore", "refund", "giveaway", "reward", "rewards",
   "presale", "auth", "secure", "official", "service", "desk", "account", "validate", "sync", "drop", "connect",
-  "recover", "rescue", "dispute", "kyc", "migrate", "migration",
+  "recover", "rescue", "dispute", "kyc", "migrate", "migration", "rectify", "synchronize", "whitelist",
+  "genesis", "sgt",
 ].map((w) => foldHomoglyphs(w));
 
 /** The brand's own address written into the name: gate-io, jup-ag, cryptocom, pump-fun. */
@@ -157,6 +159,7 @@ const ADDRESS_PARTS = ["io", "com", "ag", "fun", "so", "xyz", "net", "org", "tra
 export const ORDINARY_NAMES = new Set([
   "crypto", "gate", "gemini", "bullish", "backpack", "phantom", "ledger", "exodus", "orca", "pump", "tensor",
   "marinade", "drift", "seeker", "squads", "kraken", "jupiter", "meteora", "kamino", "jito",
+  "solana", "tether", "usdt", "usdc",
 ]);
 
 export interface LookalikeMatch {
@@ -177,7 +180,9 @@ const LOOK_ALIKE = new Set(["mn", "nm", "uv", "vu", "gq", "qg"]);
  * on long names any dropped letter (metamsk). An ordinary edit, like the one between phone
  * and Pionex or orbit and Ourbit, doesn't count: those are real words, not copies.
  */
-export function typoCost(label: string, brand: string): number {
+const VOWELS = "aeiouy";
+
+export function typoCost(label: string, brand: string, ordinary = false): number {
   const a = label, b = brand;
   if (Math.abs(a.length - b.length) > 2) return Infinity;
   const INF = Infinity;
@@ -191,12 +196,19 @@ export function typoCost(label: string, brand: string): number {
         if (a[i - 1] === b[j - 1]) best = Math.min(best, d[i - 1]![j - 1]!);
         else if (LOOK_ALIKE.has(a[i - 1]! + b[j - 1]!)) best = Math.min(best, d[i - 1]![j - 1]! + 1);
       }
-      // A letter added to the label: only a doubled one.
+      // A letter added to the label: a doubled one, or on a long name any letter inside it
+      // (binanace). Not at the end, where it makes plurals (phantoms).
+      // A vowel set next to a vowel inside a long name reads as English spelling (whitebait from
+      // WhiteBIT), so that one doesn't count.
+      const added = a[i - 1] ?? "";
+      const vowelPair = VOWELS.includes(added) && (VOWELS.includes(a[i - 2] ?? "") || VOWELS.includes(a[i] ?? ""));
       if (i > 0 && (a[i - 1] === a[i - 2] || a[i - 1] === a[i])) best = Math.min(best, d[i - 1]![j]! + 1);
+      else if (i > 1 && i < a.length && b.length >= 7 && !ordinary && !vowelPair) best = Math.min(best, d[i - 1]![j]! + 1.5);
       // A brand letter left out: one of a double, or any on a long name. Leaving out a letter
       // that isn't doubled makes real words too (marine from Marinade), so it weighs a little more.
-      if (j > 0 && (b[j - 1] === b[j - 2] || b[j - 1] === b[j])) best = Math.min(best, d[i]![j - 1]! + 1);
-      else if (j > 0 && b.length >= 8) best = Math.min(best, d[i]![j - 1]! + 1.5);
+      // Never on an everyday word, where it gives another word (seker from seeker).
+      if (j > 0 && !ordinary && (b[j - 1] === b[j - 2] || b[j - 1] === b[j])) best = Math.min(best, d[i]![j - 1]! + 1);
+      else if (j > 0 && !ordinary && b.length >= 8) best = Math.min(best, d[i]![j - 1]! + 1.5);
       // Two letters swapped, past the first, on names of six letters or more: typosquats keep
       // the first letter (blank isn't LBank), and on short names a swap makes words (ocra, bitos).
       if (b.length >= 6 && i > 2 && j > 2 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] && a[i - 1] !== a[i - 2]) {
@@ -278,7 +290,7 @@ export function imitates(label: string, brand: string, ordinary = ORDINARY_NAMES
   // Typo shapes, keeping the first letter as typosquats do, and never on a name that is the
   // start of the brand (bing for BingX, zoom for Zoomex).
   if (!fb.startsWith(fl) && fl[0] === fb[0]) {
-    const cost = typoCost(fl, fb);
+    const cost = typoCost(fl, fb, ordinary);
     // Short names: only a letter added (gatte, okxx), since one dropped gives words (wex). On
     // four letters or fewer even that gives real sites (orcca.org, jiito.net), so it's weak.
     if (cost <= 1.5 && (fb.length >= 6 || fl.length >= fb.length)) return { brand, reason: "typo", distance: 1, weak: fb.length <= 4 };

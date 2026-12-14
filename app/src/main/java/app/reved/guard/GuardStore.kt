@@ -47,11 +47,14 @@ class GuardStore(context: Context) {
     var afterPassFor: Long
         get() = prefs.getLong("afterPassFor", 0)
         set(v) = prefs.edit { putLong("afterPassFor", v) }
+    var afterPassLevel: Int
+        get() = prefs.getInt("afterPassLevel", 0)
+        set(v) = prefs.edit { putInt("afterPassLevel", v) }
 
     /** How much of the current call, or of the minutes after the last one, the person has passed. */
     val callPass: Int get() = when {
         callSince != 0L -> if (callPassFor == callSince) callPassLevel else 0
-        lastCallSince != 0L && afterPassFor == lastCallSince -> 1
+        lastCallSince != 0L && afterPassFor == lastCallSince -> afterPassLevel
         else -> 0
     }
 
@@ -60,7 +63,8 @@ class GuardStore(context: Context) {
         if (call != 0L) {
             prefs.edit { putLong("callPassFor", call); putInt("callPassLevel", maxOf(level, if (callPassFor == call) callPassLevel else 0)) }
         } else if (lastCallSince != 0L) {
-            afterPassFor = lastCallSince
+            val call = lastCallSince
+            prefs.edit { putLong("afterPassFor", call); putInt("afterPassLevel", maxOf(level, if (afterPassFor == call) afterPassLevel else 0)) }
         }
     }
 
@@ -75,9 +79,10 @@ class GuardStore(context: Context) {
         putString("passWallet", wallet); putLong("passUntil", until); putStringSet("passKinds", kinds.toSet())
     }
 
-    /** Forgets every "Continue", so a demo always shows its warning. */
+    /** Forgets every "Continue" and any open wallet request of Rede's, so a demo always shows its warning. */
     fun clearPasses() = prefs.edit {
-        remove("passWallet"); remove("passUntil"); remove("passKinds"); remove("callPassFor"); remove("callPassLevel"); remove("afterPassFor")
+        remove("passWallet"); remove("passUntil"); remove("passKinds"); remove("callPassFor"); remove("callPassLevel"); remove("afterPassFor"); remove("afterPassLevel")
+        remove("selfRequestUntil")
     }
 
     /** Until when the wallet in front is answering Rede's own request (sign-in or a vault step). */

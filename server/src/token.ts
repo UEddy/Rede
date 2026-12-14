@@ -222,24 +222,27 @@ export async function checkToken(cg: CoinGecko, mint: string, currency = "usd", 
   // The last day of trading, from the same pools: fake volume, a rush for the exit, or a pump.
   const own = ps.filter((p) => [p.relationships?.base_token?.data?.id, p.relationships?.quote_token?.data?.id].includes(`solana_${mint}`));
   const day = (own.length ? own : ps).map((p) => p.attributes.transactions?.h24 ?? {});
+  // A coin younger than a day has no "last day" to speak of: its trades are since it started.
+  const newborn = out.poolAgeHours != null && out.poolAgeHours < 24;
+  const span = newborn ? "since it started trading" : "in the last day";
   const buys = day.reduce((n, d) => n + (d.buys ?? 0), 0);
   const sells = day.reduce((n, d) => n + (d.sells ?? 0), 0);
   const traders = day.every((d) => d.unique_traders != null) ? day.reduce((n, d) => n + (d.unique_traders ?? 0), 0) : null;
   if (!established && traders != null && traders > 0 && traders < 50 && buys + sells >= 100 && buys + sells >= traders * 5) {
-    caution(`Only ${traders} wallets made ${(buys + sells).toLocaleString("en-US")} trades in the last day. That looks like a few wallets trading with each other to fake interest.`,
-      `has ${(buys + sells).toLocaleString("en-US")} trades today from only ${traders} wallets`);
+    caution(`Only ${traders} wallets made ${(buys + sells).toLocaleString("en-US")} trades ${span}. That looks like a few wallets trading with each other to fake interest.`,
+      `has ${(buys + sells).toLocaleString("en-US")} trades ${newborn ? "since it started" : "today"} from only ${traders} wallets`);
   }
   // Counted in wallets, not trades: on a big coin, bots make most of the trades.
   const sellers = day.reduce((n, d) => n + (d.sellers ?? 0), 0);
   const buyers = day.reduce((n, d) => n + (d.buyers ?? 0), 0);
   if (!established && sellers >= 20 && sellers > buyers * 2) {
-    caution(`${sellers.toLocaleString("en-US")} wallets sold it in the last day and ${buyers.toLocaleString("en-US")} bought: holders are getting out.`, `is being sold off (${sellers} sellers to ${buyers} buyers today)`);
+    caution(`${sellers.toLocaleString("en-US")} wallets sold it ${span} and ${buyers.toLocaleString("en-US")} bought: holders are getting out.`, `is being sold off (${sellers} sellers to ${buyers} buyers ${newborn ? "since it started" : "today"})`);
   }
   const move = num((own[0] ?? ps[0])?.attributes.price_change_percentage?.h24);
   if (move != null && move >= 200) {
-    caution(`It's up ${move.toFixed(0)}% in the last day. Coins that get pushed often spike right before the people pushing them sell.`, `is up ${move.toFixed(0)}% in a day`);
+    caution(`It's up ${move.toFixed(0)}% ${span}. Coins that get pushed often spike right before the people pushing them sell.`, `is up ${move.toFixed(0)}% ${newborn ? "since it started" : "in a day"}`);
   } else if (move != null && move <= -50) {
-    caution(`It fell ${Math.abs(move).toFixed(0)}% in the last day.`, `fell ${Math.abs(move).toFixed(0)}% in a day`);
+    caution(`It fell ${Math.abs(move).toFixed(0)}% ${span}.`, `fell ${Math.abs(move).toFixed(0)}% ${newborn ? "since it started" : "in a day"}`);
   }
   if (a.coingecko_coin_id) s.push({ level: "good", text: "CoinGecko lists it as a coin, beyond its trading pools." });
   out.signals = s.sort((x, y) => ["danger", "caution", "good"].indexOf(x.level) - ["danger", "caution", "good"].indexOf(y.level));

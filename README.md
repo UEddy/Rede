@@ -40,7 +40,7 @@ Rede works at the moments that matter: when the pressure arrives, when your wall
 ## What Rede does
 
 ### 1. Pressure guard
-- **Calls.** Open your wallet during a call, or in the 10 minutes after one ("hang up and send it now"), and Rede steps in (F1). A saved contact gets no pass, since a scammer can be saved under any name. A call with no other warning sign gets a light, amber check: Continue works at once, and Rede doesn't ask again about that call. A scam message or a remote-control app makes it the full pause, with Continue held back for 10 seconds. A call that runs past 15 minutes gets the full pause once, then is left alone.
+- **Calls.** Open your wallet during a call, or in the 10 minutes after one ("hang up and send it now"), and Rede steps in (F1). A saved contact gets no pass, since a scammer can be saved under any name. A call with no other warning sign gets a light, amber check: Continue works at once, and Rede doesn't ask again about that call. A scam message or a remote-control app makes it the full pause, with Continue held back for 10 seconds. A call that runs past 15 minutes gets the full pause once, then is left alone, and so do the 10 minutes after it.
 - **The coin or link, checked on the pause.** When a message set off the pause and it names a token or a link, the pause itself shows CoinGecko's verdict on it: the token's age and pool liquidity from the onchain data, or whether the site is a real exchange. The person sees "5 minutes old, 170 USD in its pools" at the moment they are about to buy.
 - **Chats and email.** Rede reads notifications from WhatsApp, Telegram, Signal, Messenger, Instagram, X, Discord, SMS, Gmail, Outlook, Samsung Email, Yahoo Mail and Proton Mail, on the phone, as each message arrives. A scam message raises a heads-up notification at once, and opening a wallet in the next hour shows the warning and quotes the message (F2). The rules cover the tactics regulators and researchers document: guaranteed returns, fees to withdraw, fake support asking for your phrase or a code, urgent requests to send, remote-access installs, gift cards and crypto ATMs, fake jobs and task scams, recovery scams, fake arrests and parcels, "hi mum, new number", tech support, giveaways and fake SKR airdrops.
 - **Slow scams.** Pig-butchering scammers chat for months before money comes up, and each message looks harmless. Rede remembers which quiet tactics each chat has used (a wrong-number opener, affection, a trading mentor, a platform, a request for money), as labels and times only, under a one-way hash of the chat's name, and warns when they line up into a known playbook. The guard screen's "Try a slow scam" shows it with three messages.
@@ -178,7 +178,7 @@ A signed release needs `revedStoreFile`, `revedStorePassword`, `revedKeyAlias` a
 ```
 cd server
 npm install
-npm test                  # 135 tests, including the real Squads v4 program running in LiteSVM
+npm test                  # 136 tests, including the real Squads v4 program running in LiteSVM
 npm run dev               # local server on Node
 npm run vault:live        # live vault run on devnet (about 2.5 minutes)
 ```
@@ -189,7 +189,7 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 
 ## Tests
 
-- **API: 135 tests.**
+- **API: 136 tests.**
   - Fake-site scoring, including wallets, Solana apps, short brands, brand names with words added (phantomwallet.app, seekerdrop.com), links to pages anyone can make (t.me, bit.ly, sites.google.com), a brand's own older domains, and ordinary words and busy sites that must not be flagged, found by running 274,804 English words and the 100,000 most visited domains through the check ([numbers](docs/DETECTION.md#how-often-the-site-check-cries-wolf)).
   - Profit-claim checks, including dateless entries, dated gains, old dates and leverage.
   - Seeker Genesis Token checks and fake SKR, from recorded mainnet data.
@@ -200,7 +200,7 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
   - Offer checks: SKR sold under or over CoinGecko's live price, an offer close to it, a dollar coin sold at a discount, a ticker several small coins share, and a presale for a coin CoinGecko doesn't list.
   - The breach feed.
   - The vault, run against the real Squads v4 program in LiteSVM: create, wait, early send refused, cancel by the trusted person, send after the wait, refusals for non-members and foreign signers, a wallet-signed vault that refuses changed or unsigned transactions, and deposits.
-- **App: 121 tests.**
+- **App: 122 tests.**
   - Pressure rules, against tuned, holdout and blind scam sets, real ordinary SMS, and whole conversations.
   - Conversation memory and the slow-scam demo.
   - Screenshot parsing.

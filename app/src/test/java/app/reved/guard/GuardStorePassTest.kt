@@ -37,6 +37,11 @@ class GuardStorePassTest {
         assertEquals(0, store.callPass)
         store.passCall(1)
         assertEquals(1, store.callPass)
+        // The full pause after a long call raises the pass; a later light one doesn't lower it.
+        store.passCall(2)
+        assertEquals(2, store.callPass)
+        store.passCall(1)
+        assertEquals(2, store.callPass)
     }
 
     @Test fun aDemoForgetsEarlierPasses() {

@@ -113,6 +113,19 @@ class GuardRulesTest {
         assertEquals(listOf(Reason.Call), GuardRules.reasons(Signals(now, inCall = true, callEndedAt = ended)))
     }
 
+    @Test fun theMinutesAfterALongCallAreAFullPause() {
+        val ended = now - 3 * 60_000
+        val after = GuardRules.reasons(Signals(now, callEndedAt = ended, lastCallSince = ended - 20 * 60_000))
+        assertEquals(listOf(Reason.RecentCall(ended, ended - 20 * 60_000)), after)
+        assertFalse(GuardRules.isLight(after))
+        assertEquals(2, GuardRules.callLevel(after))
+        // A light pass doesn't cover it; the full one does.
+        assertTrue(GuardRules.shouldWarn(after, passUntil = 0, now = now, callPass = 1))
+        assertFalse(GuardRules.shouldWarn(after, passUntil = 0, now = now, callPass = 2))
+        // A short call stays light.
+        assertTrue(GuardRules.isLight(GuardRules.reasons(Signals(now, callEndedAt = ended, lastCallSince = ended - 60_000))))
+    }
+
     @Test fun aCallBecomesLongAfterFifteenMinutes() {
         val short = Signals(now, inCall = true, callSince = now - GuardRules.LONG_CALL_MS + 1)
         val long = Signals(now, inCall = true, callSince = now - GuardRules.LONG_CALL_MS)

@@ -219,7 +219,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val guardStore = GuardStore(application)
 
     /** Rede itself is opening the wallet: the guard shouldn't pause its own request, even during a call. */
-    private fun ownRequest() { guardStore.selfRequestUntil = System.currentTimeMillis() + 120_000 }
+    /**
+     * Runs one of Rede's own wallet requests (sign-in, a vault step) without the pause covering
+     * the wallet that answers it. The guard stands down only while the request is open, plus a
+     * few seconds to switch back: a fixed window would leave the wallet unguarded after it.
+     */
+    private suspend fun <T> asWallet(block: suspend () -> T): T {
+        guardStore.selfRequestUntil = System.currentTimeMillis() + WALLET_REQUEST_MAX_MS
+        try {
+            return block()
+        } finally {
+            guardStore.selfRequestUntil = System.currentTimeMillis() + 5_000
+        }
+    }
 
     /** A message checked in the background shows up on the Check tab while the app is open. */
     private val scanListener = guardStore.listenScans {
@@ -418,8 +430,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
             val result = try {
-                ownRequest()
-                val r = seekerConnect.signIn(host, payload)
+                val r = asWallet { seekerConnect.signIn(host, payload) }
                 Signed(r.address, r.signedMessage, r.signature)
             } catch (e: SeekerConnectException) {
                 // Mobile Wallet Adapter couldn't reach the wallet. Phantom has its own link that
@@ -469,12 +480,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private data class Signed(val address: String, val signedMessage: ByteArray, val signature: ByteArray)
 
     private suspend fun signInByMessage(host: ComponentActivity, p: SeekerSignInPayload): Signed {
-        ownRequest()
-        val auth = seekerConnect.connect(host)
+        val auth = asWallet { seekerConnect.connect(host) }
         val address = checkNotNull(auth.accounts.firstOrNull()?.address) { "No account" }
         val bytes = siwsText(address, p).encodeToByteArray()
-        ownRequest()
-        val signature = seekerConnect.signMessages(host, listOf(address), listOf(bytes)).single()
+        val signature = asWallet { seekerConnect.signMessages(host, listOf(address), listOf(bytes)).single() }
         return Signed(address, bytes, signature)
     }
 
@@ -770,8 +779,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             myKey.address
         } else {
             val auth = try {
-                ownRequest()
-                vaultWallet.connect(host)
+                asWallet { vaultWallet.connect(host) }
             } catch (e: SeekerConnectException) {
                 if (e.code == SeekerConnectException.Code.CANCELLED) return@vaultAction null
                 updateVault { it.copy(walletNeedsDevnet = true) }
@@ -866,8 +874,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val sol = amountSol.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 } ?: throw IllegalArgumentException("Enter an amount of SOL.")
         val v = _state.value.vault
         val from = v.owner?.takeIf { v.ownerIsWallet } ?: run {
-            ownRequest()
-            vaultWallet.connect(host).accounts.firstOrNull()?.address ?: throw IllegalStateException(DEVNET_HELP)
+            asWallet { vaultWallet.connect(host).accounts.firstOrNull()?.address ?: throw IllegalStateException(DEVNET_HELP) }
         }
         val lamports = Math.round(sol * 1e9)
         val before = runCatching { api.vault(multisig, _state.value.currency).lamports }.getOrNull()
@@ -918,8 +925,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun walletSigns(host: ComponentActivity, p: Prepared): String {
         val tx = android.util.Base64.decode(p.tx, android.util.Base64.NO_WRAP)
         val signed = try {
-            ownRequest()
-            vaultWallet.signTransactions(host, listOf(tx)).single()
+            asWallet { vaultWallet.signTransactions(host, listOf(tx)).single() }
         } catch (e: SeekerConnectException) {
             // Mobile Wallet Adapter 2 lets a wallet support only "sign and send". The transaction
             // already carries Rede's fee-payer signature, so such a wallet can sign and send it.
@@ -931,9 +937,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The wallet signs and sends [tx] itself; null if it can't do that either. */
     private suspend fun walletSignsAndSends(host: ComponentActivity, tx: ByteArray): String? = try {
-        ownRequest()
         val options = SeekerSignAndSendOptions(null, "confirmed", null, null, true)
-        Base58.encode(vaultWallet.signAndSendTransactions(host, listOf(tx), options).single())
+        Base58.encode(asWallet { vaultWallet.signAndSendTransactions(host, listOf(tx), options) }.single())
     } catch (e: SeekerConnectException) {
         if (e.code in USER_STOPPED) throw IllegalStateException(describe(e) ?: "You cancelled in your wallet.")
         null
@@ -1004,6 +1009,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             "You seem really kind. I feel like I've known you for years, I'm so glad I texted the wrong number haha",
             "My uncle works at a trading firm, he taught me a lot about crypto",
         )
+        /** The longest a wallet request may hold the guard off, if the wallet never answers. */
+        private const val WALLET_REQUEST_MAX_MS = 120_000L
         const val SAMPLE_CHAT = "Binance support: your account is frozen. Pay the 0.5 SOL unlock fee within 30 minutes at binance-support.net/verify"
         private const val K_ROUTE = "wallet.route"
         private const val K_ROUTE_AT = "wallet.route.at"

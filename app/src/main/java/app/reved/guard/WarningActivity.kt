@@ -331,7 +331,7 @@ fun WarningScreen(
                 RevedCard(Modifier.appear(1), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Eyebrow(if (light) "Why this check" else "Why this pause")
                     Spacer(Modifier.height(6.dp))
-                    reasons.forEach { r -> WhyRow(r, now, danger, coinShown = sent !is Load.Idle, light = GuardRules.isLight(reasons)) }
+                    reasons.forEach { r -> WhyRow(r, now, danger, coinShown = sent !is Load.Idle, light = GuardRules.isLight(reasons), callOnly = GuardRules.callOnly(reasons)) }
                 }
                 if (sent !is Load.Idle) {
                     Spacer(Modifier.height(12.dp))
@@ -463,16 +463,18 @@ fun WarningScreen(
 }
 
 @Composable
-private fun WhyRow(r: Reason, now: Long, danger: Color, coinShown: Boolean = false, light: Boolean = false) {
+private fun WhyRow(r: Reason, now: Long, danger: Color, coinShown: Boolean = false, light: Boolean = false, callOnly: Boolean = false) {
     val (icon, text) = when (r) {
         Reason.Call -> Icons.Rounded.Call to "You’re on a call. Scammers keep you talking so you send or buy before you think." +
             if (light) " If you trust this call, continue. Rede won’t ask again during it unless another warning sign turns up." else ""
         is Reason.LongCall -> Icons.Rounded.Call to
             "You’ve been on this call for ${((now - r.sinceMs) / 60_000).coerceAtLeast(1)} minutes. Scammers keep people on the line so they can’t stop and check." +
-            if (coinShown) "" else " Continue once and Rede leaves the rest of this call alone, unless another warning sign turns up."
+            if (coinShown || !callOnly) "" else " Continue once and Rede leaves the rest of this call alone, unless another warning sign turns up."
         is Reason.RecentCall -> Icons.Rounded.Call to
-            "You were on a call ${((now - r.endedMs) / 60_000).let { if (it < 1) "just now" else "$it min ago" }}. “Hang up and send it now” is how many scams end." +
-            if (light) " If you trust that call, continue." else ""
+            (if (r.long) "You hung up ${((now - r.endedMs) / 60_000).let { if (it < 1) "just now" else "$it min ago" }}, after a ${(r.endedMs - r.sinceMs) / 60_000}-minute call."
+            else "You were on a call ${((now - r.endedMs) / 60_000).let { if (it < 1) "just now" else "$it min ago" }}.") +
+            " “Hang up and send it now” is how many scams end." +
+            if (light) " If you trust that call, continue." else if (callOnly && !coinShown) " Continue once and Rede won’t ask about that call again, unless another warning sign turns up." else ""
         Reason.SimulatedCall -> Icons.Rounded.Science to "Demo: a simulated call is on. This is what a real call would show."
         is Reason.RemoteAccess -> Icons.Rounded.ScreenShare to "${r.app} was open in the last 30 minutes. It lets someone see and control your phone."
         is Reason.Chat -> Icons.Rounded.Chat to

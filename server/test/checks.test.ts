@@ -87,9 +87,15 @@ describe("real sites", () => {
     const r = await checkPlatform("kraken.app", registry, old);
     expect(r.verdict).toBe("not_tracked");
     expect(r.headline).toBe("Uses Kraken's name, but isn't kraken.com.");
-    // A new one is still a fake, and so is an old typo: squatters park those for years.
+    // A new one is still a fake. An old typo domain is only flagged as a look-alike: it has
+    // been parked for years, and real sites share such names (tobit.com, ibank.com).
     expect((await checkPlatform("kraken.app", registry, async () => 40)).verdict).toBe("impersonation");
-    expect((await checkPlatform("krakken.com", registry, old)).verdict).toBe("impersonation");
+    const typo = await checkPlatform("krakken.com", registry, old);
+    expect(typo.verdict).toBe("not_tracked");
+    expect(typo.headline).toBe("Looks like Kraken, but isn't kraken.com.");
+    // Unless it carries a scammer's word or another alphabet's letters.
+    expect((await checkPlatform("kraken-support.com", registry, old)).verdict).toBe("impersonation");
+    expect((await checkPlatform("xn--bnance-pvf.com", registry, old)).verdict).toBe("impersonation");
   });
 
   it("doesn't call ordinary words and busy sites fakes", async () => {
@@ -101,7 +107,8 @@ describe("real sites", () => {
       "condo.com", "valor.com", "gates.com", "toolkit.com", "paris.com", "tenor.com", "marine.com", "blank.com",
       "bluish.com", "investigate.com", "ambitious.com", "juno.com", "cryptopro.ru", "paygate.co.za", "xboxlive.com",
       "auth-gateway.net", "ibanking-services.com", "ocra.com", "ualr.edu", "05188.com", "crypto-news.com",
-      "jupiter-hotel.com", "backpack-store.com", "orca-whales.org", "drift-boats.com", "okcoin.com",
+      "jupiter-hotel.com", "backpack-store.com", "orca-whales.org", "drift-boats.com", "okcoin.com", "seker.com",
+      "ledgerwallet.com", "coinbase.bamboohr.com", "solanabeach.io", "phantoms.com",
     ]) {
       expect((await checkPlatform(site, registry, noAge)).verdict, site).not.toBe("impersonation");
     }
@@ -112,17 +119,31 @@ describe("real sites", () => {
     for (const site of ["orcca.org", "jiito.net", "drift.com", "bitflyer.jp", "seeker.com"]) {
       const r = await checkPlatform(site, registry, noAge);
       expect(r.verdict, site).toBe("not_tracked");
-      expect(r.headline, site).toMatch(/^Uses .+'s name, but isn't /);
+      expect(r.headline, site).toMatch(/^(Uses .+'s name|Looks like .+), but isn't /);
     }
     // A new one is a fake.
     expect((await checkPlatform("orcca.org", registry, async () => 30)).verdict).toBe("impersonation");
+    // A vowel added next to a vowel reads as English spelling, so it isn't a match at all.
+    for (const site of ["whitebait.com"]) {
+      expect((await checkPlatform(site, registry, noAge)).verdict, site).toBe("not_tracked");
+      expect((await checkPlatform(site, registry, noAge)).headline, site).toBe("Not a known exchange or app.");
+    }
+  });
+
+  it("calls a domain registered before the exchange opened a look-alike, not a fake", async () => {
+    // tobit.com is 31 years old; Toobit opened in 2022.
+    const r = await checkPlatform("tobit.com", registry, async () => 31 * 365);
+    expect(r.verdict).toBe("not_tracked");
+    expect(r.headline).toMatch(/^Looks like Toobit, but isn't /);
   });
 
   it("still catches the copies", async () => {
     for (const site of ["binnance.com", "coinbsae.com", "gate-io.com", "gateio-support.com", "bitgett.com", "bingxx.com", "phantom-app.org",
       "phantomwallet.app", "solflarewallet.com", "jupiterexchange.io", "bybitglobal.com", "seekerdrop.com", "hyperliquid-app.com",
       "bitstap.com", "cryptocom-app.net", "ledger-recover.com", "krakenfx-support.com", "phanttom.app", "metamask-restore.io",
-      "pumpfun-presale.io", "drift-claim.app", "support-binance.com", "coinbase.secure-login.net", "solana-mobile.claims"]) {
+      "pumpfun-presale.io", "drift-claim.app", "support-binance.com", "coinbase.secure-login.net", "solana-mobile.claims",
+      "solana-airdrop.com", "solana-claim.app", "solanawallet-verify.com", "seeker-genesis.com", "seekergenesis.claims",
+      "ledger-live.app", "ledgerlive-update.com", "binanace.com", "usdc-claim.com", "tether-airdrop.com", "walletconnect-rectify.com"]) {
       expect((await checkPlatform(site, registry, noAge)).verdict, site).toBe("impersonation");
     }
   });

@@ -8,8 +8,13 @@ sealed interface Reason {
     /** A call that has gone on for [GuardRules.LONG_CALL_MS] or more, which "support" and "bank" scams rely on. */
     data class LongCall(val sinceMs: Long) : Reason
 
-    /** A call ended in the last [GuardRules.AFTER_CALL_MS]: "hang up and send it now". */
-    data class RecentCall(val endedMs: Long) : Reason
+    /**
+     * A call ended in the last [GuardRules.AFTER_CALL_MS]: "hang up and send it now". [sinceMs] is
+     * when that call started, if seen; after a long call this is a full pause, like the call was.
+     */
+    data class RecentCall(val endedMs: Long, val sinceMs: Long = 0) : Reason {
+        val long: Boolean get() = sinceMs > 0 && endedMs - sinceMs >= GuardRules.LONG_CALL_MS
+    }
 
     /** "Simulate a call" from the Try-it panel. Labelled as a demo wherever it shows. */
     data object SimulatedCall : Reason
@@ -30,8 +35,9 @@ data class Signals(
     val inCall: Boolean = false,
     /** When the current call started, as far as the guard saw it; 0 when not on a call. */
     val callSince: Long = 0,
-    /** When the last call ended; 0 if none was seen. */
+    /** When the last call ended, and when it had started; 0 if none was seen. */
     val callEndedAt: Long = 0,
+    val lastCallSince: Long = 0,
     val simulatedCallUntil: Long = 0,
     /** App name → when it was last in front. */
     val remoteAccessLastUsed: Map<String, Long> = emptyMap(),
@@ -58,7 +64,7 @@ object GuardRules {
         when {
             s.inCall -> add(if (s.callSince > 0 && s.now - s.callSince >= LONG_CALL_MS) Reason.LongCall(s.callSince) else Reason.Call)
             s.simulatedCallUntil > s.now -> add(Reason.SimulatedCall)
-            s.callEndedAt > 0 && s.now - s.callEndedAt in 0..AFTER_CALL_MS -> add(Reason.RecentCall(s.callEndedAt))
+            s.callEndedAt > 0 && s.now - s.callEndedAt in 0..AFTER_CALL_MS -> add(Reason.RecentCall(s.callEndedAt, s.lastCallSince))
         }
         s.remoteAccessLastUsed.filterValues { s.now - it in 0..REMOTE_WINDOW_MS }.keys.sorted()
             .forEach { add(Reason.RemoteAccess(it)) }
@@ -73,16 +79,18 @@ object GuardRules {
      * A call with nothing else pointing to a scam: during it, or in the minutes after it. Whoever
      * is calling, even a saved contact (a scammer can be saved under any name), Rede still asks.
      * But "Continue" works straight away. A scam message, a remote-control app or a long call
-     * makes it a full pause.
+     * (going on, or just ended) makes it a full pause.
      */
     fun isLight(reasons: List<Reason>): Boolean =
-        callOnly(reasons) && reasons.none { it is Reason.LongCall }
+        callOnly(reasons) && reasons.none { it is Reason.LongCall || (it is Reason.RecentCall && it.long) }
 
     /**
      * How much of a call the person has said is fine: 0 nothing, 1 the light check, 2 the full
-     * pause a long call brings. A call that needs more than they've passed is asked about again.
+     * pause a long call brings, during it or just after. A call that needs more than they've
+     * passed is asked about again.
      */
-    fun callLevel(reasons: List<Reason>): Int = if (reasons.any { it is Reason.LongCall }) 2 else 1
+    fun callLevel(reasons: List<Reason>): Int =
+        if (reasons.any { it is Reason.LongCall || (it is Reason.RecentCall && it.long) }) 2 else 1
 
     /**
      * What a "Continue" covers. Each warning sign has its own kind, so a pass given for a call
