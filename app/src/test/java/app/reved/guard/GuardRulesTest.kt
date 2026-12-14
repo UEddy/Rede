@@ -52,8 +52,35 @@ class GuardRulesTest {
         assertNull(GuardRules.continueAllowedAt(r, shownAt = now))
     }
 
-    @Test fun continueUnlocksAfterTenSeconds() {
-        assertEquals(now + 10_000, GuardRules.continueAllowedAt(listOf(Reason.Call), shownAt = now))
+    @Test fun aFullPauseUnlocksAfterTenSeconds() {
+        assertEquals(now + 10_000, GuardRules.continueAllowedAt(listOf(Reason.Call, Reason.RemoteAccess("AnyDesk")), shownAt = now))
+        assertEquals(now + 10_000, GuardRules.continueAllowedAt(listOf(Reason.LongCall(now - GuardRules.LONG_CALL_MS)), shownAt = now))
+    }
+
+    @Test fun aCallOnItsOwnIsALightCheck() {
+        assertTrue(GuardRules.isLight(listOf(Reason.Call)))
+        assertTrue(GuardRules.isLight(listOf(Reason.SimulatedCall)))
+        assertEquals(now, GuardRules.continueAllowedAt(listOf(Reason.Call), shownAt = now))
+        assertFalse(GuardRules.isLight(emptyList()))
+        assertFalse(GuardRules.isLight(listOf(Reason.Call, Reason.Chat("WhatsApp", "Buy GRO before 6pm"))))
+        assertFalse(GuardRules.isLight(listOf(Reason.Call, Reason.RemoteAccess("AnyDesk"))))
+    }
+
+    @Test fun aCallTheyTrustIsAskedAboutOnce() {
+        // Saying "continue" on a light check covers the rest of that call...
+        assertFalse(GuardRules.shouldWarn(listOf(Reason.Call), passUntil = 0, now = now, callPassed = true))
+        // ...until another warning sign turns up during it.
+        assertTrue(GuardRules.shouldWarn(listOf(Reason.Call, Reason.Chat("WhatsApp", "Send 2 SOL now")), passUntil = 0, now = now, callPassed = true))
+        assertTrue(GuardRules.shouldWarn(listOf(Reason.LongCall(now - GuardRules.LONG_CALL_MS)), passUntil = 0, now = now, callPassed = true))
+    }
+
+    @Test fun aCallBecomesLongAfterFifteenMinutes() {
+        val short = Signals(now, inCall = true, callSince = now - GuardRules.LONG_CALL_MS + 1)
+        val long = Signals(now, inCall = true, callSince = now - GuardRules.LONG_CALL_MS)
+        assertEquals(listOf(Reason.Call), GuardRules.reasons(short))
+        assertEquals(listOf(Reason.LongCall(now - GuardRules.LONG_CALL_MS)), GuardRules.reasons(long))
+        // A call whose start the guard didn't see stays an ordinary call.
+        assertEquals(listOf(Reason.Call), GuardRules.reasons(Signals(now, inCall = true)))
     }
 
     @Test fun reasonsComeInAStableOrder() {

@@ -177,6 +177,8 @@ class WarningActivity : ComponentActivity() {
                     },
                     onContinue = {
                         store.pass(wallet, System.currentTimeMillis() + GuardRules.PASS_MS)
+                        // On a light check, "continue" covers the rest of this call unless something else turns up.
+                        if (GuardRules.isLight(reasons)) store.callPassFor = store.callSince
                         finish()
                     },
                 )
@@ -310,7 +312,7 @@ fun WarningScreen(
                 RevedCard(Modifier.appear(1), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Eyebrow("Why this pause")
                     Spacer(Modifier.height(6.dp))
-                    reasons.forEach { r -> WhyRow(r, now, danger, coinShown = sent !is Load.Idle) }
+                    reasons.forEach { r -> WhyRow(r, now, danger, coinShown = sent !is Load.Idle, light = GuardRules.isLight(reasons)) }
                 }
                 if (sent !is Load.Idle) {
                     Spacer(Modifier.height(12.dp))
@@ -442,9 +444,12 @@ fun WarningScreen(
 }
 
 @Composable
-private fun WhyRow(r: Reason, now: Long, danger: Color, coinShown: Boolean = false) {
+private fun WhyRow(r: Reason, now: Long, danger: Color, coinShown: Boolean = false, light: Boolean = false) {
     val (icon, text) = when (r) {
-        Reason.Call -> Icons.Rounded.Call to "You’re on a call. Scammers keep you talking so you send or buy before you think."
+        Reason.Call -> Icons.Rounded.Call to "You’re on a call. Scammers keep you talking so you send or buy before you think." +
+            if (light) " If you trust this call, continue. Rede won’t ask again during it unless another warning sign turns up." else ""
+        is Reason.LongCall -> Icons.Rounded.Call to
+            "You’ve been on this call for ${((now - r.sinceMs) / 60_000).coerceAtLeast(1)} minutes. Scammers keep people on the line so they can’t stop and check."
         Reason.SimulatedCall -> Icons.Rounded.Science to "Demo: a simulated call is on. This is what a real call would show."
         is Reason.RemoteAccess -> Icons.Rounded.ScreenShare to "${r.app} was open in the last 30 minutes. It lets someone see and control your phone."
         is Reason.Chat -> Icons.Rounded.Chat to

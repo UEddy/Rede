@@ -21,6 +21,18 @@ class GuardStore(context: Context) {
         set(v) = prefs.edit { putLong("coolOffUntil", v) }
 
     /** Until when [wallet] opens without the pause, after "Continue" on it; other wallets still pause. */
+    /** When the current call started (0 when there's no call), so a call keeps its start across service restarts. */
+    var callSince: Long
+        get() = prefs.getLong("callSince", 0)
+        set(v) = prefs.edit { putLong("callSince", v) }
+
+    /** The [callSince] of the call the person said was fine. */
+    var callPassFor: Long
+        get() = prefs.getLong("callPassFor", 0)
+        set(v) = prefs.edit { putLong("callPassFor", v) }
+
+    val callPassed: Boolean get() = callSince != 0L && callPassFor == callSince
+
     fun passUntil(wallet: String): Long =
         if (prefs.getString("passWallet", null) == wallet) prefs.getLong("passUntil", 0) else 0
 

@@ -58,15 +58,29 @@ class GuardSignals(private val context: Context, private val store: GuardStore =
         return (used.keys + seen.keys).associateWith { maxOf(used[it] ?: 0, seen[it] ?: 0) }
     }
 
-    fun current(now: Long = System.currentTimeMillis()) = Signals(
-        now = now,
-        inCall = inCall(),
-        simulatedCallUntil = store.simulatedCallUntil,
-        remoteAccessLastUsed = remoteCached(now),
-        chat = store.chatReason(),
-        chatAt = store.chatAt,
-        coolOffUntil = store.coolOffUntil,
-    )
+    /** Notes when a call starts and clears it when the call ends. Writes only on those two changes. */
+    private fun callSince(inCall: Boolean, now: Long): Long {
+        val since = store.callSince
+        return when {
+            !inCall -> { if (since != 0L) store.callSince = 0; 0 }
+            since == 0L -> now.also { store.callSince = it }
+            else -> since
+        }
+    }
+
+    fun current(now: Long = System.currentTimeMillis()): Signals {
+        val call = inCall()
+        return Signals(
+            now = now,
+            inCall = call,
+            callSince = callSince(call, now),
+            simulatedCallUntil = store.simulatedCallUntil,
+            remoteAccessLastUsed = remoteCached(now),
+            chat = store.chatReason(),
+            chatAt = store.chatAt,
+            coolOffUntil = store.coolOffUntil,
+        )
+    }
 
     /** Follows which app is in front, from usage events since the last call. */
     class Foreground(private val usage: UsageStatsManager) {
