@@ -81,7 +81,7 @@ fun AgreeScreen(apiBase: String = BuildConfig.API_BASE, onAgree: () -> Unit) {
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "Rede does its reading on this phone. Only links, coins, prices, your currency and wallet address, and the vault’s public keys and signed transactions go to its server. " +
+                    "Rede does its reading on this phone. Only links, coin and wallet addresses, prices, your currency, your own wallet address, and the vault’s public keys and signed transactions go to its server. " +
                         "It can miss a scam or flag a normal message.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

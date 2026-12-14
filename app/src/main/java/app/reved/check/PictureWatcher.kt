@@ -24,7 +24,7 @@ import java.util.Locale
  * Checks new screenshots, and pictures saved from chat apps, without you sharing them. Runs
  * inside the guard service. Text recognition happens on the phone; a picture is only checked
  * further when its text shows a profit claim or talks about crypto, and then only a coin with
- * its price and date, a link's domain or a token address leaves the phone. Never the picture.
+ * its price and date, a link's domain or a Solana address leaves the phone. Never the picture.
  *
  * Camera photos are left alone: only folders where screenshots and chat pictures land are read.
  */

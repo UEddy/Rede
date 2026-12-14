@@ -5,11 +5,12 @@ import { durableLedger, memoryLedger, type DoNamespace, type Ledger } from "./le
 import { latestAlerts } from "./alerts.js";
 import { checkClaim, type Claim } from "./claims.js";
 import { checkToken } from "./token.js";
+import { checkWalletAddress } from "./walletcheck.js";
 import { checkOffer } from "./offer.js";
 import { ICON_PNG_BASE64 } from "./icon.js";
 import { CoinGecko, CoinGeckoError, type FetchLike } from "./coingecko.js";
 import { checkPlatform, domainAgeDays, loadRegistry, type ExchangeRegistry } from "./platform.js";
-import { RpcError, walletValue } from "./wallet.js";
+import { isSolanaAddress, RpcError, walletValue } from "./wallet.js";
 import {
   type Chain,
   createVault,
@@ -212,7 +213,7 @@ export function createApp(deps: Deps) {
 
   // The in-memory limiter above is per server instance; these routes, which each call CoinGecko
   // or a registry's RDAP server, also share one in the ledger.
-  for (const path of ["/v1/token", "/v1/claims", "/v1/platform", "/v1/offer"]) {
+  for (const path of ["/v1/token", "/v1/claims", "/v1/platform", "/v1/offer", "/v1/address"]) {
     app.use(path, async (c, next) => {
       const wallet = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
       const ip = await tag(ipOf(c));
@@ -498,7 +499,21 @@ export function createApp(deps: Deps) {
     const mint = (c.req.query("mint") ?? "").trim();
     if (!mint) return c.json({ error: "Add ?mint=" }, 400);
     const currency = await currencyOf(c.req.query("currency"));
-    return c.json({ ...(await checkToken(deps.cg, mint, currency, now())), attribution: ATTRIBUTION });
+    const token = await checkToken(deps.cg, mint, currency, now());
+    // Not a token CoinGecko knows: a wallet someone wants you to pay, or to copy. Check it as one.
+    // If Solana doesn't answer, the plain "not a token" answer still stands.
+    if (token.verdict === "not_a_token" && isSolanaAddress(mint)) {
+      const wallet = await checkWalletAddress(deps.cg, deps.fetch, deps.rpcMainnet, mint, now()).catch(() => null);
+      if (wallet) return c.json({ ...wallet, attribution: ATTRIBUTION });
+    }
+    return c.json({ ...token, attribution: ATTRIBUTION });
+  });
+
+  /** A Solana wallet address someone handed you, checked with Solana and CoinGecko's wallet data. */
+  app.get("/v1/address", async (c) => {
+    const address = (c.req.query("address") ?? "").trim();
+    if (!isSolanaAddress(address)) return c.json({ error: "Add ?address= with a Solana address" }, 400);
+    return c.json({ ...(await checkWalletAddress(deps.cg, deps.fetch, deps.rpcMainnet, address, now())), attribution: ATTRIBUTION });
   });
 
   /** A coin offered in a chat ("OTC", "presale", "discount"): is the price below the market? */

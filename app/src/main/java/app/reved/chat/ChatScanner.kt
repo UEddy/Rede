@@ -130,6 +130,16 @@ object ChatScanner {
             val r = runCatching { api.token(mint, store.currency ?: "usd") }.getOrNull() ?: run { failed = true; null } ?: continue
             prefs.edit { putLong("seen.$mint", now) }
             if (r.verdict == "not_a_token") continue
+            // A wallet address ("send it here"): only a young wallet that many strangers pay is flagged.
+            if (r.isWallet) {
+                store.recordScan(app, "Wallet " + mint.take(4) + "…", r.headline, now, flagged = r.risky)
+                log.add(ProtectionEvent.TokenChecked, now)
+                if (r.risky) {
+                    log.add(ProtectionEvent.TokenCaught, now)
+                    alert(context, store, app, noun, text, mint, r.headline, now)
+                }
+                continue
+            }
             val gap = tokenPriceGap(text, r)
             // A coin someone pushes in a chat with warning signs (a holder with a big share, faked
             // volume, a sharp pump or sell-off) gets a heads-up too, not only an outright risky one.

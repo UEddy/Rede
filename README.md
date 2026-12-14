@@ -20,6 +20,8 @@ No second phone, no real call and no SOL needed.
 2. **Check a scam site (10 s).** Tap the **Check** tab, paste `binance-support.net` and tap the arrow. Rede names the exchange it imitates, using CoinGecko's list of exchanges.
 3. **See the pause (35 s).** On **Home**, tap the **Pressure guard** card and allow steps 1 and 2 (usage access and display over other apps). If step 1 is greyed out, the screen shows how to turn on "Allow restricted settings". Tap **Switch the guard on and simulate a call** and open your wallet: a call on its own gets a light check you can pass at once. Back in Rede, tap **Try a sample scam message** and open the wallet again. This time Rede covers it with the full pause, quotes the message and names the exchange its link imitates, from CoinGecko's list. Each warning sign gets its own pause: a **Continue** for the call doesn't cover the message.
 
+**Wallet addresses:** paste any Solana wallet address in the Check tab, your own for example. Rede shows when it first moved, who paid it lately and its all-time trading profit from CoinGecko's wallet data.
+
 **Two more minutes for the vault:** turn on Testnet mode in Phantom, tap the **Vault** tab, pick **2 min, to try it** and tap **Make my vault**. Rede pays the fees and adds 0.05 test SOL while the day's allowance lasts. Under **Take some out**, tap **Start the wait**, then **Send early**: Solana refuses it until the wait is over. Your wallet asks twice, once for sign-in on mainnet and once for the vault on devnet. Pick the same account both times.
 
 <p>
@@ -51,6 +53,7 @@ Rede works at the moments that matter: when the pressure arrives, when your wall
 ### 2. Reality Check, automatic
 - **Fake sites (F5).** Links that arrive in chats and email are checked automatically: you never paste anything, and the Check tab lists what was checked for you. The domain is compared with the exchanges CoinGecko tracks (about 900, fetched live) (official URL, trust score, year founded) and with a short list of wallets and Solana apps CoinGecko doesn't cover (Phantom, Solflare, Backpack, Jupiter, Raydium, Pump.fun, Magic Eden and others). Look-alikes such as `binance-support.net`, `okx-earn.app`, `phantom-app.org` and `solfIare.com` are flagged. Plain words that sit one letter from a brand, like `jump.com`, are left alone. A link such as `binance.com@evil.io`, which really opens evil.io, is caught too.
 - **Pushed tokens (F7).** When a chat message pushes a Solana token ("CA: 4tie…pump", a pump.fun link) or you paste one, Rede reads CoinGecko's onchain data for it: when its first pool opened, how much sits in its pools (in your currency), how much the 10 largest wallets hold, whether its creator can still mint or freeze it, and whether it's flagged as a honeypot. A token minutes old with a few hundred dollars of liquidity gets "Risky" and an alert, and opening a wallet in the next hour shows the pause. If the message quotes its own price for the token ("get $GRO at 0.012 USDT") and CoinGecko's live pool price is under half or over double that, the alert says so, with both prices.
+- **Wallet addresses.** An address that isn't a token, as in "send your deposit here" or "copy my wallet, I'm up 400%", is checked as a wallet. Solana gives its first transaction and how busy it is. CoinGecko's wallet data gives who sent it tokens in the last 30 days, whether that money left again within the hour, and its all-time trading profit. A wallet under 30 days old that five or more different wallets have paid gets "Risky", since that is how a scam's collection wallet looks, and an alert when it turns up in a chat. One that passes most of what it gets straight on, with no trading of its own, gets "Be careful". A wallet sold as a winning trader that CoinGecko shows no trading from is called out. CoinGecko's transfers leave out plain SOL, so only token payments are counted.
 - **Fake profits (F6).** Once you allow photo access, new screenshots, pictures saved from WhatsApp, Telegram, Signal, Messenger and Discord, and pictures in the Downloads folder are read on the phone as they land, so you don't share anything. Camera photos are left alone. You can still share a screenshot to Rede, or take a photo of one. Text recognition runs on the phone and pulls out coins, entry prices, dates, gains and leverage. Rede compares them with CoinGecko's hourly prices for the date on the screen. With no date, an entry price is checked against the whole period since the trade opened. A gain is checked over the 30 days up to the screenshot's date, or from the entry date when the screen shows one. Dates older than 85 days use the range endpoint, so a screenshot from 2024 still gets an answer. For example, of the demo screenshot the live API says that SOL never traded at $182.40 in that period, gives the real range, and says how many times the real price the screen shows.
 
 ### 3. Cool-off Vault (F8)
@@ -86,6 +89,8 @@ Every CoinGecko call goes through the Rede API, so the key never ships in the ap
 | `/simple/price` | What a wallet, a vault or a waiting withdrawal is worth in your currency, and the live price an offer is set against |
 | `/simple/supported_vs_currencies` | Checking that your currency is one CoinGecko prices in, else USD |
 | `/onchain/wallets/{address}/balances` | What a scammer is after: every token in the wallet, priced |
+| `/onchain/networks/solana/wallets/{address}/transfers` | Wallet check: who sent a handed-over address tokens in the last 30 days, and what it moved on within the hour |
+| `/onchain/wallets/{address}/pnl` | Wallet check: a wallet's all-time trading profit, against the profits it's said to make |
 | `/onchain/simple/networks/solana/token_price/{addresses}` | Fallback pricing for Solana tokens by mint |
 | `/simple/token_price/solana` | The value of your SKR |
 | `/onchain/networks/solana/tokens/multi/{addresses}` | Names and symbols of the tokens in your wallet, to catch fake SKR |
@@ -98,6 +103,7 @@ Every CoinGecko call goes through the Rede API, so the key never ships in the ap
 - **Seeker owners go first.** A new vault gets 0.05 devnet SOL once per wallet, while a daily allowance of 25 lasts, up to 3 per network address a day (6 vaults), so a room of judges on one Wi-Fi can each try it. A wallet holding a Seeker Genesis Token gets it once per token, whatever the day's allowance, as long as the fee payer has test SOL to give. A Genesis Token is one per phone, so it stops one person from draining the fee payer with fresh wallets. A wallet holding at least 1,000 SKR on mainnet gets it too, once per wallet, and like a Genesis Token holder it skips the shared daily vault limits, so Seeker owners can try the vault on a busy day. SKR can be passed between wallets, unlike a Genesis Token, so SKR vaults and grants have their own cap of 25 a day.
 - **Seeker scam messages.** Messages offering an SKR or Seeker airdrop, or asking you to "verify" your Genesis Token, count as pressure. Real rewards arrive in the Seeker's own wallet, not through a chat link.
 - **SKR.** Home shows your SKR and its value from CoinGecko, and the pause says how much of the wallet it opened over is SKR. A chat selling SKR under CoinGecko's live price (the "OTC deal" Seeker owners get offered) is flagged with both prices. Any other token in your wallet that calls itself SKR or "Seeker" is flagged as fake. There is one indexed on GeckoTerminal right now (`ExQRYF7h…pump`). Sites that borrow SKR, Seeker or Solana Mobile in their name, such as skr-claim.io or seeker-claim.xyz, are flagged as imitations of Solana Mobile.
+- **Wallet history.** The wallet check asks Solana (`getSignaturesForAddress`, up to 1,000) when an address first moved and how busy it is. A wallet Solana has no transaction for gets "This wallet has never been used."
 - **Squads v4** (`SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf`) for the Cool-off Vault:
   - The vault is created with `multisigCreateV2`: threshold 1, a time lock, and no config authority. The owner gets every permission. The trusted person can only vote, which is enough to cancel.
   - A withdrawal is `vaultTransactionCreate`, `proposalCreate` and `proposalApprove` in one transaction. It can only execute once the time lock has passed. `proposalCancel` stops it.
@@ -137,7 +143,9 @@ Android app (Kotlin, Jetpack Compose)
 
 Rede API (TypeScript, Hono, on Cloudflare Workers; also runs on Node)
  ├─ /v1/platform        fake-site check against CoinGecko's exchanges
- ├─ /v1/token           token check from CoinGecko onchain data
+ ├─ /v1/token           token check from CoinGecko onchain data; an address that isn't a
+ │                      token gets the wallet check instead
+ ├─ /v1/address         wallet check: Solana history plus CoinGecko's wallet transfers and PnL
  ├─ /v1/offer           an offer's price against CoinGecko's live price
  ├─ /v1/claims          profit check against CoinGecko price history
  ├─ /v1/seeker          Genesis Token, SKR value and fake SKR in the signed-in wallet
@@ -182,7 +190,7 @@ A signed release needs `revedStoreFile`, `revedStorePassword`, `revedKeyAlias` a
 ```
 cd server
 npm install
-npm test                  # 141 tests, including the real Squads v4 program running in LiteSVM
+npm test                  # 150 tests, including the real Squads v4 program running in LiteSVM
 npm run dev               # local server on Node
 npm run vault:live        # live vault run on devnet (about 2.5 minutes)
 ```
@@ -193,7 +201,7 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 
 ## Tests
 
-- **API: 141 tests.**
+- **API: 150 tests.**
   - Fake-site scoring, including wallets, Solana apps, short brands, brand names with words added (phantomwallet.app, seekerdrop.com), links to pages anyone can make (t.me, bit.ly, sites.google.com), a brand's own older domains, 89 look-alike scam addresses and 197 real sites kept in server/test/sites, and ordinary words and busy sites that must not be flagged, found by running 274,804 English words and the 100,000 most visited domains through the check ([numbers](docs/DETECTION.md#how-often-the-site-check-cries-wolf)).
   - Profit-claim checks, including dateless entries, dated gains, old dates and leverage.
   - Seeker Genesis Token checks and fake SKR, from recorded mainnet data.
@@ -201,10 +209,11 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
   - Sign-in replay, test SOL grants (once per wallet, the daily allowance, Genesis Token and SKR holders), the withdrawal limit, and check limits per wallet and per network.
   - Sign-In With Solana.
   - Wallet pricing.
+  - Wallet address checks: a wallet that was never used, a young one many strangers pay, one that passes money straight on, and a busy trader's transfers and profit recorded from CoinGecko, plus the fallback when Solana doesn't answer.
   - Offer checks: SKR sold under or over CoinGecko's live price, an offer close to it, a dollar coin sold at a discount, a ticker several small coins share, and a presale for a coin CoinGecko doesn't list.
   - The breach feed.
   - The vault, run against the real Squads v4 program in LiteSVM: create, wait, early send refused, cancel by the trusted person, send after the wait, refusals for non-members and foreign signers, a wallet-signed vault that refuses changed or unsigned transactions, and deposits.
-- **App: 122 tests** (one needs an outside data set that isn't in the repo, so it's skipped without it).
+- **App: 124 tests** (one needs an outside data set that isn't in the repo, so it's skipped without it).
   - Pressure rules, against tuned, holdout and blind scam sets, real ordinary SMS, and whole conversations.
   - Conversation memory and the slow-scam demo.
   - Screenshot parsing.

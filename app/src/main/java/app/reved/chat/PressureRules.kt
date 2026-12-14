@@ -883,9 +883,10 @@ object PressureRules {
     )
 
     /**
-     * Solana token addresses in the message, at most two: "CA: 4tie…pump", or a pump.fun or
-     * Jupiter link with one in it. Only when the message talks about crypto or names a launch
-     * site, so a wallet address someone sends you for rent stays out of it.
+     * Solana addresses in the message, at most two: a token ("CA: 4tie…pump", or a pump.fun or
+     * Jupiter link with one in it), or a wallet to pay, which the server checks as a wallet. Only
+     * when the message talks about crypto or names a launch site, so an address in an ordinary
+     * message stays on the phone.
      */
     fun mints(text: String): List<String> {
         val launch = Regex("""pump\.fun|jup\.ag|dexscreener|birdeye|raydium|\bCA\b|contract""", RegexOption.IGNORE_CASE)

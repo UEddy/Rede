@@ -331,6 +331,27 @@ class ScreenshotTest {
         Nav(1)
     }
 
+    /** A wallet address handed over in a chat, as the server words a young wallet many strangers pay. */
+    private val collector = TokenCheck(
+        mint = "9wFFyRfZBsuAha4YcuxcXLKwMxJR43S7fPfQLusDBzvT",
+        verdict = "wallet_risky",
+        headline = "Risky: This wallet is 10 days old and 8 different wallets have sent it money.",
+        symbol = null,
+        name = null,
+        signals = listOf(
+            TokenSignal(Tone.Danger, "A new wallet that many strangers pay is what a scam's collection wallet looks like."),
+            TokenSignal(Tone.Caution, "Its first transaction was 10 days ago, and it has 12 in all."),
+            TokenSignal(Tone.Danger, "8 different wallets sent it tokens in the last 30 days."),
+            TokenSignal(Tone.Neutral, "CoinGecko shows no real trading from it, whatever profits it's said to make."),
+            TokenSignal(Tone.Caution, "A real exchange or app shows its deposit address inside the app. Nobody honest sends one in a chat and rushes you to pay."),
+        ),
+    )
+
+    @Test fun checkWallet() = shot("20_check_wallet") {
+        CheckScreen(signedIn.copy(guard = signedIn.guard.copy(on = true, chats = true, trustedName = "Ada"), checkPrefill = CheckPrefill(collector.mint), token = Load.Ready(collector)), CheckMode.Site, pad, {}, {})
+        Nav(1)
+    }
+
     // A pasted OTC offer: SKR at $0.002 when CoinGecko has it at $0.00845 (live, 12 Dec 2026).
     @Test fun checkOffer() = shot("19_check_offer") {
         val offer = OfferCheck(

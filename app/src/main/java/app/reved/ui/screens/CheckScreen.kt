@@ -159,7 +159,7 @@ fun CheckScreen(
         Text("Reality check", style = MaterialTheme.typography.displaySmall)
         Spacer(Modifier.height(6.dp))
         Text(
-            "Paste a link, a coin or an offer, or choose a profits screenshot.",
+            "Paste a link, a coin, a wallet or an offer, or choose a profits screenshot.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -170,7 +170,7 @@ fun CheckScreen(
         when (mode) {
             CheckMode.Site -> {
                 // The go button lives in the field: no greyed-out slab sitting above an answer.
-                InputField(site, { site = it }, "A website, token or offer", KeyboardType.Uri) { keyboard?.hide(); onCheckSite(site) }
+                InputField(site, { site = it }, "A website, token, wallet or offer", KeyboardType.Uri) { keyboard?.hide(); onCheckSite(site) }
                 Spacer(Modifier.height(16.dp))
                 Box(Modifier.onGloballyPositioned { resultTop = it.positionInParent().y.toInt() })
                 if (state.offer !is Load.Idle) {
@@ -406,13 +406,15 @@ private fun OfferCard(r: OfferCheck, trusted: String = "") {
     }
 }
 
-/** F7: a token someone is pushing, read from CoinGecko's onchain data. */
+/** F7: a token someone is pushing, read from CoinGecko's onchain data, or a wallet someone wants paid. */
 @Composable
 internal fun TokenCard(r: TokenCheck, trusted: String = "") {
     val chip = when (r.verdict) {
         "risky", "no_pools" -> "Risky token"
-        "caution" -> "Be careful"
+        "caution", "wallet_caution" -> "Be careful"
         "established" -> "Established token"
+        "wallet_risky" -> "Risky wallet"
+        "wallet" -> "A wallet"
         else -> "Not a token"
     }
     // A short serif verdict; the numbers live in the sans lines below, where they read as numbers.
@@ -420,10 +422,14 @@ internal fun TokenCard(r: TokenCheck, trusted: String = "") {
         "risky", "no_pools" -> "Don’t buy this coin."
         "caution" -> "Go carefully with this coin."
         "established" -> "An established coin."
+        "wallet_risky" -> "Don’t send to this wallet."
+        "wallet_caution" -> "Go carefully with this wallet."
+        "wallet" -> "A wallet, not a token."
         else -> "That isn’t a token."
     }
-    val detail = if (r.risky) null else r.headline.replace(Regex("^[A-Z][a-z]+: "), "")
-    VerdictCard(r.tone, chip, title, detail, onchain = true, tell = tell(trusted, "${r.symbol?.let { "$$it" } ?: "a token"}. ${r.headline}")) {
+    val detail = if (r.risky) null else r.headline.replace(Regex("^[A-Z][a-z]+: "), "").removePrefix("A wallet, not a token. ")
+    val what = r.symbol?.let { "$$it" } ?: if (r.isWallet) "a wallet" else "a token"
+    VerdictCard(r.tone, chip, title, detail, onchain = true, tell = tell(trusted, "$what. ${r.headline}")) {
         Text(
             listOfNotNull(r.name, r.mint.take(4) + "…" + r.mint.takeLast(4)).joinToString(" · "),
             style = MaterialTheme.typography.titleMedium,
@@ -433,7 +439,7 @@ internal fun TokenCard(r: TokenCheck, trusted: String = "") {
         r.signals.forEach { ReasonRow(it.tone, it.text) }
         if (r.risky) {
             Spacer(Modifier.height(8.dp))
-            Text("If someone is rushing you to buy it, that’s the scam. Don’t send anything.", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(if (r.isWallet) "If someone is rushing you to pay it, that’s the scam. Don’t send anything." else "If someone is rushing you to buy it, that’s the scam. Don’t send anything.", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
@@ -616,13 +622,13 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolea
                 }
             }
             guard.scans.isEmpty() -> Text(
-                "Nothing to check yet. When a message or a screenshot brings a link, a token address or a profit claim, the result shows here.",
+                "Nothing to check yet. When a message or a screenshot brings a link, a Solana address or a profit claim, the result shows here.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             else -> {
                 Text(
-                    "${countUp(guard.scanCount)} checked so far. Only a link’s domain, a token address or a coin’s price and date left the phone.",
+                    "${countUp(guard.scanCount)} checked so far. Only a link’s domain, a Solana address or a coin’s price and date left the phone.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

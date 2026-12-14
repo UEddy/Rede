@@ -261,14 +261,17 @@ data class TokenCheck(
 ) {
     val tone: Tone
         get() = when (verdict) {
-            "risky", "no_pools" -> Tone.Danger
-            "caution" -> Tone.Caution
+            "risky", "no_pools", "wallet_risky" -> Tone.Danger
+            "caution", "wallet_caution" -> Tone.Caution
             "established" -> Tone.Safe
             else -> Tone.Neutral
         }
 
     /** Worth an alert when it came up in a chat. */
-    val risky get() = verdict == "risky" || verdict == "no_pools"
+    val risky get() = verdict == "risky" || verdict == "no_pools" || verdict == "wallet_risky"
+
+    /** Not a token but a wallet someone handed over, checked with Solana and CoinGecko's wallet data. */
+    val isWallet get() = verdict.startsWith("wallet")
 
     companion object {
         fun from(j: JSONObject): TokenCheck {
@@ -281,7 +284,7 @@ data class TokenCheck(
                 name = j.str("name"),
                 signals = if (sig == null) emptyList() else List(sig.length()) {
                     val o = sig.getJSONObject(it)
-                    val tone = when (o.getString("level")) { "danger" -> Tone.Danger; "caution" -> Tone.Caution; else -> Tone.Safe }
+                    val tone = when (o.getString("level")) { "danger" -> Tone.Danger; "caution" -> Tone.Caution; "info" -> Tone.Neutral; else -> Tone.Safe }
                     TokenSignal(tone, o.getString("text"))
                 },
                 priceUsd = j.dbl("priceUsd"),

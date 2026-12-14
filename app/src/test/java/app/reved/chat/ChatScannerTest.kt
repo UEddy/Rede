@@ -40,4 +40,14 @@ class ChatScannerTest {
         assertNull(ChatScanner.tokenPriceGap("Get \$GRO now at 0.0045 USDT", gro))
         assertNull(ChatScanner.tokenPriceGap("Get \$GRO at 0.012 USDT", gro.copy(priceUsd = null)))
     }
+
+    @Test
+    fun `a wallet address is flagged only when it looks like a collection wallet`() {
+        val wallet = TokenCheck("9wFF", "wallet", "A wallet, not a token.", null, null, emptyList())
+        assertEquals(true, wallet.isWallet)
+        assertEquals(false, wallet.risky)
+        assertEquals(false, wallet.copy(verdict = "wallet_caution").risky)
+        assertEquals(true, wallet.copy(verdict = "wallet_risky").risky)
+        assertEquals(false, TokenCheck("7xKX", "caution", "Young coin", "GRO", "Grow", emptyList()).isWallet)
+    }
 }
