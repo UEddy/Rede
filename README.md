@@ -22,7 +22,7 @@ No second phone, no real call and no SOL needed.
 
 **Wallet addresses:** paste any Solana wallet address in the Check tab, your own for example. Rede says whether it is a wallet at all (a program or a token's own address is called out), when it first moved, how many wallets paid it $1 or more lately, and its all-time trading profit from CoinGecko's wallet data.
 
-**Two more minutes for the vault:** turn on Testnet mode in Phantom, tap the **Vault** tab, pick **2 min, to try it** and tap **Make my vault**. Rede pays the fees and adds 0.05 test SOL while the day's allowance lasts. Under **Take some out**, tap **Start the wait**, then **Send early**: Solana refuses it until the wait is over. Your wallet asks twice, once for sign-in on mainnet and once for the vault on devnet. Pick the same account both times.
+**Two more minutes for the vault:** turn on Testnet mode in Phantom, tap the **Vault** tab, pick **2 min, to try it** and tap **Make my vault**. Rede pays the fees and adds 0.05 test SOL while the day's allowance lasts. Under **Take some out**, tap **Start the wait**, then **Send early**: Solana refuses it until the wait is over. Your wallet asks twice, once for sign-in on mainnet and once for the vault on devnet. Pick the same account both times. Sign-in is on mainnet because that's where your SKR and Seeker Genesis Token are. The vault is on devnet so anyone can try it with free test SOL, and no real money sits behind code that hasn't been audited yet.
 
 <p>
 <img src="docs/screens/07_warning.png" width="200" alt="Warning over a wallet during a call">
