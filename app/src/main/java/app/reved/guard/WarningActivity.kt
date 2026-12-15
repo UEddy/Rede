@@ -144,11 +144,15 @@ class WarningActivity : ComponentActivity() {
                                 t.symbol?.let { "$$it" } ?: if (t.isWallet) "Wallet " + t.mint.take(4) + "…" + t.mint.takeLast(4) else "Token", t.headline,
                                 if (gap != null && t.tone != Tone.Danger) Tone.Caution else t.tone, onchain = true,
                                 also = listOfNotNull(gap) +
-                                    (if (t.tone == Tone.Danger) t.signals.filter { it.tone == Tone.Caution }.map { it.text }.take(2) else emptyList()),
+                                    (if (t.tone == Tone.Danger) t.signals.filter { it.tone == Tone.Caution }.map { it.text }.take(2) else emptyList()) +
+                                    t.signals.map { it.text }.filter { it.startsWith("Reported as a scam") },
                             )
                         } else {
                             val r = api.platform(link!!)
-                            SentCheck("The link in that message", r.domain ?: link, r.headline, r.tone, onchain = false)
+                            SentCheck(
+                                "The link in that message", r.domain ?: link, r.headline, r.tone, onchain = false,
+                                also = r.reasons.filter { it.startsWith("Reported as a scam") },
+                            )
                         }
                     }.fold({ Load.Ready(it) }, { Load.Failed("Couldn’t check it just now. Use \"Check what they sent me\".") })
                 }

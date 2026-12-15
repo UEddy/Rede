@@ -89,6 +89,9 @@ const GRANTS_PER_IP_DAY = 3;
  */
 const SKR_FOR_PRIORITY = 1_000;
 const SKR_PER_DAY = 25;
+/** Reports one Seeker owner can make a day, and how long a report counts. */
+const REPORTS_PER_DAY = 20;
+const REPORT_TTL_MS = 90 * 24 * 3600_000;
 /** Vaults a Genesis Token holder can make a day: they skip the shared limits, not every limit. */
 const VAULTS_PER_GENESIS_DAY = 3;
 /**
@@ -213,7 +216,7 @@ export function createApp(deps: Deps) {
 
   // The in-memory limiter above is per server instance; these routes, which each call CoinGecko
   // or a registry's RDAP server, also share one in the ledger.
-  for (const path of ["/v1/token", "/v1/claims", "/v1/platform", "/v1/offer", "/v1/address"]) {
+  for (const path of ["/v1/token", "/v1/claims", "/v1/platform", "/v1/offer", "/v1/address", "/v1/report"]) {
     app.use(path, async (c, next) => {
       const wallet = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
       const ip = await tag(ipOf(c));
@@ -487,12 +490,62 @@ export function createApp(deps: Deps) {
   });
 
   /** F5: is this trading site a real exchange? */
+  /**
+   * Seeker owners' reports. A wallet holding a Seeker Genesis Token (one per phone) or 1,000 SKR
+   * can report a site or a Solana address as a scam; other people's checks then say how many
+   * Seeker owners reported it. Holding SKR is what keeps one person from reporting with a hundred
+   * fresh wallets. A report is a line in the answer, never the verdict: it doesn't make a site Fake.
+   */
+  const reportKey = async (kind: "site" | "address", target: string) => `reports:${await tag(`${kind}:${target}`)}`;
+  const reportsFor = async (kind: "site" | "address", target: string) => (await ledger.members(await reportKey(kind, target))).length;
+  const reportLine = (n: number) =>
+    `Reported as a scam by ${n === 20 ? "20 or more" : n} Seeker owner${n === 1 ? "" : "s"} (a Seeker Genesis Token or 1,000 SKR each). Reports are what people saw, not proof.`;
+  /** Real exchanges, apps and listed coins aren't open to reports, so nobody can smear them. */
+  const reportable = (verdict: string) => !["known_exchange", "known_app", "user_content", "established", "invalid", "not_a_token"].includes(verdict);
+
+  app.post("/v1/report", async (c) => {
+    const signedIn = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
+    if (!signedIn) return c.json({ error: "Sign in with your wallet first." }, 401);
+    const b = await body(c);
+    const target = typeof b.target === "string" ? b.target.trim().slice(0, 2048) : "";
+    let kind: "site" | "address";
+    let key: string;
+    if (isSolanaAddress(target)) {
+      [kind, key] = ["address", target];
+      const token = await checkToken(deps.cg, target, "usd", now());
+      if (token.verdict === "established") return c.json({ error: "CoinGecko lists this coin, so it can't be reported here." }, 400);
+    } else {
+      const site = target ? await checkPlatform(target, await getRegistry(), async () => null) : null;
+      if (!site?.domain || !reportable(site.verdict)) return c.json({ error: "Only an unknown or look-alike site, or a Solana address, can be reported." }, 400);
+      [kind, key] = ["site", site.domain];
+    }
+    const genesis = await genesisOf(signedIn).catch(() => null);
+    const skr = genesis ? 0 : await skrOf(signedIn).catch(() => 0);
+    if (!genesis && skr < SKR_FOR_PRIORITY) {
+      return c.json({ error: "Reports come from Seeker owners: a wallet with a Seeker Genesis Token or 1,000 SKR." }, 403);
+    }
+    const reporter = await tag(genesis ? `sgt:${genesis.mint}` : `wallet:${signedIn}`);
+    if (!(await ledger.take(`report:by:${reporter}`, REPORTS_PER_DAY, DAY_MS))) {
+      return c.json({ error: "That's all the reports one wallet can make today." }, 429);
+    }
+    await ledger.add(await reportKey(kind, key), reporter, REPORT_TTL_MS);
+    const reports = await reportsFor(kind, key);
+    return c.json({ target: key, kind, reports, by: genesis ? "genesis" : "skr" });
+  });
+
   app.get("/v1/platform", async (c) => {
     const url = c.req.query("url")?.slice(0, 2048);
     if (!url) return c.json({ error: "Add ?url=" }, 400);
     const result = await checkPlatform(url, await getRegistry(), (d) => domainAgeDays(d, deps.fetch, now()));
-    return c.json({ ...result, attribution: ATTRIBUTION });
+    const reports = result.domain && reportable(result.verdict) ? await reportsFor("site", result.domain) : 0;
+    return c.json({ ...result, reasons: reports ? [...result.reasons, reportLine(reports)] : result.reasons, reports, attribution: ATTRIBUTION });
   });
+
+  /** Adds Seeker owners' reports to a token or wallet answer. */
+  const withReports = async <T extends { verdict: string; signals: { level: string; text: string }[] }>(address: string, r: T) => {
+    const reports = isSolanaAddress(address) && reportable(r.verdict) ? await reportsFor("address", address) : 0;
+    return { ...r, signals: reports ? [...r.signals, { level: "danger", text: reportLine(reports) }] : r.signals, reports };
+  };
 
   /** F7: a Solana token someone is pushing. Is it safe to buy? */
   app.get("/v1/token", async (c) => {
@@ -504,9 +557,9 @@ export function createApp(deps: Deps) {
     // If Solana doesn't answer, the plain "not a token" answer still stands.
     if (token.verdict === "not_a_token" && isSolanaAddress(mint)) {
       const wallet = await checkWalletAddress(deps.cg, deps.fetch, deps.rpcMainnet, mint, now()).catch(() => null);
-      if (wallet) return c.json({ ...wallet, attribution: ATTRIBUTION });
+      if (wallet) return c.json({ ...(await withReports(mint, wallet)), attribution: ATTRIBUTION });
     }
-    return c.json({ ...token, attribution: ATTRIBUTION });
+    return c.json({ ...(await withReports(mint, token)), attribution: ATTRIBUTION });
   });
 
   /** A Solana wallet address someone handed you, checked with Solana and CoinGecko's wallet data. */
@@ -515,8 +568,8 @@ export function createApp(deps: Deps) {
     if (!isSolanaAddress(address)) return c.json({ error: "Add ?address= with a Solana address" }, 400);
     // A token's address gets the token check, as at /v1/token.
     const token = await checkToken(deps.cg, address, await currencyOf(c.req.query("currency")), now());
-    if (token.verdict !== "not_a_token") return c.json({ ...token, attribution: ATTRIBUTION });
-    return c.json({ ...(await checkWalletAddress(deps.cg, deps.fetch, deps.rpcMainnet, address, now())), attribution: ATTRIBUTION });
+    if (token.verdict !== "not_a_token") return c.json({ ...(await withReports(address, token)), attribution: ATTRIBUTION });
+    return c.json({ ...(await withReports(address, await checkWalletAddress(deps.cg, deps.fetch, deps.rpcMainnet, address, now()))), attribution: ATTRIBUTION });
   });
 
   /** A coin offered in a chat ("OTC", "presale", "discount"): is the price below the market? */

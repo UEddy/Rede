@@ -5,6 +5,8 @@ import app.reved.ui.components.toneAction
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.AnnotatedString
@@ -125,6 +127,7 @@ fun CheckScreen(
     onSampleScreenshot: () -> Unit = {},
     onTurnOnAuto: () -> Unit = {},
     onClear: () -> Unit = {},
+    onReport: (String) -> Unit = {},
 ) {
     val haptics = rememberHaptics()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -180,6 +183,14 @@ fun CheckScreen(
                 } else {
                     Result(state.platform, haptics::confirm, haptics::reject, { it.tone }) { PlatformCard(it, state.guard.trustedName) }
                 }
+                // A site or address that isn't a real exchange, app or listed coin can be reported.
+                val reportTarget = when {
+                    state.offer !is Load.Idle -> null
+                    state.token is Load.Ready -> (state.token as Load.Ready).value.takeIf { it.verdict !in NOT_REPORTABLE }?.mint
+                    state.platform is Load.Ready -> (state.platform as Load.Ready).value.takeIf { it.verdict !in NOT_REPORTABLE }?.domain
+                    else -> null
+                }
+                if (reportTarget != null && state.signedIn) ReportRow(state, reportTarget, onReport)
                 if (state.token is Load.Ready || state.platform is Load.Ready || state.offer is Load.Ready) {
                     // A clear way back to an empty field, instead of blank space under the verdict.
                     TextButton(
@@ -402,6 +413,46 @@ private fun OfferCard(r: OfferCheck, trusted: String = "") {
         rest?.let {
             Spacer(Modifier.height(6.dp))
             ReasonRow(tone, it)
+        }
+    }
+}
+
+private val NOT_REPORTABLE = setOf("known_exchange", "known_app", "user_content", "established", "invalid", "not_a_token")
+
+/**
+ * Seeker owners can report a scam site or address, and other people's checks then show how many
+ * did. Holding a Genesis Token or 1,000 SKR is what makes a report count: one person can't fake a
+ * crowd with fresh wallets.
+ */
+@Composable
+private fun ReportRow(state: AppState, target: String, onReport: (String) -> Unit) {
+    val seeker = (state.seeker as? Load.Ready)?.value
+    val eligible = seeker != null && (seeker.genesisMint != null || seeker.skrAmount >= 1_000)
+    Spacer(Modifier.height(12.dp))
+    when (val r = state.report) {
+        is Load.Ready -> Row(verticalAlignment = Alignment.Top) {
+            Icon(Icons.Rounded.CheckCircle, null, modifier = Modifier.padding(top = 2.dp).size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(8.dp))
+            Text(r.value, style = MaterialTheme.typography.bodyMedium)
+        }
+        is Load.Failed -> Text(r.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        else -> if (eligible) {
+            OutlinedButton(
+                onClick = { onReport(target) },
+                enabled = state.report !is Load.Loading,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = CircleShape,
+            ) {
+                Icon(Icons.Rounded.Flag, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(if (state.report is Load.Loading) "Reporting…" else "Report as a scam, as a Seeker owner", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
+        } else {
+            Text(
+                "Seeker owners, with a Genesis Token or 1,000 SKR, can report this as a scam so others see it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

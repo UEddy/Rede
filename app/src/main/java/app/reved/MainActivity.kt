@@ -231,7 +231,7 @@ class MainActivity : ComponentActivity() {
                     }
                     1 -> CheckScreen(state, mode, padding, onMode = { mode = it }, onCheckSite = vm::checkPlatform,
                         onScreenshot = vm::checkScreenshot, onSampleScreenshot = vm::checkSampleScreenshot,
-                        onTurnOnAuto = { guardOpen = true; tab = 0 }, onClear = vm::clearChecks)
+                        onTurnOnAuto = { guardOpen = true; tab = 0 }, onClear = vm::clearChecks, onReport = vm::report)
                     2 -> VaultScreen(
                         state, padding,
                         onCreate = { key, revedKey, wait -> vm.createVault(this@MainActivity, key, revedKey, wait) },

@@ -295,6 +295,19 @@ class ScreenshotTest {
         Nav(1)
     }
 
+    /** A Seeker owner (2,500 SKR) sees other owners' reports, and can add their own. */
+    @Test fun checkReport() = shot("21_check_report", before = {
+        compose.onRoot().performTouchInput { swipeUp(startY = bottom * 0.75f, endY = bottom * 0.35f, durationMillis = 800) }
+        compose.mainClock.advanceTimeBy(1_500)
+    }) {
+        val reported = fakeBinance.copy(
+            reasons = fakeBinance.reasons + "Reported as a scam by 3 Seeker owners (a Seeker Genesis Token or 1,000 SKR each). Reports are what people saw, not proof.",
+            reports = 3,
+        )
+        CheckScreen(signedIn.copy(seeker = Load.Ready(seeker), checkPrefill = CheckPrefill("binance-support.net"), platform = Load.Ready(reported)), CheckMode.Site, pad, {}, {})
+        Nav(1)
+    }
+
     /** The Check tab after a few messages arrived: nothing was pasted. */
     @Test fun checkAutomatic() = shot("18_check_automatic") {
         val now = System.currentTimeMillis()

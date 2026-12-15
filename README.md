@@ -101,6 +101,7 @@ Every CoinGecko call goes through the Rede API, so the key never ships in the ap
 - **Sign-In With Solana.** The server checks the signed message and issues a session. There are no accounts and no passwords.
 - **Seeker Genesis Token.** Home shows your Seeker Genesis Token and its member number when your wallet holds a real one. Rede checks all three things that make one real: the Token-2022 mint authority, the metadata pointer and the token group (`GT22s89n…`). A copy with the right name but the wrong group fails.
 - **Seeker owners go first.** A new vault gets 0.05 devnet SOL once per wallet, while a daily allowance of 25 lasts, up to 3 per network address a day (6 vaults), so a room of judges on one Wi-Fi can each try it. A wallet holding a Seeker Genesis Token gets it once per token, whatever the day's allowance, as long as the fee payer has test SOL to give. A Genesis Token is one per phone, so it stops one person from draining the fee payer with fresh wallets. A wallet holding at least 1,000 SKR on mainnet gets it too, once per wallet, and like a Genesis Token holder it skips the shared daily vault limits, so Seeker owners can try the vault on a busy day. SKR can be passed between wallets, unlike a Genesis Token, so SKR vaults and grants have their own cap of 25 a day.
+- **SKR makes reports count.** A wallet holding a Seeker Genesis Token or 1,000 SKR can report a scam site or a Solana address from its check ("Report as a scam, as a Seeker owner"). From then on, anyone who checks it sees "Reported as a scam by 3 Seeker owners" next to CoinGecko's verdict, and so does the pause when that link or address arrives in a chat. Holding SKR or a Genesis Token is what keeps one person from faking a crowd with a hundred fresh wallets; each Genesis Token or wallet counts once. A report adds a line, never the verdict: it doesn't make a site Fake on its own, and real exchanges, apps and coins CoinGecko lists can't be reported at all. Reports last 90 days, and each Seeker owner can make 20 a day.
 - **Seeker scam messages.** Messages offering an SKR or Seeker airdrop, or asking you to "verify" your Genesis Token, count as pressure. Real rewards arrive in the Seeker's own wallet, not through a chat link.
 - **SKR.** Home shows your SKR and its value from CoinGecko, and the pause says how much of the wallet it opened over is SKR. A chat selling SKR under CoinGecko's live price (the "OTC deal" Seeker owners get offered) is flagged with both prices. Any other token in your wallet that calls itself SKR or "Seeker" is flagged as fake. There is one indexed on GeckoTerminal right now (`ExQRYF7h…pump`). Sites that borrow SKR, Seeker or Solana Mobile in their name, such as skr-claim.io or seeker-claim.xyz, are flagged as imitations of Solana Mobile.
 - **Wallet history.** The wallet check asks Solana what the address is (`getAccountInfo`: a program, a token's mint, a token account or a wallet), when it first moved (`getSignaturesForAddress`, paged back through up to 4,000) and who paid it SOL (`getTransaction` on up to 25 of its latest, in one batch, or 10 one by one where the node takes no batches). A wallet Solana has no transaction for gets "This wallet has never been used."
@@ -146,6 +147,7 @@ Rede API (TypeScript, Hono, on Cloudflare Workers; also runs on Node)
  ├─ /v1/token           token check from CoinGecko onchain data; an address that isn't a
  │                      token gets the wallet check instead
  ├─ /v1/address         wallet check: Solana history plus CoinGecko's wallet transfers and PnL
+ ├─ /v1/report          a Seeker owner's report of a scam site or address (Genesis Token or 1,000 SKR)
  ├─ /v1/offer           an offer's price against CoinGecko's live price
  ├─ /v1/claims          profit check against CoinGecko price history
  ├─ /v1/seeker          Genesis Token, SKR value and fake SKR in the signed-in wallet
@@ -190,7 +192,7 @@ A signed release needs `revedStoreFile`, `revedStorePassword`, `revedKeyAlias` a
 ```
 cd server
 npm install
-npm test                  # 157 tests, including the real Squads v4 program running in LiteSVM
+npm test                  # 161 tests, including the real Squads v4 program running in LiteSVM
 npm run dev               # local server on Node
 npm run vault:live        # live vault run on devnet (about 2.5 minutes)
 ```
@@ -201,19 +203,20 @@ Deploying needs the secrets `COINGECKO_API_KEY`, `SESSION_SECRET` and `HELIUS_AP
 
 ## Tests
 
-- **API: 157 tests.**
+- **API: 161 tests.**
   - Fake-site scoring, including wallets, Solana apps, short brands, brand names with words added (phantomwallet.app, seekerdrop.com), links to pages anyone can make (t.me, bit.ly, sites.google.com), a brand's own older domains, 89 look-alike scam addresses and 197 real sites kept in server/test/sites, and ordinary words and busy sites that must not be flagged, found by running 274,804 English words and the 100,000 most visited domains through the check ([numbers](docs/DETECTION.md#how-often-the-site-check-cries-wolf)).
   - Profit-claim checks, including dateless entries, dated gains, old dates and leverage.
   - Seeker Genesis Token checks and fake SKR, from recorded mainnet data.
   - Token checks, from CoinGecko onchain data recorded for a pump.fun token 11 minutes after launch, a new Meteora pool, and BONK, and a copy that wears $SKR's ticker at another address.
   - Sign-in replay, test SOL grants (once per wallet, the daily allowance, Genesis Token and SKR holders), the withdrawal limit, and check limits per wallet and per network.
   - Sign-In With Solana.
+  - Seeker owners' reports: who may report (a Genesis Token or 1,000 SKR), one count per owner, real exchanges that can't be reported, and the report line in site and wallet checks.
   - Wallet pricing.
   - Wallet address checks: a wallet that was never used, a young one many strangers pay in tokens or in plain SOL, spam airdrops that don't count, a young wallet that passes money straight on and a long-busy one that is left alone, an age found behind a padded first page, a program address, and a busy trader's transfers and profit recorded from CoinGecko, plus the fallbacks when Solana or CoinGecko don't answer.
   - Offer checks: SKR sold under or over CoinGecko's live price, an offer close to it, a dollar coin sold at a discount, a ticker several small coins share, and a presale for a coin CoinGecko doesn't list.
   - The breach feed.
   - The vault, run against the real Squads v4 program in LiteSVM: create, wait, early send refused, cancel by the trusted person, send after the wait, refusals for non-members and foreign signers, a wallet-signed vault that refuses changed or unsigned transactions, and deposits.
-- **App: 124 tests** (one needs an outside data set that isn't in the repo, so it's skipped without it).
+- **App: 125 tests** (one needs an outside data set that isn't in the repo, so it's skipped without it).
   - Pressure rules, against tuned, holdout and blind scam sets, real ordinary SMS, and whole conversations.
   - Conversation memory and the slow-scam demo.
   - Screenshot parsing.

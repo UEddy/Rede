@@ -97,6 +97,8 @@ data class AppState(
     val seeker: Load<SeekerStatus> = Load.Idle,
     val platform: Load<PlatformResult> = Load.Idle,
     val token: Load<TokenCheck> = Load.Idle,
+    /** A Seeker owner's report of the site or address on screen: what the server said. */
+    val report: Load<String> = Load.Idle,
     /** A pasted message offering a coin ("OTC", "presale"), against CoinGecko's live price. */
     val offer: Load<OfferCheck> = Load.Idle,
     val screenshot: Load<ScreenshotCheck> = Load.Idle,
@@ -609,7 +611,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // A pasted message that offers a coin at the seller's price: check that price, not a site.
         val offer = url.trim().takeIf { it.contains(' ') }?.let { ProfitClaims.offer(it) }
         if (offer != null) {
-            _state.update { it.copy(platform = Load.Idle, token = Load.Idle, offer = Load.Loading) }
+            _state.update { it.copy(platform = Load.Idle, token = Load.Idle, offer = Load.Loading, report = Load.Idle) }
             val r = runCatching { api.offer(offer.asset, offer.priceUsd, _state.value.currency) }
             r.getOrNull()?.let {
                 protection.add(ProtectionEvent.TokenChecked)
@@ -621,7 +623,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // A bare Solana address is a token someone wants you to buy, not a website.
         val mint = url.trim().takeIf { it.matches(Regex("""[1-9A-HJ-NP-Za-km-z]{32,44}""")) }
         if (mint != null) {
-            _state.update { it.copy(platform = Load.Idle, token = Load.Loading, offer = Load.Idle) }
+            _state.update { it.copy(platform = Load.Idle, token = Load.Loading, offer = Load.Idle, report = Load.Idle) }
             val t = runCatching { api.token(mint, _state.value.currency) }
             t.getOrNull()?.let {
                 protection.add(ProtectionEvent.TokenChecked)
@@ -630,7 +632,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _state.update { s -> s.copy(token = t.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "Check failed.") })) }
             return@launch
         }
-        _state.update { it.copy(platform = Load.Loading, token = Load.Idle, offer = Load.Idle) }
+        _state.update { it.copy(platform = Load.Loading, token = Load.Idle, offer = Load.Idle, report = Load.Idle) }
         val r = runCatching { api.platform(url.trim()) }
         r.getOrNull()?.let {
             protection.add(ProtectionEvent.LinkChecked)
@@ -705,7 +707,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun showScreenshotMode() = _state.update { it.copy(checkPrefill = CheckPrefill("", CheckMode.Screenshot)) }
 
-    fun clearChecks() = _state.update { it.copy(platform = Load.Idle, token = Load.Idle, offer = Load.Idle, screenshot = Load.Idle) }
+    fun clearChecks() = _state.update { it.copy(platform = Load.Idle, token = Load.Idle, offer = Load.Idle, screenshot = Load.Idle, report = Load.Idle) }
+
+    /** Reports the site or address on screen as a scam, for Seeker owners (a Genesis Token or 1,000 SKR). */
+    fun report(target: String) = viewModelScope.launch {
+        if (_state.value.report is Load.Loading) return@launch
+        _state.update { it.copy(report = Load.Loading) }
+        val r = runCatching { api.report(target) }
+        _state.update { s ->
+            s.copy(report = r.fold(
+                { n -> Load.Ready("Reported. ${if (n == 1) "You're the first Seeker owner to report it" else "$n Seeker owners have reported it"}, and people who check it now see that.") },
+                { Load.Failed(it.message ?: "Couldn't send the report.") },
+            ))
+        }
+    }
 
     fun setApiBase(url: String) {
         prefs.edit().putString("apiBase", url.trim()).apply()

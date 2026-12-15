@@ -206,8 +206,8 @@ export async function checkWalletAddress(cg: CoinGecko, fetchImpl: FetchLike, rp
   const { incoming, movedOn } = movedOnCount(transfers ?? []);
 
   let pnlOut: WalletCheck["pnl"] = null;
-  if (pnl) {
-    const a = pnl.data.attributes;
+  const a = pnl?.data?.attributes;
+  if (a) {
     const realizedUsd = num(a.total_realized_pnl_usd);
     const unrealizedUsd = num(a.total_unrealized_pnl_usd);
     const stats = a.token_stats ?? [];

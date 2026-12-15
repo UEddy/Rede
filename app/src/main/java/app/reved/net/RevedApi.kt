@@ -33,6 +33,9 @@ class RevedApi(private val baseUrl: () -> String, private val checker: () -> Str
 
     suspend fun platform(url: String): PlatformResult = PlatformResult.from(get("/v1/platform?url=${enc(url)}"))
 
+    /** A Seeker owner's report of a site or a Solana address as a scam; answers how many have reported it. */
+    suspend fun report(target: String): Int = post("/v1/report", JSONObject().put("target", target)).getInt("reports")
+
     /** F6: only the numbers read from a screenshot are sent, never the picture. */
     suspend fun claims(claims: List<ProfitClaim>): ClaimsResult {
         val arr = JSONArray()
@@ -258,6 +261,8 @@ data class TokenCheck(
     val signals: List<TokenSignal>,
     /** Price in USD from the token's pools on CoinGecko, right now. */
     val priceUsd: Double? = null,
+    /** Seeker owners who reported it as a scam. */
+    val reports: Int = 0,
 ) {
     val tone: Tone
         get() = when (verdict) {
@@ -288,6 +293,7 @@ data class TokenCheck(
                     TokenSignal(tone, o.getString("text"))
                 },
                 priceUsd = j.dbl("priceUsd"),
+                reports = j.optInt("reports"),
             )
         }
     }
@@ -307,6 +313,8 @@ data class PlatformResult(
     val exchangesTracked: Int,
     /** "wallet" or "app" when the site is a wallet or Solana app on Rede's list. */
     val appKind: String? = null,
+    /** Seeker owners who reported it as a scam. */
+    val reports: Int = 0,
 ) {
     val tone: Tone
         get() = when (verdict) {
@@ -334,6 +342,7 @@ data class PlatformResult(
                 domainAgeDays = if (j.has("domainAgeDays") && !j.isNull("domainAgeDays")) j.getInt("domainAgeDays") else null,
                 exchangesTracked = j.optInt("exchangesTracked"),
                 appKind = app?.str("kind"),
+                reports = j.optInt("reports"),
             )
         }
     }
