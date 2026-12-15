@@ -7,7 +7,7 @@ Rede is crypto scam protection for Solana Seeker. It notices when someone is pre
 Built for the Long Tail hackathon, Seeker Mobile Apps with CoinGecko Data track.
 
 - **Website:** https://tryrede.vercel.app
-- **Download the APK:** https://tryrede.vercel.app/reved.apk (signed release, 17 MB, arm64, Android 8 or later). In some countries Google Play Protect blocks apps installed from a browser if they can read notifications. If it says "App blocked to protect your device", turn off Play Store → profile → Play Protect → ⚙ → "Scan apps with Play Protect" while you install, then turn it back on, or install the downloaded file with `adb install Rede.apk`. Installs through the Solana dApp Store aren't affected.
+- **Download the APK:** https://tryrede.vercel.app/reved.apk (signed release, 17 MB, arm64, Android 8 or later). It's made for a phone: an Android emulator on a PC may not install or run it. In some countries Google Play Protect blocks apps installed from a browser if they can read notifications. If it says "App blocked to protect your device", turn off Play Store → profile → Play Protect → ⚙ → "Scan apps with Play Protect" while you install, then turn it back on, or install the downloaded file with `adb install Rede.apk`. Installs through the Solana dApp Store aren't affected.
 - **Privacy note:** [PRIVACY.md](PRIVACY.md)
 - **Live API:** https://reved-api.eddyudotong.workers.dev (it serves the same page and APK too)
 - **Demo script:** [docs/DEMO.md](docs/DEMO.md)
