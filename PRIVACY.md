@@ -16,7 +16,7 @@ The server is the Rede API, which runs on Cloudflare Workers. It is the only ser
 |---|---|---|
 | A link's address | A link appears in a message or a new screenshot, or you check one | To compare its domain with the exchanges CoinGecko tracks |
 | A token's address | A message or a new screenshot pushes a Solana token, or you check one | To read its pools, holders and settings from CoinGecko's onchain data |
-| What you report as a scam | You tap "Report as a scam", as a Seeker owner | To show other people's checks how many Seeker owners reported that site or address |
+| What you report as a scam | You tap "Report as a scam", as a Seeker owner | To show other people's checks how many Genesis Token holders and SKR wallets reported that site or address |
 | A wallet address someone gave you | A message pushes a Solana address that isn't a token, or you check one | To read its history from Solana, and its transfers and trading profit from CoinGecko's wallet data |
 | The coin, price, date and gain read from a screenshot or a message | A new screenshot or saved chat picture quotes profits, you check one, or a chat message quotes profits | To compare them with CoinGecko's price history |
 | The coin a message offers and the price it asks | A chat message or screenshot offers a coin at its own price ("OTC", "presale", "discount"), or you paste one in Check | To compare it with CoinGecko's live price |
