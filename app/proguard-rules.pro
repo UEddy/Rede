@@ -34,3 +34,9 @@
 -keep,includedescriptorclasses class **$$serializer { *; }
 -keepclassmembers class * { *** Companion; }
 -keepclasseswithmembers class * { kotlinx.serialization.KSerializer serializer(...); }
+# ML Kit's bundled text reader: its native code and protobuf messages look these classes and
+# fields up by their original names, so renaming them makes every screenshot fail to read.
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_** { *; }
+-keep class com.google.android.libraries.vision.** { *; }
+-keep class com.google.android.gms.dynamite.descriptors.** { *; }
