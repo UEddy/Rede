@@ -14,5 +14,19 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/v1/:path*",
+      "destination": "https://reved-api.eddyudotong.workers.dev/v1/:path*"
+    },
+    {
+      "source": "/v/:path*",
+      "destination": "https://reved-api.eddyudotong.workers.dev/v/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://reved-api.eddyudotong.workers.dev/health"
+    }
   ]
 }

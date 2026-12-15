@@ -9,6 +9,8 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.net.UnknownHostException
+import app.reved.BuildConfig
 
 class ApiException(val status: Int, message: String) : IOException(message)
 
@@ -22,6 +24,13 @@ class ApiException(val status: Int, message: String) : IOException(message)
  */
 class RevedApi(private val baseUrl: () -> String, private val checker: () -> String?) {
     constructor(baseUrl: () -> String) : this(baseUrl, { null })
+
+    companion object {
+        /** The website, which passes /v1 through to the API, for networks that can't reach workers.dev. */
+        const val WEBSITE = "https://tryrede.vercel.app"
+        /** Set once the API's own address failed to resolve, for every client in the app. */
+        @Volatile var viaWebsite = false
+    }
 
 
     /** Needs the session from Sign-In With Solana: the API only values the wallet that signed in. */
@@ -139,7 +148,20 @@ class RevedApi(private val baseUrl: () -> String, private val checker: () -> Str
     private suspend fun post(path: String, body: JSONObject) = request("POST", path, body)
 
     private suspend fun request(method: String, path: String, body: JSONObject?, session: String? = null): JSONObject = withContext(Dispatchers.IO) {
-        val conn = (URL(baseUrl().trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
+        val base = baseUrl().trimEnd('/')
+        if (base != BuildConfig.API_BASE.trimEnd('/')) return@withContext call(base, method, path, body, session)
+        if (viaWebsite) return@withContext call(WEBSITE, method, path, body, session)
+        try {
+            call(base, method, path, body, session)
+        } catch (e: UnknownHostException) {
+            // Some carriers' DNS won't resolve workers.dev; the website passes the same API through.
+            viaWebsite = true
+            call(WEBSITE, method, path, body, session)
+        }
+    }
+
+    private fun call(base: String, method: String, path: String, body: JSONObject?, session: String?): JSONObject {
+        val conn = (URL(base + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 10_000
             readTimeout = 20_000
@@ -150,7 +172,7 @@ class RevedApi(private val baseUrl: () -> String, private val checker: () -> Str
                 setRequestProperty("content-type", "application/json")
             }
         }
-        try {
+        return try {
             if (body != null) conn.outputStream.use { it.write(body.toString().toByteArray()) }
             val code = conn.responseCode
             val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
