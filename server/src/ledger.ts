@@ -8,7 +8,7 @@ export interface Ledger {
   once(key: string, ttlMs: number): Promise<boolean>;
   /** Counts one use of `key` and says whether it is still within `limit` uses per window. */
   take(key: string, limit: number, windowMs: number): Promise<boolean>;
-  /** Adds `value` to a short list kept under `key` (at most 20, newest kept), for `ttlMs`. */
+  /** Adds `value` to a short list kept under `key` (at most 20, newest kept). Each value lasts `ttlMs` from when it was last added. */
   add(key: string, value: string, ttlMs: number): Promise<boolean>;
   /** The list kept under `key`, or an empty one. */
   members(key: string): Promise<string[]>;
@@ -18,6 +18,8 @@ interface Entry {
   count: number;
   expiresAt: number;
   values?: string[];
+  /** When each value in `values` lapses; lists stored before this existed lapse with the whole entry. */
+  until?: number[];
 }
 
 /** The shared rules, over any key-value store with expiry. */
@@ -46,15 +48,24 @@ export class LedgerRules implements Ledger {
 
   async add(key: string, value: string, ttlMs: number): Promise<boolean> {
     const t = this.now();
-    const e = await this.store.get(key);
-    const values = (e && e.expiresAt > t ? (e.values ?? []) : []).filter((v) => v !== value).concat(value).slice(-20);
-    await this.store.put(key, { count: values.length, expiresAt: t + ttlMs, values });
+    const kept = this.live(await this.store.get(key), t).filter(([v]) => v !== value).concat([[value, t + ttlMs]]).slice(-20);
+    await this.store.put(key, {
+      count: kept.length,
+      expiresAt: Math.max(...kept.map(([, u]) => u)),
+      values: kept.map(([v]) => v),
+      until: kept.map(([, u]) => u),
+    });
     return true;
   }
 
+  /** The values still in date, each with when it lapses. */
+  private live(e: Entry | undefined, t: number): [string, number][] {
+    if (!e || e.expiresAt <= t) return [];
+    return (e.values ?? []).map((v, i): [string, number] => [v, e.until?.[i] ?? e.expiresAt]).filter(([, u]) => u > t);
+  }
+
   async members(key: string): Promise<string[]> {
-    const e = await this.store.get(key);
-    return e && e.expiresAt > this.now() ? (e.values ?? []) : [];
+    return this.live(await this.store.get(key), this.now()).map(([v]) => v);
   }
 }
 

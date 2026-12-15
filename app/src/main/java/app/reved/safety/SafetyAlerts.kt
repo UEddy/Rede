@@ -15,10 +15,11 @@ import app.reved.guard.ProtectionLog
 import app.reved.guard.WeekSummary
 import app.reved.net.AlertsFeed
 import app.reved.net.RevedApi
+import app.reved.net.SafetyAlert
 
 /**
- * Breach alerts and the weekly summary, both delivered as quiet notifications. A breach only
- * notifies when it touches an app on this phone; the rest wait on the Home screen.
+ * Breach alerts and the weekly summary, both delivered as quiet notifications. A breach notifies
+ * when it touches an app on this phone or anything on Solana; the rest wait on the Alerts tab.
  */
 object SafetyAlerts {
     fun installed(pm: PackageManager, pkg: String) = runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
@@ -26,7 +27,7 @@ object SafetyAlerts {
     fun markOnPhone(feed: AlertsFeed, pm: PackageManager) =
         feed.copy(alerts = feed.alerts.map { a -> a.copy(onPhone = a.packages.any { installed(pm, it) }) })
 
-    /** Called by the guard a few times a day. */
+    /** Called by the guard every half hour. The server reads the news every 15 minutes. */
     suspend fun checkForNew(context: Context) {
         val store = GuardStore(context)
         val log = ProtectionLog(context)
@@ -38,11 +39,18 @@ object SafetyAlerts {
             log.seenAlerts = marked.alerts.map { it.id }.toSet() + "init"
             return
         }
-        marked.alerts.filter { it.id !in seen && it.onPhone }.forEach { a ->
+        toNotify(marked.alerts, seen).forEach { a ->
             notify(context, a.id.hashCode(), "${a.who}: what to do", a.title + ". " + (a.steps.firstOrNull() ?: ""), alerts = true)
         }
         log.seenAlerts = seen + marked.alerts.map { it.id }
     }
+
+    /**
+     * New alerts worth a notification: an app on this phone, or Solana. At most three at once,
+     * the ones on this phone first, so a busy news day doesn't bury the one that matters.
+     */
+    fun toNotify(alerts: List<SafetyAlert>, seen: Set<String>): List<SafetyAlert> =
+        alerts.filter { it.id !in seen && (it.onPhone || it.solana) }.sortedByDescending { it.onPhone }.take(3)
 
     /** Once a week, what Rede did. Skipped when nothing happened at all. */
     fun weeklyIfDue(context: Context, now: Long = System.currentTimeMillis()) {

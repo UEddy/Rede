@@ -247,6 +247,33 @@ export function brandPlusBait(label: string, brand: string): boolean {
   return fb.length >= 3 && hasBait(label, brand);
 }
 
+/**
+ * A coin's ticker with only scammer words around it: sol-airdrop, claim-sol, usdc-claim, skrdrop.
+ * The ticker alone is too short to match on (solar, soul), so it takes nothing but scam words
+ * beside it. Gives the ticker found, or null.
+ */
+export function tickerPlusBait(label: string, tickers: readonly string[]): string | null {
+  const s = foldHomoglyphs(label.replace(/-/g, ""));
+  for (const ticker of tickers) {
+    const t = foldHomoglyphs(ticker);
+    if (s === t) continue;
+    if (s.startsWith(t) && onlyScamWords(s.slice(t.length))) return ticker;
+    if (s.endsWith(t) && onlyScamWords(s.slice(0, -t.length))) return ticker;
+  }
+  return null;
+}
+
+/** Whether the text splits wholly into words only a scam would use, and digits: "airdrop", "claim24". */
+function onlyScamWords(text: string): boolean {
+  const ok: boolean[] = new Array(text.length + 1).fill(false);
+  ok[0] = true;
+  for (let i = 1; i <= text.length; i++) {
+    if (ok[i - 1] && /[0-9]/.test(text[i - 1]!)) { ok[i] = true; continue; }
+    ok[i] = STRONG_BAIT.some((w) => w.length <= i && ok[i - w.length]! && text.slice(i - w.length, i) === w);
+  }
+  return /[a-z]/.test(text) && ok[text.length]!;
+}
+
 /** Whether the text splits wholly into scammer words, the brand's address and digits: "iosupport", "wallet24". */
 function allBait(text: string): boolean {
   const parts = [...STRONG_BAIT, ...ADDRESS_PARTS];

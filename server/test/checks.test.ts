@@ -131,9 +131,10 @@ describe("real sites", () => {
 
   it("is unsure, not certain, about a short or everyday name on another domain", async () => {
     // orcca.org and jiito.net are real sites; a doubled letter on a four-letter name proves little.
+    // With no age to go on it says to be careful, not that it's fake.
     for (const site of ["orcca.org", "jiito.net", "drift.com", "bitflyer.jp", "seeker.com"]) {
       const r = await checkPlatform(site, registry, noAge);
-      expect(r.verdict, site).toBe("not_tracked");
+      expect(r.verdict, site).toBe("lookalike");
       expect(r.headline, site).toMatch(/^(Uses .+'s name|Looks like .+), but isn't /);
     }
     // A new one is a fake.
@@ -254,8 +255,31 @@ describe("checkPlatform (F5)", () => {
   it("calls a brand's name on another ending fake when it's new, and only names it when the age is unknown", async () => {
     expect((await checkPlatform("okx.app", registry, async () => 20)).verdict).toBe("impersonation");
     const unknown = await checkPlatform("biconomy.io", registry, noAge);
-    expect(unknown.verdict).toBe("not_tracked");
+    expect(unknown.verdict).toBe("lookalike");
     expect(unknown.headline).toBe("Uses Biconomy.com's name, but isn't biconomy.com.");
+    // Registered years ago, it's most likely the brand's own or an unrelated real site.
+    expect((await checkPlatform("biconomy.io", registry, async () => 3000)).verdict).toBe("not_tracked");
+  });
+
+  it("says to be careful with a wallet or Solana app's name on another ending when its age is unknown", async () => {
+    for (const site of ["phantom.co", "metamask.app", "solanamobile.app", "magiceden.app", "binance.me", "coinbase.pro", "orca.finance", "ledgerlive.com"]) {
+      expect((await checkPlatform(site, registry, noAge)).verdict, site).toBe("lookalike");
+    }
+  });
+
+  it("catches a coin's ticker with scam words, and a brand's address put in front of another", async () => {
+    for (const [site, name] of [
+      ["sol-airdrop.com", "Solana"], ["claim-sol.org", "Solana"], ["claimsol.com", "Solana"], ["skrdrop.app", "Solana Mobile"],
+      ["jup-airdrop.com", "Jupiter"], ["circle.com-claim.xyz", "Circle"], ["phantom.app-verify.net", "Phantom"],
+    ]) {
+      const r = await checkPlatform(site!, registry, noAge);
+      expect(r.verdict, site).toBe("impersonation");
+      expect(r.imitates?.name, site).toBe(name);
+    }
+    // Everyday words that start with a ticker are left alone.
+    for (const site of ["solar.com", "solid.com", "console.com", "soul-claim.com", "solidus.com"]) {
+      expect((await checkPlatform(site, registry, noAge)).verdict, site).toBe("not_tracked");
+    }
   });
 
   it("catches a brand with a product word on a new domain", async () => {

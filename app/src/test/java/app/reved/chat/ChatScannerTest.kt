@@ -28,6 +28,12 @@ class ChatScannerTest {
         assertNull(ChatScanner.linkAlert(result("not_tracked", 20), cryptoTalk = false))
         assertNull(ChatScanner.linkAlert(result("not_tracked", 3000), cryptoTalk = true))
         assertNull(ChatScanner.linkAlert(result("known_exchange", 5000), cryptoTalk = true))
+        // A brand's name on an address that may or may not be the brand's: amber, and only in crypto talk.
+        assertEquals(
+            "binance-support.net uses Binance's name, but isn't binance.com.",
+            ChatScanner.linkAlert(result("lookalike", null), cryptoTalk = true),
+        )
+        assertNull(ChatScanner.linkAlert(result("lookalike", null), cryptoTalk = false))
     }
 
     @Test

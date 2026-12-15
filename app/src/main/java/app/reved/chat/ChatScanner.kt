@@ -61,6 +61,9 @@ object ChatScanner {
     /** What to tell the person about a link, or null to stay quiet. */
     fun linkAlert(r: PlatformResult, cryptoTalk: Boolean): String? = when {
         r.verdict == "impersonation" -> "${r.domain ?: "This link"} imitates ${r.imitatesName ?: "a real exchange"}."
+        // A brand's name on a domain that isn't the brand's, in a chat about crypto: say whose name it borrows.
+        r.verdict == "lookalike" && cryptoTalk && r.imitatesName != null ->
+            "${r.domain} uses ${r.imitatesName}'s name, but isn't ${r.imitatesDomain ?: "its real site"}."
         // An unknown site is everyday life, unless the chat is about crypto and the site is new.
         r.verdict == "not_tracked" && cryptoTalk && (r.domainAgeDays ?: Int.MAX_VALUE) < 180 ->
             "${r.domain} isn't an exchange CoinGecko knows, and it was registered ${r.domainAgeDays} days ago."

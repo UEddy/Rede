@@ -187,6 +187,21 @@ describe("checkWalletAddress", () => {
     expect(r.headline).toBe("This is a Solana program, not a wallet. Money sent to it is likely lost.");
   });
 
+  it("calls a program a program even when Solana won't page through its history", async () => {
+    const program: Route = [/rpc\.test/, (_u, init) => {
+      const body = JSON.parse(String(init!.body));
+      if (body.method === "getAccountInfo") return { jsonrpc: "2.0", id: 1, result: { value: { executable: true, owner: "BPFLoaderUpgradeab1e11111111111111111111111", data: ["", "base64"] } } };
+      return new Response("{}", { status: 504 });
+    }];
+    const { cg, f } = setup([program, prices, [/\/wallets\//, status(500)]]);
+    expect((await checkWalletAddress(cg, f, RPC, NEW_WALLET, NOW)).account).toBe("program");
+    // Well-known programs (the System Program, Jupiter) are answered without asking Solana at all.
+    const offline = setup([[/rpc\.test/, status(500)]]);
+    for (const p of ["11111111111111111111111111111111", "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"]) {
+      expect((await checkWalletAddress(offline.cg, offline.f, RPC, p, NOW)).account, p).toBe("program");
+    }
+  });
+
   it("still answers from Solana when CoinGecko's wallet data is out, and says when SOL wasn't read", async () => {
     const { cg, f } = setup([solana({ count: 3, ageDays: 2, noBatch: "none" }), [/\/wallets\//, status(500)]]);
     const r = await checkWalletAddress(cg, f, RPC, NEW_WALLET, NOW);

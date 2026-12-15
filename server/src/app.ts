@@ -2,7 +2,8 @@ import { type Context, Hono } from "hono";
 import { issueNonce, memberAsked, ownerAgreed, readSession, verifySiws, type SiwsInput } from "./auth.js";
 import { findGenesis, seekerStatus, skrHeld } from "./seeker.js";
 import { durableLedger, memoryLedger, type DoNamespace, type Ledger } from "./ledger.js";
-import { latestAlerts } from "./alerts.js";
+import { ALERTS, latestAlerts } from "./alerts.js";
+import { newsAlerts, pollNews } from "./news.js";
 import { checkClaim, type Claim } from "./claims.js";
 import { checkToken } from "./token.js";
 import { checkWalletAddress } from "./walletcheck.js";
@@ -484,24 +485,44 @@ export function createApp(deps: Deps) {
   }));
 
   /** Safety alerts: recent breaches, what to do, and the scam messages that follow them. */
-  app.get("/v1/alerts", (c) => {
-    c.header("cache-control", "public, max-age=900");
-    return c.json(latestAlerts());
+  app.get("/v1/alerts", async (c) => {
+    // The schedule reads the news every 15 minutes (worker.ts); this catches up if it hasn't run.
+    if (await ledger.once("news:poll", 15 * 60_000)) await pollNews(deps.cg, ledger).catch(() => 0);
+    c.header("cache-control", "public, max-age=300");
+    const fromNews = await newsAlerts(ledger, ALERTS).catch(() => []);
+    return c.json({ ...latestAlerts(20, fromNews), attribution: ATTRIBUTION });
   });
 
-  /** F5: is this trading site a real exchange? */
   /**
    * Seeker owners' reports. A wallet holding a Seeker Genesis Token (one per phone) or 1,000 SKR
-   * can report a site or a Solana address as a scam; other people's checks then say how many
-   * Seeker owners reported it. Holding SKR is what keeps one person from reporting with a hundred
-   * fresh wallets. A report is a line in the answer, never the verdict: it doesn't make a site Fake.
+   * can report a site or a Solana address as a scam; other people's checks then show the count.
+   * Genesis Token reports and SKR-wallet reports are counted apart: SKR can be passed from wallet
+   * to wallet, so one person can make several SKR reports, and they're shown as wallets, not owners.
+   * A report is an amber line in the answer, never the verdict: it doesn't make anything Fake.
    */
-  const reportKey = async (kind: "site" | "address", target: string) => `reports:${await tag(`${kind}:${target}`)}`;
-  const reportsFor = async (kind: "site" | "address", target: string) => (await ledger.members(await reportKey(kind, target))).length;
-  const reportLine = (n: number) =>
-    `Reported as a scam by ${n === 20 ? "20 or more" : n} Seeker owner${n === 1 ? "" : "s"} (a Seeker Genesis Token or 1,000 SKR each). Reports are what people saw, not proof.`;
-  /** Real exchanges, apps and listed coins aren't open to reports, so nobody can smear them. */
-  const reportable = (verdict: string) => !["known_exchange", "known_app", "user_content", "established", "invalid", "not_a_token"].includes(verdict);
+  type ReportBy = "genesis" | "skr";
+  const reportKey = async (kind: "site" | "address", target: string, by: ReportBy) => `reports:${by}:${await tag(`${kind}:${target}`)}`;
+  const reportsFor = async (kind: "site" | "address", target: string) => {
+    const [genesis, skr] = await Promise.all((["genesis", "skr"] as const).map(async (by) => (await ledger.members(await reportKey(kind, target, by))).length));
+    return { genesis: genesis!, skr: skr! };
+  };
+  const upTo20 = (n: number) => (n >= 20 ? "20 or more" : String(n));
+  const reportLine = ({ genesis, skr }: { genesis: number; skr: number }) => {
+    const who = [
+      genesis ? `${upTo20(genesis)} Seeker owner${genesis === 1 ? "" : "s"} with a Genesis Token` : "",
+      skr ? `${upTo20(skr)} wallet${skr === 1 ? "" : "s"} holding 1,000 SKR` : "",
+    ].filter(Boolean).join(" and ");
+    return `Reported as a scam by ${who}. Reports are what people saw, not proof${skr ? ", and one person can hold several SKR wallets" : ""}.`;
+  };
+  /**
+   * Only what could be a scam's is open to reports, so nobody can smear a real business: a site
+   * Rede calls fake, or one that uses no brand's name; never a real exchange, app or listed coin,
+   * a site that only shares a brand's name (binance.co.jp may be Binance's own), a program, or a
+   * wallet nothing stands out about (an exchange's hot wallet, a merchant).
+   */
+  const siteReportable = (r: { verdict: string; imitates?: unknown }) => r.verdict === "impersonation" || (r.verdict === "not_tracked" && !r.imitates);
+  const addressReportable = (r: { verdict: string; account?: string }) =>
+    !["established", "not_a_token", "wallet", "invalid"].includes(r.verdict) && r.account !== "program";
 
   app.post("/v1/report", async (c) => {
     const signedIn = await readSession(c.req.header("authorization")?.replace(/^Bearer\s+/i, ""), deps.sessionSecret, now());
@@ -514,9 +535,19 @@ export function createApp(deps: Deps) {
       [kind, key] = ["address", target];
       const token = await checkToken(deps.cg, target, "usd", now());
       if (token.verdict === "established") return c.json({ error: "CoinGecko lists this coin, so it can't be reported here." }, 400);
+      if (token.verdict === "not_a_token") {
+        const wallet = await checkWalletAddress(deps.cg, deps.fetch, deps.rpcMainnet, target, now()).catch(() => null);
+        if (!wallet) return c.json({ error: "Solana didn't answer for this address just now. Try again in a minute." }, 503);
+        if (wallet.account === "program") return c.json({ error: "This is a Solana program, not anyone's wallet, so it can't be reported." }, 400);
+        if (!addressReportable(wallet)) {
+          return c.json({ error: "Nothing stands out about this wallet, so it can't be reported: busy wallets, like an exchange's, are kept safe from smears." }, 400);
+        }
+      }
     } else {
       const site = target ? await checkPlatform(target, await getRegistry(), async () => null) : null;
-      if (!site?.domain || !reportable(site.verdict)) return c.json({ error: "Only an unknown or look-alike site, or a Solana address, can be reported." }, 400);
+      if (!site?.domain || !siteReportable(site)) {
+        return c.json({ error: "Only a site Rede calls fake, or an unknown site that uses no brand's name, can be reported." }, 400);
+      }
       [kind, key] = ["site", site.domain];
     }
     const genesis = await genesisOf(signedIn).catch(() => null);
@@ -524,27 +555,41 @@ export function createApp(deps: Deps) {
     if (!genesis && skr < SKR_FOR_PRIORITY) {
       return c.json({ error: "Reports come from Seeker owners: a wallet with a Seeker Genesis Token or 1,000 SKR." }, 403);
     }
+    const by: ReportBy = genesis ? "genesis" : "skr";
     const reporter = await tag(genesis ? `sgt:${genesis.mint}` : `wallet:${signedIn}`);
     if (!(await ledger.take(`report:by:${reporter}`, REPORTS_PER_DAY, DAY_MS))) {
       return c.json({ error: "That's all the reports one wallet can make today." }, 429);
     }
-    await ledger.add(await reportKey(kind, key), reporter, REPORT_TTL_MS);
-    const reports = await reportsFor(kind, key);
-    return c.json({ target: key, kind, reports, by: genesis ? "genesis" : "skr" });
+    await ledger.add(await reportKey(kind, key, by), reporter, REPORT_TTL_MS);
+    const counts = await reportsFor(kind, key);
+    return c.json({ target: key, kind, reports: counts.genesis + counts.skr, reportsGenesis: counts.genesis, reportsSkr: counts.skr, by });
   });
 
+  /** F5: is this trading site a real exchange? */
   app.get("/v1/platform", async (c) => {
     const url = c.req.query("url")?.slice(0, 2048);
     if (!url) return c.json({ error: "Add ?url=" }, 400);
     const result = await checkPlatform(url, await getRegistry(), (d) => domainAgeDays(d, deps.fetch, now()));
-    const reports = result.domain && reportable(result.verdict) ? await reportsFor("site", result.domain) : 0;
-    return c.json({ ...result, reasons: reports ? [...result.reasons, reportLine(reports)] : result.reasons, reports, attribution: ATTRIBUTION });
+    const canReport = result.domain != null && siteReportable(result);
+    const counts = canReport ? await reportsFor("site", result.domain!) : { genesis: 0, skr: 0 };
+    const reports = counts.genesis + counts.skr;
+    return c.json({
+      ...result,
+      reasons: reports ? [...result.reasons, reportLine(counts)] : result.reasons,
+      reports, reportsGenesis: counts.genesis, reportsSkr: counts.skr, reportable: canReport, attribution: ATTRIBUTION,
+    });
   });
 
   /** Adds Seeker owners' reports to a token or wallet answer. */
-  const withReports = async <T extends { verdict: string; signals: { level: string; text: string }[] }>(address: string, r: T) => {
-    const reports = isSolanaAddress(address) && reportable(r.verdict) ? await reportsFor("address", address) : 0;
-    return { ...r, signals: reports ? [...r.signals, { level: "danger", text: reportLine(reports) }] : r.signals, reports };
+  const withReports = async <T extends { verdict: string; account?: string; signals: { level: string; text: string }[] }>(address: string, r: T) => {
+    const canReport = isSolanaAddress(address) && addressReportable(r);
+    const counts = canReport ? await reportsFor("address", address) : { genesis: 0, skr: 0 };
+    const reports = counts.genesis + counts.skr;
+    return {
+      ...r,
+      signals: reports ? [...r.signals, { level: "caution", text: reportLine(counts) }] : r.signals,
+      reports, reportsGenesis: counts.genesis, reportsSkr: counts.skr, reportable: canReport,
+    };
   };
 
   /** F7: a Solana token someone is pushing. Is it safe to buy? */

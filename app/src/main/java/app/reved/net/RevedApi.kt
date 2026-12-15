@@ -277,6 +277,9 @@ enum class Tone { Safe, Caution, Danger, Neutral }
 /** One finding about a token, e.g. "It started trading 12 minutes ago." */
 data class TokenSignal(val tone: Tone, val text: String)
 
+/** Token answers open to reports when an older API doesn't say: unlisted coins and wallets that stand out. */
+private val REPORTABLE_TOKENS = setOf("risky", "no_pools", "caution", "wallet_risky", "wallet_caution")
+
 data class TokenCheck(
     val mint: String,
     val verdict: String,
@@ -286,8 +289,10 @@ data class TokenCheck(
     val signals: List<TokenSignal>,
     /** Price in USD from the token's pools on CoinGecko, right now. */
     val priceUsd: Double? = null,
-    /** Seeker owners who reported it as a scam. */
+    /** Seeker owners and SKR wallets that reported it as a scam. */
     val reports: Int = 0,
+    /** Whether it's open to reports: not a listed coin, a program or a wallet nothing stands out about. */
+    val reportable: Boolean = false,
 ) {
     val tone: Tone
         get() = when (verdict) {
@@ -319,6 +324,7 @@ data class TokenCheck(
                 },
                 priceUsd = j.dbl("priceUsd"),
                 reports = j.optInt("reports"),
+                reportable = j.optBoolean("reportable", j.getString("verdict") in REPORTABLE_TOKENS),
             )
         }
     }
@@ -338,14 +344,16 @@ data class PlatformResult(
     val exchangesTracked: Int,
     /** "wallet" or "app" when the site is a wallet or Solana app on Rede's list. */
     val appKind: String? = null,
-    /** Seeker owners who reported it as a scam. */
+    /** Seeker owners and SKR wallets that reported it as a scam. */
     val reports: Int = 0,
+    /** Whether it's open to reports: a site Rede calls fake, or an unknown one that uses no brand's name. */
+    val reportable: Boolean = false,
 ) {
     val tone: Tone
         get() = when (verdict) {
             "known_exchange", "known_app" -> Tone.Safe
             "impersonation" -> Tone.Danger
-            "not_tracked", "user_content" -> Tone.Caution
+            "lookalike", "not_tracked", "user_content" -> Tone.Caution
             else -> Tone.Neutral
         }
 
@@ -368,6 +376,7 @@ data class PlatformResult(
                 exchangesTracked = j.optInt("exchangesTracked"),
                 appKind = app?.str("kind"),
                 reports = j.optInt("reports"),
+                reportable = j.optBoolean("reportable", j.getString("verdict") == "impersonation" || (j.getString("verdict") == "not_tracked" && im == null)),
             )
         }
     }
@@ -515,6 +524,10 @@ data class SafetyAlert(
     val onPhone: Boolean = false,
     /** The one-line title for Home; falls back to the full title. */
     val short: String = title,
+    /** It hit something on Solana, so it notifies on any Seeker, app or no app. */
+    val solana: Boolean = false,
+    /** Picked up from CoinGecko's news feed as it broke, not written by hand. */
+    val fromNews: Boolean = false,
 )
 
 data class AlertsFeed(val alerts: List<SafetyAlert>, val basics: List<String>) {
@@ -530,6 +543,8 @@ data class AlertsFeed(val alerts: List<SafetyAlert>, val basics: List<String>) {
                         a.optJSONArray("steps").strings(), a.optJSONArray("expect").strings(), a.optJSONArray("packages").strings(),
                         List(src.length()) { k -> src.getJSONObject(k).let { it.getString("name") to it.getString("url") } },
                         short = a.optString("short").ifBlank { a.getString("title") },
+                        solana = a.optBoolean("solana", false),
+                        fromNews = a.optBoolean("fromNews", false),
                     )
                 },
                 j.optJSONArray("basics").strings(),

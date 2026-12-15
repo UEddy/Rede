@@ -173,6 +173,7 @@ private fun AlertCard(a: SafetyAlert, modifier: Modifier = Modifier) {
                 Eyebrow("${a.who} · ${month(a.date)}")
                 Spacer(Modifier.weight(1f))
                 if (a.onPhone) ToneChip(Tone.Caution, "On your phone", pill = true)
+                else if (a.solana) ToneChip(Tone.Caution, "On Solana", pill = true)
             }
             Spacer(Modifier.height(6.dp))
             Text(typeset(a.title), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp, lineHeight = 28.sp))
@@ -205,6 +206,13 @@ private fun AlertCard(a: SafetyAlert, modifier: Modifier = Modifier) {
                         Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(12.dp))
                     }
                 }
+            }
+            if (a.fromNews) {
+                Text(
+                    "From the news as it broke · Data provided by CoinGecko",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         RevedCard {

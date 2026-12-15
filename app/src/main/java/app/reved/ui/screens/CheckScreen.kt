@@ -183,11 +183,12 @@ fun CheckScreen(
                 } else {
                     Result(state.platform, haptics::confirm, haptics::reject, { it.tone }) { PlatformCard(it, state.guard.trustedName) }
                 }
-                // A site or address that isn't a real exchange, app or listed coin can be reported.
+                // Only what could be a scam's can be reported (the API decides): never a real exchange,
+                // app or listed coin, a site that only shares a brand's name, a program or an ordinary wallet.
                 val reportTarget = when {
                     state.offer !is Load.Idle -> null
-                    state.token is Load.Ready -> (state.token as Load.Ready).value.takeIf { it.verdict !in NOT_REPORTABLE }?.mint
-                    state.platform is Load.Ready -> (state.platform as Load.Ready).value.takeIf { it.verdict !in NOT_REPORTABLE }?.domain
+                    state.token is Load.Ready -> (state.token as Load.Ready).value.takeIf { it.reportable }?.mint
+                    state.platform is Load.Ready -> (state.platform as Load.Ready).value.takeIf { it.reportable }?.domain
                     else -> null
                 }
                 if (reportTarget != null && state.signedIn) ReportRow(state, reportTarget, onReport)
@@ -380,6 +381,7 @@ private fun PlatformCard(r: PlatformResult, trusted: String = "") {
         "known_exchange" -> "Real exchange"
         "known_app" -> if (r.appKind == "wallet") "Real wallet" else "Real site"
         "impersonation" -> "Imitation"
+        "lookalike" -> "Look-alike"
         "user_content" -> "Anyone can post"
         "not_tracked" -> "Unknown site"
         else -> "Can’t read that"
@@ -417,12 +419,10 @@ private fun OfferCard(r: OfferCheck, trusted: String = "") {
     }
 }
 
-private val NOT_REPORTABLE = setOf("known_exchange", "known_app", "user_content", "established", "invalid", "not_a_token")
-
 /**
  * Seeker owners can report a scam site or address, and other people's checks then show how many
- * did. Holding a Genesis Token or 1,000 SKR is what makes a report count: one person can't fake a
- * crowd with fresh wallets.
+ * did. It takes a Genesis Token (one per phone) or 1,000 SKR. The API counts the two apart, since
+ * one person can pass the same SKR between wallets.
  */
 @Composable
 private fun ReportRow(state: AppState, target: String, onReport: (String) -> Unit) {

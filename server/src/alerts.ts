@@ -4,7 +4,8 @@
  * what happened, what to do, and which messages to ignore.
  *
  * Curated by hand from reporting by established outlets; each alert links its sources. Served by
- * the API so it can be updated without a new app. The app shows "On your phone" when one of the
+ * the API so it can be updated without a new app. Incidents reported since are picked up from
+ * CoinGecko's news feed (news.ts) and merged in. The app shows "On your phone" when one of the
  * listed apps is installed.
  */
 export interface SafetyAlert {
@@ -24,10 +25,39 @@ export interface SafetyAlert {
   expect: string[];
   /** Android packages of the affected app, to tell people it's on their phone. */
   packages: string[];
+  /** It hit something on Solana, so every Seeker owner hears about it, app or no app. */
+  solana?: boolean;
+  /** Picked up from the news feed (news.ts), not written by hand. */
+  fromNews?: boolean;
   sources: { name: string; url: string }[];
 }
 
 export const ALERTS: SafetyAlert[] = [
+  {
+    id: "hylo-2026-earn-pool",
+    date: "2026-12-11",
+    who: "Hylo",
+    title: "Hylo, a Solana stablecoin protocol, lost about $5.2 million to an exploit",
+    short: "Hylo exploited on Solana",
+    what:
+      "An attacker used flash loans to push up the price of hyloSOL for a few seconds and drained about 9.86 million hyUSD from Hylo's Earn Pool, netting about $5.2 million. hyUSD fell below $1. Hylo paused the protocol and offered the attacker a 10% bounty to return the rest.",
+    steps: [
+      "If you hold hyUSD or hyloSOL, or had funds in the Earn Pool, follow Hylo's official account for what happens next.",
+      "Hylo won't send you a refund link. A \"claim your compensation\" page asks you to sign a transaction that empties your wallet.",
+      "Don't sign anything on a site you reached from a message or a reply under Hylo's posts.",
+    ],
+    expect: [
+      "\"Hylo compensation\" or \"hyUSD refund\" claim sites",
+      "Replies and DMs from fake Hylo support accounts",
+    ],
+    packages: [],
+    solana: true,
+    sources: [
+      { name: "The Block", url: "https://theblock.co/news/defi/2026-12-12-gg-no-re-hacker-nets-5-2-million-from-solana-protocol-hylo-in-12-seconds-455033" },
+      { name: "Cointelegraph", url: "https://cointelegraph.com/news/hylo-offers-10-bounty-to-recover-funds-after-986m-solana-exploit" },
+      { name: "crypto.news", url: "https://crypto.news/hylo-earn-pool-9-86-million-hyusd-exploit/" },
+    ],
+  },
   {
     id: "safepal-2026-orders",
     date: "2026-11-28",
@@ -141,7 +171,8 @@ export const BASICS: string[] = [
   "Keep savings somewhere that makes you wait, like Rede's vault, and spend from a small wallet.",
 ];
 
-export function latestAlerts(limit = 20) {
-  const alerts = [...ALERTS].sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
+/** Newest first: the hand-written alerts plus any picked up from the news (news.ts). */
+export function latestAlerts(limit = 20, fromNews: SafetyAlert[] = []) {
+  const alerts = [...ALERTS, ...fromNews].sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
   return { updated: alerts[0]?.date ?? null, alerts, basics: BASICS };
 }

@@ -17,6 +17,10 @@ SIWS_DOMAINS = "reved-api.eddyudotong.workers.dev,reved.pages.dev"
 #   npx wrangler secret put SESSION_SECRET
 #   npx wrangler secret put HELIUS_API_KEY   (Solana RPC: the public one blocks Cloudflare)
 
+# Reads CoinGecko's news for new breaches (src/news.ts).
+[triggers]
+crons = ["*/15 * * * *"]
+
 # One object keeps sign-in nonces, withdrawal limits and test SOL grants for every Worker instance.
 [[durable_objects.bindings]]
 name = "LEDGER"

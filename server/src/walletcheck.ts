@@ -152,16 +152,49 @@ async function history(fetchImpl: FetchLike, rpcUrl: string, address: string): P
 
 const TOKEN_PROGRAMS = new Set(["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"]);
 
+/** Programs people are told to "pay": answered without asking Solana, which may be slow on them. */
+const KNOWN_PROGRAMS = new Set([
+  "11111111111111111111111111111111", // System Program
+  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", // Token Program
+  "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", // Token-2022
+  "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", // Associated Token Account Program
+  "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4", // Jupiter v6
+  "ComputeBudget111111111111111111111111111111", // Compute Budget
+  "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr", // Memo
+  "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf", // Squads v4
+]);
+
+const ADVICE = "A real exchange or app shows its deposit address inside the app. Nobody honest sends one in a chat and rushes you to pay.";
+
+/** Solana marks the address as a program: code, not a wallet anyone can pay. */
+function programAnswer(address: string): WalletCheck {
+  return {
+    mint: address, kind: "wallet", account: "program", verdict: "wallet_caution",
+    headline: "This is a Solana program, not a wallet. Money sent to it is likely lost.",
+    name: null, symbol: null,
+    signals: [
+      { level: "caution", text: "Solana marks this address as a program: code, not anyone's wallet or deposit address." },
+      { level: "caution", text: ADVICE },
+    ],
+    ageDays: null, transactions: 0, senders: 0, solChecked: false, incoming: 0, movedOn: 0, pnl: null,
+  };
+}
+
 export async function checkWalletAddress(cg: CoinGecko, fetchImpl: FetchLike, rpcUrl: string, address: string, now = Date.now()): Promise<WalletCheck> {
+  if (KNOWN_PROGRAMS.has(address)) return programAnswer(address);
   const since = now - 30 * DAY;
   const window = { from: Math.floor(since / 1000), to: Math.floor(now / 1000), per_page: 300 };
-  const [info, hist, transfers, pnl] = await Promise.all([
+  const [info, histOrNull, transfers, pnl] = await Promise.all([
     rpc<{ value: { executable: boolean; owner: string; data: unknown } | null }>(fetchImpl, rpcUrl, "getAccountInfo", [address, { encoding: "jsonParsed" }]),
-    history(fetchImpl, rpcUrl, address),
+    // A busy program's history can be too long for the node to page through: that alone mustn't
+    // hide that it's a program, so a failed history only counts once the account is known.
+    history(fetchImpl, rpcUrl, address).catch(() => null),
     cg.get<{ data: Transfer[] }>(`/onchain/networks/solana/wallets/${address}/transfers`, window, 300).then((r) => r.data ?? []).catch(() => null),
     cg.get<Pnl>(`/onchain/wallets/${address}/pnl`, { networks: "solana", per_page: 300 }, 900).catch(() => null),
   ]);
-  const { sigs, complete } = hist;
+  if (info.value?.executable) return programAnswer(address);
+  if (histOrNull == null) throw new Error("Solana didn't return this address's history.");
+  const { sigs, complete } = histOrNull;
   const parsedType = (info.value?.data as { parsed?: { type?: string } } | undefined)?.parsed?.type;
   const account: WalletCheck["account"] = info.value?.executable
     ? "program"
@@ -224,15 +257,8 @@ export async function checkWalletAddress(cg: CoinGecko, fetchImpl: FetchLike, rp
     ageDays, transactions: sigs.length, senders, solChecked, incoming, movedOn, pnl: pnlOut,
   };
   const s = out.signals;
-  const advice = "A real exchange or app shows its deposit address inside the app. Nobody honest sends one in a chat and rushes you to pay.";
+  const advice = ADVICE;
 
-  if (account === "program") {
-    out.verdict = "wallet_caution";
-    out.headline = "This is a Solana program, not a wallet. Money sent to it is likely lost.";
-    s.push({ level: "caution", text: "Solana marks this address as a program: code, not anyone's wallet or deposit address." });
-    s.push({ level: "caution", text: advice });
-    return out;
-  }
   if (account === "mint") {
     out.verdict = "wallet_caution";
     out.headline = "This is a token's own address, and CoinGecko has no trading for it. It isn't a wallet to pay.";

@@ -75,12 +75,12 @@ class GuardService : Service() {
                 delay(60_000)
             }
         }
-        // Breach alerts every six hours, and the weekly summary when it's due.
+        // Breach alerts every half hour, and the weekly summary when it's due.
         scope.launch {
             while (isActive) {
                 runCatching { SafetyAlerts.checkForNew(this@GuardService) }
                 runCatching { SafetyAlerts.weeklyIfDue(this@GuardService) }
-                delay(6 * 3_600_000L)
+                delay(30 * 60_000L)
             }
         }
     }

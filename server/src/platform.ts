@@ -1,6 +1,9 @@
 import type { CoinGecko, FetchLike } from "./coingecko.js";
 import { EXCHANGE_ALIASES, KNOWN_APPS, type KnownApp } from "./apps.js";
-import { anyBait, brandPlusBait, foldHomoglyphs, hasStrongBait, imitates, ORDINARY_NAMES, parseSite, type LookalikeMatch } from "./domain.js";
+import { anyBait, brandPlusBait, foldHomoglyphs, hasStrongBait, imitates, ORDINARY_NAMES, parseSite, tickerPlusBait, type LookalikeMatch } from "./domain.js";
+
+/** Tickers scam sites put next to "airdrop" or "claim", and whose name they borrow. */
+const TICKER_BRANDS: Record<string, string> = { sol: "Solana", skr: "Solana Mobile", jup: "Jupiter", usdc: "Circle", usdt: "Tether" };
 
 /** Shape of one item from CoinGecko `GET /exchanges`. */
 export interface CgExchange {
@@ -111,7 +114,7 @@ export async function loadRegistry(cg: CoinGecko): Promise<ExchangeRegistry> {
 export interface PlatformResult {
   input: string;
   domain: string | null;
-  verdict: "known_exchange" | "known_app" | "user_content" | "impersonation" | "not_tracked" | "invalid";
+  verdict: "known_exchange" | "known_app" | "user_content" | "impersonation" | "lookalike" | "not_tracked" | "invalid";
   headline: string;
   exchange?: Omit<KnownExchange, "label">;
   app?: { name: string; kind: KnownApp["kind"]; domain: string };
@@ -389,6 +392,21 @@ export async function checkPlatform(
     const inSub = registry.brands.find((b) => parts.includes(foldHomoglyphs(b.label)) && (!ordinary(b) || baited));
     if (inSub) match = { brand: inSub, m: { brand: inSub.label, reason: "brand-in-subdomain", distance: 0 } };
   }
+  // A brand's own address at the front of someone else's: circle.com-claim.xyz, phantom.app-verify.net.
+  if (!match && site.subdomain) {
+    const own = `${site.subdomain.split(".").pop()}.${site.label.split("-")[0]}`;
+    const known = site.label.includes("-") ? registry.apps.get(own) ?? registry.byDomain.get(own) : undefined;
+    if (known) {
+      const brand: Brand = { name: known.name, domain: own, label: own.split(".")[0]!, tlds: [tldOf(own)] };
+      match = { brand, m: { brand: brand.label, reason: "brand-in-subdomain", distance: 0 } };
+    }
+  }
+  // A coin's ticker with scam words: sol-airdrop.com, claim-sol.org, skrdrop.app.
+  if (!match) {
+    const ticker = tickerPlusBait(site.label, Object.keys(TICKER_BRANDS));
+    const brand = ticker ? registry.brands.find((b) => b.name === TICKER_BRANDS[ticker]) : undefined;
+    if (brand) match = { brand, m: { brand: brand.label, reason: "brand-plus-words", distance: 1 } };
+  }
   // Typo shapes and the brand with words added, closest first; ties go to the bigger brand.
   if (!match) {
     for (const brand of registry.brands) {
@@ -441,7 +459,9 @@ export async function checkPlatform(
     return {
       input: raw,
       domain: site.domain,
-      verdict: "not_tracked",
+      // Registered years ago: likely the brand's own or someone else's real site. Otherwise
+      // (a newer domain, or one whose age the registry won't give) it's a look-alike to be careful with.
+      verdict: old ? "not_tracked" : "lookalike",
       headline: match.m.reason === "typo" || match.m.reason === "homoglyph"
         ? `Looks like ${match.brand.name}, but isn't ${match.brand.domain}.`
         : `Uses ${possessive(match.brand.name)} name, but isn't ${match.brand.domain}.`,
