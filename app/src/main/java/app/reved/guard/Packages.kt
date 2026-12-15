@@ -19,13 +19,27 @@ object Packages {
         "com.binance.dev" to "Binance",
         "com.okinc.okex.gp" to "OKX",
         "com.bybit.app" to "Bybit",
+        "com.kraken.invest.app" to "Kraken",
+        "com.kraken.trade" to "Kraken Pro",
+        "co.mona.android" to "Crypto.com",
+        "com.kubi.kucoin" to "KuCoin",
+        "com.bitget.exchange" to "Bitget",
+        "com.bitkeep.wallet" to "Bitget Wallet",
+        "com.revolut.revolut" to "Revolut",
+        "com.squareup.cash" to "Cash App",
+        "com.robinhood.android" to "Robinhood",
+        "com.ledger.live" to "Ledger Live",
+        "io.safepal.wallet" to "SafePal",
     )
 
     /**
      * Exchanges and multi-chain wallets: the value Rede shows is the Solana wallet you signed in
      * with, not what's in these, so the warning says so.
      */
-    val NOT_THE_SIGNED_IN_WALLET = setOf("Trust Wallet", "MetaMask", "Coinbase Wallet", "Coinbase", "Exodus", "Binance", "OKX", "Bybit")
+    val NOT_THE_SIGNED_IN_WALLET = setOf(
+        "Trust Wallet", "MetaMask", "Coinbase Wallet", "Coinbase", "Exodus", "Binance", "OKX", "Bybit", "Kraken", "Kraken Pro",
+        "Crypto.com", "KuCoin", "Bitget", "Bitget Wallet", "Revolut", "Cash App", "Robinhood", "Ledger Live", "SafePal",
+    )
 
     /** Apps that let someone else see and control this phone, which phone scammers ask people to install. */
     val REMOTE_ACCESS = mapOf(

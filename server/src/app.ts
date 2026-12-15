@@ -513,6 +513,9 @@ export function createApp(deps: Deps) {
   app.get("/v1/address", async (c) => {
     const address = (c.req.query("address") ?? "").trim();
     if (!isSolanaAddress(address)) return c.json({ error: "Add ?address= with a Solana address" }, 400);
+    // A token's address gets the token check, as at /v1/token.
+    const token = await checkToken(deps.cg, address, await currencyOf(c.req.query("currency")), now());
+    if (token.verdict !== "not_a_token") return c.json({ ...token, attribution: ATTRIBUTION });
     return c.json({ ...(await checkWalletAddress(deps.cg, deps.fetch, deps.rpcMainnet, address, now())), attribution: ATTRIBUTION });
   });
 

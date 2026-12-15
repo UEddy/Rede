@@ -74,12 +74,17 @@ describe("checkOffer", () => {
   });
 
   it("says plainly when an offer is noticeably off the price, without calling it a scam", async () => {
-    const under = await checkOffer(cg(), "SKR", 0.12);
+    const under = await checkOffer(cg(), "SKR", 0.13);
     expect(under.verdict).toBe("off_market");
-    expect(under.headline).toMatch(/The message asks \$0\.12, 21% under that\./);
-    const over = await checkOffer(cg(), "SKR", 0.2);
+    expect(under.headline).toMatch(/The message asks \$0\.13, 14% under that\./);
+    const over = await checkOffer(cg(), "SKR", 0.18);
     expect(over.verdict).toBe("off_market");
-    expect(over.headline).toMatch(/32% over that\./);
+    expect(over.headline).toMatch(/18% over that\./);
+  });
+
+  it("calls 20% under or a quarter over the live price bait, so a 25% discount doesn't slip past", async () => {
+    expect((await checkOffer(cg(), "SKR", 0.12)).verdict).toBe("below_market");
+    expect((await checkOffer(cg(), "SKR", 0.2)).verdict).toBe("above_market");
   });
 
   it("won't price a ticker several small coins share", async () => {

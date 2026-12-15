@@ -341,8 +341,8 @@ class ScreenshotTest {
         signals = listOf(
             TokenSignal(Tone.Danger, "A new wallet that many strangers pay is what a scam's collection wallet looks like."),
             TokenSignal(Tone.Caution, "Its first transaction was 10 days ago, and it has 12 in all."),
-            TokenSignal(Tone.Danger, "8 different wallets sent it tokens in the last 30 days."),
-            TokenSignal(Tone.Neutral, "CoinGecko shows no real trading from it, whatever profits it's said to make."),
+            TokenSignal(Tone.Danger, "8 different wallets sent it $1 or more in the last 30 days."),
+            TokenSignal(Tone.Neutral, "CoinGecko shows no trading from it, so it isn't a trader's wallet, whatever profits it's said to make."),
             TokenSignal(Tone.Caution, "A real exchange or app shows its deposit address inside the app. Nobody honest sends one in a chat and rushes you to pay."),
         ),
     )

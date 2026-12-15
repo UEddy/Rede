@@ -33,6 +33,15 @@
         <package android:name="com.binance.dev" />
         <package android:name="com.okinc.okex.gp" />
         <package android:name="com.bybit.app" />
+        <package android:name="com.kraken.invest.app" />
+        <package android:name="com.kraken.trade" />
+        <package android:name="co.mona.android" />
+        <package android:name="com.kubi.kucoin" />
+        <package android:name="com.bitget.exchange" />
+        <package android:name="com.bitkeep.wallet" />
+        <package android:name="com.revolut.revolut" />
+        <package android:name="com.squareup.cash" />
+        <package android:name="com.robinhood.android" />
         <!-- Apps named in breach alerts, to say "on your phone". -->
         <package android:name="io.safepal.wallet" />
         <package android:name="com.ledger.live" />
