@@ -155,8 +155,11 @@ class RevedApi(private val baseUrl: () -> String, private val checker: () -> Str
             call(base, method, path, body, session)
         } catch (e: UnknownHostException) {
             // Some carriers' DNS won't resolve workers.dev; the website passes the same API through.
+            // Switch for good only once the website answers: if neither resolves, the phone is offline
+            // or Rede is kept off the network, and the next try should start from workers.dev again.
+            val answer = try { call(WEBSITE, method, path, body, session) } catch (_: UnknownHostException) { throw e }
             viaWebsite = true
-            call(WEBSITE, method, path, body, session)
+            answer
         }
     }
 

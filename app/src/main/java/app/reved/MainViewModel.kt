@@ -7,7 +7,9 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Base64
 import androidx.activity.ComponentActivity
+import java.io.IOException
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import android.graphics.BitmapFactory
@@ -60,10 +62,12 @@ import com.solanamobile.seekerconnect.compose.SeekerConnectDialogState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -448,7 +452,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // same standard Sign-In With Solana text as a plain message.
                 signInByMessage(host, payload)
             }
-            verify(result)
+            verify(host, result)
         } catch (e: SeekerConnectException) {
             val extra = if (BuildConfig.DEBUG && firstError != null) "\nFirst attempt: $firstError" else ""
             _state.update { it.copy(message = describe(e)?.plus(extra)) }
@@ -462,9 +466,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Sends the signed message to the API. Fail closed: no verified sign-in, no session. */
-    private suspend fun verify(result: Signed) {
+    private suspend fun verify(host: ComponentActivity, result: Signed) {
         val b64 = { b: ByteArray -> Base64.encodeToString(b, Base64.NO_WRAP) }
-        val session = runCatching { api.signIn(result.address, b64(result.signedMessage), b64(result.signature)) }
+        // The wallet hands the signature back while it is still on screen. Many phones keep apps
+        // behind another one off the network, so wait until Rede is in front, and try again if
+        // the network wasn't ready yet.
+        withTimeoutOrNull(60_000) { host.lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) } }
+        var session = runCatching { api.signIn(result.address, b64(result.signedMessage), b64(result.signature)) }
+        for (wait in listOf(1_500L, 3_000L)) {
+            val e = session.exceptionOrNull()
+            if (e !is IOException || e is ApiException) break
+            delay(wait)
+            session = runCatching { api.signIn(result.address, b64(result.signedMessage), b64(result.signature)) }
+        }
         session.onSuccess { s ->
             prefs.edit().putString(K_SESSION_ADDRESS, result.address).apply()
             guardStore.session = s.token
@@ -476,7 +490,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // A new phone: the wallet that just signed in may already own a vault.
             if (_state.value.vault.multisig == null) viewModelScope.launch { findOwnedVault(); refreshVault() }
         }
-        session.onFailure { e -> _state.update { it.copy(message = e.message ?: "Sign-in couldn't be verified.") } }
+        session.onFailure { e ->
+            val text = if (e is IOException && e !is ApiException) "Rede couldn't reach its server. Check that Rede is allowed to use mobile data and Wi-Fi, then try again."
+            else e.message ?: "Sign-in couldn't be verified."
+            _state.update { it.copy(message = text) }
+        }
     }
 
     private data class Signed(val address: String, val signedMessage: ByteArray, val signature: ByteArray)
@@ -533,7 +551,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 host.lifecycleScope.launch {
                     _state.update { it.copy(busy = true, message = null) }
                     try {
-                        verify(Signed(pending.getString("address"), pending.getString("text").encodeToByteArray(), reply.signature))
+                        verify(host, Signed(pending.getString("address"), pending.getString("text").encodeToByteArray(), reply.signature))
                     } finally {
                         _state.update { it.copy(busy = false) }
                     }
