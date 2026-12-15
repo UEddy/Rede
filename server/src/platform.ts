@@ -3,7 +3,9 @@ import { EXCHANGE_ALIASES, KNOWN_APPS, type KnownApp } from "./apps.js";
 import { anyBait, brandPlusBait, foldHomoglyphs, hasStrongBait, imitates, ORDINARY_NAMES, parseSite, tickerPlusBait, type LookalikeMatch } from "./domain.js";
 
 /** Tickers scam sites put next to "airdrop" or "claim", and whose name they borrow. */
-const TICKER_BRANDS: Record<string, string> = { sol: "Solana", skr: "Solana Mobile", jup: "Jupiter", usdc: "Circle", usdt: "Tether" };
+const TICKER_BRANDS: Record<string, string> = {
+  sol: "Solana", skr: "Solana Mobile", jup: "Jupiter", usdc: "Circle", usdt: "Tether", bonk: "Bonk", wif: "dogwifhat",
+};
 
 /** Shape of one item from CoinGecko `GET /exchanges`. */
 export interface CgExchange {

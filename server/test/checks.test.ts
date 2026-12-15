@@ -485,3 +485,30 @@ describe("domainAgeDays", () => {
   });
 });
 
+
+describe("Solana's own names", () => {
+  it("catches copies of the Solana Foundation, Superteam and Solana coins", async () => {
+    for (const [site, brand] of [
+      ["solana-foundation-grant.org", "Solana Foundation"], ["solana-grants.org", "Solana"], ["superteam-earn.xyz", "Superteam"],
+      ["bonk-airdrop.io", "Bonk"], ["bonkdrop.io", "Bonk"], ["wif-claim.com", "dogwifhat"], ["phantom-grant.org", "Phantom"],
+    ]) {
+      const r = await checkPlatform(site, registry, noAge);
+      expect([r.verdict, r.imitates?.name], site).toEqual(["impersonation", brand]);
+    }
+  });
+
+  it("knows the real ones, and a brand's old link service isn't called fake", async () => {
+    for (const site of ["solana.org", "superteam.fun", "earn.superteam.fun", "bonkcoin.com", "dogwifcoin.org", "revolut.com", "cash.app"]) {
+      expect((await checkPlatform(site, registry, noAge)).verdict, site).toBe("known_app");
+    }
+    const link = await checkPlatform("trustwallet.page.link", registry, noAge);
+    expect(link.verdict).toBe("not_tracked");
+    expect(link.headline).toBe("Uses Trust Wallet's name on Firebase Dynamic Links, but isn't trustwallet.com.");
+  });
+
+  it("calls a brand made plural fake only when the domain is new", async () => {
+    expect((await checkPlatform("kucoins.com", registry, async () => 30)).verdict).toBe("impersonation");
+    expect((await checkPlatform("kucoins.com", registry, noAge)).verdict).toBe("lookalike");
+    expect((await checkPlatform("paribus.co", registry, async () => 3000)).verdict).not.toBe("impersonation");
+  });
+});

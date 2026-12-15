@@ -19,7 +19,8 @@ import app.reved.net.SafetyAlert
 
 /**
  * Breach alerts and the weekly summary, both delivered as quiet notifications. A breach notifies
- * when it touches an app on this phone or anything on Solana; the rest wait on the Alerts tab.
+ * when it touches an app on this phone, or when it's a big one on Solana; the rest wait on the
+ * Alerts tab.
  */
 object SafetyAlerts {
     fun installed(pm: PackageManager, pkg: String) = runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
@@ -46,11 +47,17 @@ object SafetyAlerts {
     }
 
     /**
-     * New alerts worth a notification: an app on this phone, or Solana. At most three at once,
-     * the ones on this phone first, so a busy news day doesn't bury the one that matters.
+     * New alerts worth a notification: one that hit an app on this phone, or a big one on Solana
+     * (a hand-written alert, or headlines naming $1 million or more lost). A small exploit at a
+     * protocol most people never used waits on the Alerts tab. At most three at once, the ones on
+     * this phone first, so a busy news day doesn't bury the one that matters.
      */
     fun toNotify(alerts: List<SafetyAlert>, seen: Set<String>): List<SafetyAlert> =
-        alerts.filter { it.id !in seen && (it.onPhone || it.solana) }.sortedByDescending { it.onPhone }.take(3)
+        alerts.filter { it.id !in seen && (it.onPhone || it.solana && (!it.fromNews || (it.lossUsd ?: 0.0) >= BIG_LOSS_USD)) }
+            .sortedByDescending { it.onPhone }.take(3)
+
+    /** A Solana incident this big notifies every phone. */
+    const val BIG_LOSS_USD = 1_000_000.0
 
     /** Once a week, what Rede did. Skipped when nothing happened at all. */
     fun weeklyIfDue(context: Context, now: Long = System.currentTimeMillis()) {

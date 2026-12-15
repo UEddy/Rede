@@ -27,6 +27,8 @@ export interface SafetyAlert {
   packages: string[];
   /** It hit something on Solana, so every Seeker owner hears about it, app or no app. */
   solana?: boolean;
+  /** The largest loss in dollars its headlines name, if any. Small ones on Solana don't notify everyone. */
+  lossUsd?: number;
   /** Picked up from the news feed (news.ts), not written by hand. */
   fromNews?: boolean;
   sources: { name: string; url: string }[];

@@ -125,9 +125,23 @@ class ScreenshotTest {
         currency = "usd",
         serverNow = vaultNow,
     )
-    // Two of the API's alerts (server/src/alerts.ts), SafePal marked as installed.
+    // Three of the API's alerts (server/src/alerts.ts), SafePal marked as installed, and Hylo on Solana.
     private val alerts = AlertsFeed(
         listOf(
+            SafetyAlert(
+                "hylo-2026-earn-pool", "2026-12-11", "Hylo",
+                "Hylo, a Solana stablecoin protocol, lost about \$5.2 million to an exploit",
+                "An attacker used flash loans to push up the price of hyloSOL for a few seconds and drained about 9.86 million hyUSD from Hylo's Earn Pool, netting about \$5.2 million. hyUSD fell below \$1. Hylo paused the protocol and offered the attacker a 10% bounty to return the rest.",
+                listOf(
+                    "If you hold hyUSD or hyloSOL, or had funds in the Earn Pool, follow Hylo's official account for what happens next.",
+                    "Hylo won't send you a refund link. A \"claim your compensation\" page asks you to sign a transaction that empties your wallet.",
+                ),
+                listOf("\"Hylo compensation\" or \"hyUSD refund\" claim sites"),
+                emptyList(),
+                listOf("The Block" to "https://theblock.co", "Cointelegraph" to "https://cointelegraph.com"),
+                short = "Hylo exploited on Solana",
+                solana = true,
+            ),
             SafetyAlert(
                 "safepal-2026-orders", "2026-11-28", "SafePal",
                 "SafePal customers' names and addresses leaked, and scammers are using them",
@@ -301,7 +315,7 @@ class ScreenshotTest {
         compose.mainClock.advanceTimeBy(1_500)
     }) {
         val reported = fakeBinance.copy(
-            reasons = fakeBinance.reasons + "Reported as a scam by 3 Seeker owners (a Seeker Genesis Token or 1,000 SKR each). Reports are what people saw, not proof.",
+            reasons = fakeBinance.reasons + "Reported as a scam by 2 Seeker owners with a Genesis Token and 1 wallet holding 1,000 SKR. Reports are what people saw, not proof, and one person can hold several SKR wallets.",
             reports = 3,
         )
         CheckScreen(signedIn.copy(seeker = Load.Ready(seeker), checkPrefill = CheckPrefill("binance-support.net"), platform = Load.Ready(reported)), CheckMode.Site, pad, {}, {})

@@ -734,7 +734,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val r = runCatching { api.report(target) }
         _state.update { s ->
             s.copy(report = r.fold(
-                { n -> Load.Ready("Reported. ${if (n == 1) "You're the first to report it" else "It has $n reports now"}, and people who check it see them.") },
+                { n -> Load.Ready("Reported. ${if (n == 1) "You're the first to report it, and people who check it now see that." else "It has $n reports now, and people who check it see them."}") },
                 { Load.Failed(it.message ?: "Couldn't send the report.") },
             ))
         }

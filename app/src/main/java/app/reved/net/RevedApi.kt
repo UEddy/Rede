@@ -528,6 +528,8 @@ data class SafetyAlert(
     val solana: Boolean = false,
     /** Picked up from CoinGecko's news feed as it broke, not written by hand. */
     val fromNews: Boolean = false,
+    /** The largest loss its headlines name, in dollars, if any. */
+    val lossUsd: Double? = null,
 )
 
 data class AlertsFeed(val alerts: List<SafetyAlert>, val basics: List<String>) {
@@ -545,6 +547,7 @@ data class AlertsFeed(val alerts: List<SafetyAlert>, val basics: List<String>) {
                         short = a.optString("short").ifBlank { a.getString("title") },
                         solana = a.optBoolean("solana", false),
                         fromNews = a.optBoolean("fromNews", false),
+                        lossUsd = a.optDouble("lossUsd").takeIf { !it.isNaN() },
                     )
                 },
                 j.optJSONArray("basics").strings(),

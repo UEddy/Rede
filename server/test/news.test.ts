@@ -3,7 +3,7 @@ import { createApp } from "../src/app.js";
 import { ALERTS } from "../src/alerts.js";
 import { CoinGecko } from "../src/coingecko.js";
 import { memoryLedger } from "../src/ledger.js";
-import { newsAlerts, pollNews, storyOf, type NewsItem } from "../src/news.js";
+import { lossOf, newsAlerts, pollNews, storyOf, type NewsItem } from "../src/news.js";
 import { mockFetch, RECORDED_AT } from "./mock.js";
 
 const item = (title: string, coins: string[] = [], source = "Crypto.news", at = "2026-12-15T08:05:08Z"): NewsItem => ({
@@ -23,6 +23,13 @@ describe("breaches from the news", () => {
       ["Lavarage exploited on Solana, attacker drains lending pools", ["solana"], "Lavarage", "exploited"],
       ["THE BLOCK: OmniPair V1 exploit drains $155K", [], "OmniPair", "exploited"],
       ["Phantom users report drained wallets after fake update", [], "Phantom", "funds stolen"],
+      // The biggest incidents read like tallies ("billion", "largest") but aren't.
+      ["Bybit hacked for $1.5 billion in largest crypto heist ever", [], "Bybit", "hacked"],
+      ["Bybit suffers $1.4 billion exploit as ETH cold wallet is drained", [], "Bybit", "exploited"],
+      ["Upbit hot wallet hacked: $36M in Solana tokens moved", [], "Upbit", "hacked"],
+      ["Record $200M hack hits Solana lender Kamino", [], "Kamino", "hacked"],
+      // A breach at a crypto app is crypto news without the word.
+      ["Coinbase says customer data leaked", [], "Coinbase", "data breach"],
     ];
     for (const [title, coins, who, kind] of cases) {
       const s = storyOf(item(title, coins));
@@ -32,6 +39,11 @@ describe("breaches from the news", () => {
     expect(storyOf(item("Phantom users report drained wallets after fake update"))!.packages).toEqual(["app.phantom"]);
     expect(storyOf(item("Lavarage exploited on Solana, attacker drains lending pools"))!.solana).toBe(true);
     expect(storyOf(item("Etherscan Detects Unauthorized Access to Some of Its Servers", ["ethereum"]))!.solana).toBe(false);
+    expect(lossOf("Bybit hacked for $1.5 billion")).toBe(1.5e9);
+    expect(lossOf("CertiK: OmniPair Hack Causes About $155,000 in Losses")).toBe(155_000);
+    expect(lossOf("Hacker nets $5.2M from Hylo, $9.86M drained")).toBe(9.86e6);
+    expect(lossOf("OmniPair V1 exploit drains $155K")).toBe(155_000);
+    expect(lossOf("Lavarage hacked")).toBeNull();
   });
 
   it("leaves out tallies, arrests, follow-ups, other languages and breaches outside crypto", () => {
@@ -42,6 +54,8 @@ describe("breaches from the news", () => {
       ["North Korea Crypto Theft Hits $7.4 Billion, Outpaces Foreign Trade", ["bitcoin"]],
       ["French prosecutors uncover €48M crypto scam with 2,600 victims", []],
       ["Binance hacker selling ETH after October theft", ["ethereum"]],
+      ["Binance Hacker Sold $38 Million in ETH, Lookonchain Says", []],
+      ["PeckShield: Associated wallets of the Binance attacker transferred out 14,000 ETH", []],
       ["Hylo offers 10% bounty to recover funds after $9.86M Solana exploit", ["solana"]],
       ["DOJ filings: Akira ransomware is Conti reborn, with five names and $400M in US ransoms", []],
       ["Bitcoin falls below $45K as tech sell-off spreads to Asia", ["bitcoin"]],
@@ -75,6 +89,21 @@ describe("breaches from the news", () => {
     expect(a).toMatchObject({ date: "2026-12-15", short: "Lavarage: exploited", solana: true, fromNews: true });
     expect(a.sources.map((s) => s.name)).toEqual(["PANews", "The Block"]);
     expect(a.what).toMatch(/hasn't checked the details by hand/);
+  });
+
+  it("keeps a second incident at the same company apart from the first", async () => {
+    const ledger = memoryLedger(() => RECORDED_AT);
+    const pages: Record<number, NewsItem[]> = {
+      1: [
+        { ...item("Phantom users report drained wallets after fake update", [], "The Block", "2026-12-15T07:00:00Z"), url: "https://example.com/b" },
+        { ...item("Phantom wallets drained through a fake extension", [], "Decrypt", "2026-12-02T07:00:00Z"), url: "https://example.com/a" },
+      ],
+    };
+    const cg = new CoinGecko({ apiKey: "k", fetch: mockFetch([[/\/news\?/, (u: string) => pages[Number(new URL(u).searchParams.get("page"))] ?? []]]) });
+    await pollNews(cg, ledger);
+    const alerts = await newsAlerts(ledger, []);
+    expect(alerts.map((a) => [a.who, a.date]).sort()).toEqual([["Phantom", "2026-12-02"], ["Phantom", "2026-12-15"]]);
+    expect(new Set(alerts.map((a) => a.id)).size).toBe(2);
   });
 
   it("serves news alerts with the hand-written ones and credits CoinGecko", async () => {

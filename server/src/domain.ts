@@ -129,7 +129,7 @@ const BAIT_WORDS = [
   "account", "accounts", "team", "center", "centre", "care", "live", "hub", "portal", "update", "security",
   "safe", "validate", "sync", "now", "fix", "pay", "rewards", "claims", "airdrops", "wallets", "network",
   "recover", "rescue", "dispute", "kyc", "migrate", "migration", "rectify", "synchronize", "whitelist",
-  "genesis", "sgt",
+  "genesis", "sgt", "grant", "grants", "bounty", "bounties", "payout", "compensation",
 ];
 
 /** Folded the same way as the names they're looked for in ("claim" reads as "ciaim"). */
@@ -145,7 +145,7 @@ const STRONG_BAIT = [
   "claim", "claims", "bonus", "recovery", "unlock", "restore", "refund", "giveaway", "reward", "rewards",
   "presale", "auth", "secure", "official", "service", "desk", "account", "validate", "sync", "drop", "connect",
   "recover", "rescue", "dispute", "kyc", "migrate", "migration", "rectify", "synchronize", "whitelist",
-  "genesis", "sgt",
+  "genesis", "sgt", "grant", "grants", "bounty", "bounties", "payout", "compensation",
 ].map((w) => foldHomoglyphs(w));
 
 /** The brand's own address written into the name: gate-io, jup-ag, cryptocom, pump-fun. */
@@ -159,7 +159,7 @@ const ADDRESS_PARTS = ["io", "com", "ag", "fun", "so", "xyz", "net", "org", "tra
 export const ORDINARY_NAMES = new Set([
   "crypto", "gate", "gemini", "bullish", "backpack", "phantom", "ledger", "exodus", "orca", "pump", "tensor",
   "marinade", "drift", "seeker", "squads", "kraken", "jupiter", "meteora", "kamino", "jito",
-  "solana", "tether", "usdt", "usdc",
+  "solana", "tether", "usdt", "usdc", "bonk",
 ]);
 
 export interface LookalikeMatch {
@@ -313,6 +313,9 @@ export function imitates(label: string, brand: string, ordinary = ORDINARY_NAMES
   const fl = foldHomoglyphs(l);
   const fb = foldHomoglyphs(b);
   if (fl === fb) return { brand, reason: "homoglyph", distance: 0 };
+  // The brand made plural: kucoins. Not on everyday words (gates, drifts), and only Fake when
+  // the domain is new, since real names end that way too (paribus next to Paribu).
+  if (!ordinary && fb.length >= 5 && fl === `${fb}s`) return { brand, reason: "typo", distance: 1, weak: true };
 
   // Typo shapes, keeping the first letter as typosquats do, and never on a name that is the
   // start of the brand (bing for BingX, zoom for Zoomex).

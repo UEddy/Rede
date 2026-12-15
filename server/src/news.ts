@@ -33,11 +33,14 @@ interface Story {
   at: string;
   solana: boolean;
   packages: string[];
+  lossUsd?: number | null;
 }
 
 const DAY_MS = 86_400_000;
+/** Stories this close together about the same company are one incident; further apart, two. */
+const SAME_INCIDENT_MS = 3 * DAY_MS;
 const KEEP_MS = 21 * DAY_MS;
-const INDEX = "news:incidents";
+const INDEX = "news:v2:incidents";
 
 /** What happened, from the headline's words. The first that matches names the alert. */
 const KINDS: [RegExp, string][] = [
@@ -50,9 +53,16 @@ const KINDS: [RegExp, string][] = [
   [/\battack(s|ed)?\b/i, "attacked"],
 ];
 
-/** Tallies, explainers and follow-ups to an older theft: news, but nothing to act on today. */
+/**
+ * Tallies, explainers, arrests and follow-ups to an older theft: news, but nothing to act on
+ * today. Size words aren't here: "Bybit hacked for $1.5 billion in largest heist ever" is an
+ * incident. A tally is the losses or thefts of a period ("hack losses hit $9 billion in 2026").
+ */
 const NOT_AN_INCIDENT =
-  /\bbillion\b|\bin 20\d\d\b|\bthis year\b|\byear\b|\bso far\b|\bquarter|\bmonthly\b|\bweekly\b|\breport(s|ed)? (shows|finds)\b|\blosses (hit|top|reach|fell|fall|drop|rise|rose)|\brecord\b|\btop \d+|\bbiggest\b|\blargest\b|\bhistory\b|\bguide\b|\bhow to\b|\bexplained\b|\bwhat is\b|\blessons\b|\bquantum\b|\bprosecutor|\barrest|\bcharged\b|\bsentenced?\b|\bextradit|\bindict|\bcourt\b|\bDOJ\b|\blaunder|\bransomware\b|\bselling\b|\bsells\b|\bsold\b|\bmoves?\b|\bmoved\b|\bbounty\b|\brefund|\breimburs|\bcompensat|\breturn(s|ed)?\b|\brecover/i;
+  /\b(theft|thefts|losses|hacks|exploits) (hit|hits|top|tops|reach|reaches|total|totals|totaled|surge|surges|soar|soars|fell|fall|falls|drop|drops|rise|rises|rose|climb|climbs)\b|\bin 20\d\d\b|\bthis year\b|\bso far\b|\bquarter|\bmonthly\b|\bweekly\b|\bannual\b|\breports? (shows?|finds?)\b|\btop \d+|\bguide\b|\bhow to\b|\bexplained\b|\bwhat is\b|\blessons\b|\bquantum\b|\bprosecutor|\barrest|\bcharged\b|\bsentenced?\b|\bextradit|\bindict|\bcourt\b|\bDOJ\b|\bransomware\b|\bbounty\b|\brefund|\breimburs|\bcompensat|\brecover/i;
+
+/** What the thief did next with money stolen earlier: "Binance hacker sells $38M in ETH". */
+const FOLLOW_UP = /\b(hackers?|attackers?|exploiters?|thie(f|ves))\b.*\b(sells?|sold|selling|launder\w*|bridges?|bridged|swaps?|swapped|moves?|moved|transfers?|transferred|returns?|returned)\b/i;
 
 /** Crypto at all: breaches at bookshops and payroll vendors are left out. */
 const CRYPTO =
@@ -93,6 +103,7 @@ const NOT_A_NAME = new Set(
     "solana ethereum bitcoin btc eth sol bnb chain base arbitrum polygon avalanche tron sui aptos ton xrp " +
     "protocol exchange wallet wallets bridge platform project hack hacked exploit exploited breach flaw ecosystem " +
     "suspected major popular leading decentralized lending stablecoin staking liquid perpetual perp mobile app " +
+    "record largest biggest massive huge another second third latest " +
     "north south korea korean lazarus us u.s. uk eu fbi sec doj over after how why what who when new " +
     "slowmist peckshield certik cyvers zachxbt blockaid scamsniffer scam sniffer hacken halborn lookonchain trm labs " +
     "chainalysis elliptic immunefi beosin cointelegraph coindesk decrypt bleepingcomputer"
@@ -105,8 +116,8 @@ const PREFIX = /^[A-Z][A-Z0-9 .&'-]{1,30}:\s+/;
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /** Who the headline is about, or null when it names nobody (then there's nothing to dedupe on). */
-export function subjectOf(title: string): { who: string; packages: string[] } | null {
-  for (const [re, who, packages] of APPS) if (re.test(title)) return { who, packages };
+export function subjectOf(title: string): { who: string; packages: string[]; app?: boolean } | null {
+  for (const [re, who, packages] of APPS) if (re.test(title)) return { who, packages, app: true };
   for (const raw of title.split(/\s+/)) {
     const w = raw.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.]+$/gu, "").replace(/'s$/i, "").replace(/\.$/, "");
     if (w.length < 3 || !/^\p{Lu}/u.test(w) || /^\p{Lu}+$/u.test(w) && w.length > 5) continue;
@@ -123,12 +134,13 @@ export function storyOf(item: NewsItem): Story | null {
   // The feed mixes in other languages; alerts are written in English.
   if (/[^\x00-ɏ -⁯€]/.test(title)) return null;
   const kind = KINDS.find(([re]) => re.test(title))?.[1];
-  if (!kind || NOT_AN_INCIDENT.test(title)) return null;
+  if (!kind || NOT_AN_INCIDENT.test(title) || FOLLOW_UP.test(title)) return null;
   const coins = item.related_coin_ids ?? [];
-  // An exploit or drained funds is a crypto story in this feed; a breach or a flaw may not be.
-  if (coins.length === 0 && kind !== "exploited" && kind !== "funds stolen" && !CRYPTO.test(title)) return null;
   const subject = subjectOf(title);
   if (!subject) return null;
+  // An exploit or drained funds is a crypto story in this feed, and so is anything at a crypto
+  // app; a breach or a flaw elsewhere may not be.
+  if (coins.length === 0 && kind !== "exploited" && kind !== "funds stolen" && !subject.app && !CRYPTO.test(title)) return null;
   return {
     who: subject.who,
     kind,
@@ -138,7 +150,20 @@ export function storyOf(item: NewsItem): Story | null {
     at: item.posted_at,
     solana: coins.includes("solana") || SOLANA.test(title),
     packages: subject.packages,
+    lossUsd: lossOf(title),
   };
+}
+
+/** The largest dollar amount in a headline ("$5.2 million", "$155K", "$1.5B"), or null. */
+export function lossOf(title: string): number | null {
+  let best: number | null = null;
+  for (const m of title.matchAll(/\$\s?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s?(billion|bn|b|million|mn|m|thousand|k)?\b/gi)) {
+    const n = Number(m[1].replace(/,/g, ""));
+    const unit = (m[2] ?? "").toLowerCase();
+    const v = n * (unit.startsWith("b") ? 1e9 : unit.startsWith("m") ? 1e6 : unit === "k" || unit === "thousand" ? 1e3 : 1);
+    if (Number.isFinite(v) && (best == null || v > best)) best = v;
+  }
+  return best;
 }
 
 /**
@@ -146,7 +171,7 @@ export function storyOf(item: NewsItem): Story | null {
  * far as the feed does (20 pages); after that, a few pages cover the time since the last read.
  */
 export async function pollNews(cg: CoinGecko, ledger: Ledger, pages?: number): Promise<number> {
-  const n = pages ?? ((await ledger.once("news:backfill", 365 * DAY_MS)) ? 20 : 4);
+  const n = pages ?? ((await ledger.once("news:v2:backfill", 365 * DAY_MS)) ? 20 : 4);
   let kept = 0;
   for (let page = 1; page <= n; page++) {
     let items: NewsItem[];
@@ -159,9 +184,9 @@ export async function pollNews(cg: CoinGecko, ledger: Ledger, pages?: number): P
     for (const item of items) {
       const s = item && typeof item.title === "string" && typeof item.url === "string" ? storyOf(item) : null;
       if (!s) continue;
-      const key = slug(s.who);
+      const key = await incidentKey(ledger, s);
       await ledger.add(INDEX, key, KEEP_MS);
-      await ledger.add(`news:incident:${key}`, JSON.stringify(s), KEEP_MS);
+      await ledger.add(`news:v2:incident:${key}`, JSON.stringify(s), KEEP_MS);
       kept++;
     }
   }
@@ -170,11 +195,28 @@ export async function pollNews(cg: CoinGecko, ledger: Ledger, pages?: number): P
 
 const day = (iso: string) => iso.slice(0, 10);
 
+/**
+ * Where a story is kept: with the incident it belongs to (same company, within three days of
+ * that incident's stories), or as a new incident named by company and day.
+ */
+async function incidentKey(ledger: Ledger, s: Story): Promise<string> {
+  const who = slug(s.who);
+  const at = Date.parse(s.at);
+  for (const key of await ledger.members(INDEX)) {
+    if (!key.startsWith(`${who}:`)) continue;
+    const near = (await ledger.members(`news:v2:incident:${key}`)).some((v) => {
+      try { return Math.abs(Date.parse((JSON.parse(v) as Story).at) - at) <= SAME_INCIDENT_MS; } catch { return false; }
+    });
+    if (near) return key;
+  }
+  return `${who}:${day(s.at)}`;
+}
+
 /** The incidents kept in the ledger, as alerts. Hand-written alerts about the same incident win. */
 export async function newsAlerts(ledger: Ledger, curated: SafetyAlert[]): Promise<SafetyAlert[]> {
   const out: SafetyAlert[] = [];
   for (const key of await ledger.members(INDEX)) {
-    const stories = (await ledger.members(`news:incident:${key}`))
+    const stories = (await ledger.members(`news:v2:incident:${key}`))
       .map((v) => { try { return JSON.parse(v) as Story; } catch { return null; } })
       .filter((s): s is Story => s != null)
       .sort((a, b) => a.at.localeCompare(b.at));
@@ -187,7 +229,7 @@ export async function newsAlerts(ledger: Ledger, curated: SafetyAlert[]): Promis
     if (sameAsCurated) continue;
     const sources = [...new Map(stories.map((s) => [s.url, { name: s.source, url: s.url }])).values()].slice(0, 4);
     out.push({
-      id: `news-${key}-${date}`,
+      id: `news-${key.replace(":", "-")}`,
       date,
       who: first.who,
       title: first.title,
@@ -206,6 +248,7 @@ export async function newsAlerts(ledger: Ledger, curated: SafetyAlert[]): Promis
       ],
       packages: [...new Set(stories.flatMap((s) => s.packages))],
       solana: stories.some((s) => s.solana),
+      lossUsd: Math.max(0, ...stories.map((s) => s.lossUsd ?? 0)) || undefined,
       fromNews: true,
       sources,
     });

@@ -49,7 +49,13 @@ export const KNOWN_APPS: KnownApp[] = [
   // Rede's own website and API, which sit on free hosts until it has its own domain.
   { name: "Rede", kind: "app", domains: ["tryrede.vercel.app", "reved-api.eddyudotong.workers.dev"], labels: [], what: "this scam checker" },
   { name: "Solana Mobile", kind: "app", domains: ["solanamobile.com"], labels: ["solanamobile", "seeker", "skr"], what: "the maker of the Seeker phone and SKR" },
-  { name: "Solana", kind: "app", domains: ["solana.com", "solana.org"], labels: ["solana"], what: "the Solana network's own site" },
+  { name: "Solana", kind: "app", domains: ["solana.com"], labels: ["solana"], what: "the Solana network's own site" },
+  { name: "Revolut", kind: "app", domains: ["revolut.com"], labels: ["revolut"], what: "a bank app that also sells crypto" },
+  { name: "Cash App", kind: "app", domains: ["cash.app"], labels: ["cashapp"], what: "a payments app that also sells bitcoin" },
+  { name: "Solana Foundation", kind: "app", domains: ["solana.org"], labels: ["solanafoundation"], what: "the Solana Foundation's site, which runs its grants" },
+  { name: "Superteam", kind: "app", domains: ["superteam.fun"], labels: ["superteam"], what: "Solana's builder community, whose Earn board pays bounties" },
+  { name: "Bonk", kind: "app", domains: ["bonkcoin.com"], labels: ["bonk"], what: "the BONK coin's own site" },
+  { name: "dogwifhat", kind: "app", domains: ["dogwifcoin.org"], labels: ["dogwifhat", "dogwifcoin"], what: "the WIF coin's own site" },
   // Sites people check prices and transactions on: real ones shouldn't read as unknown.
   { name: "CoinGecko", kind: "app", domains: ["coingecko.com"], labels: ["coingecko"], what: "a crypto price site" },
   { name: "GeckoTerminal", kind: "app", domains: ["geckoterminal.com"], labels: ["geckoterminal"], what: "a crypto price site" },
@@ -113,6 +119,7 @@ export const KNOWN_APPS: KnownApp[] = [
   { name: "Atlassian", kind: "app", domains: ["atlassian.net"], labels: [], what: "a work tools service", userContent: true, tenant: true },
   { name: "Statuspage", kind: "app", domains: ["statuspage.io"], labels: [], what: "a status page service", userContent: true, tenant: true },
   // Short links hide where they go.
+  { name: "Firebase Dynamic Links", kind: "app", domains: ["page.link"], labels: [], what: "Google's link service that apps used for their own links (shut down in 2025)", userContent: true, tenant: true },
   { name: "Bitly", kind: "app", domains: ["bit.ly", "bitly.com"], labels: [], what: "a link shortener", userContent: true, shortener: true },
   { name: "TinyURL", kind: "app", domains: ["tinyurl.com"], labels: [], what: "a link shortener", userContent: true, shortener: true },
   { name: "Google Forms", kind: "app", domains: ["forms.gle"], labels: [], what: "a form maker", userContent: true },
