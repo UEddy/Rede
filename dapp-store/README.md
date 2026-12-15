@@ -24,7 +24,7 @@ Cool-off Vault. Move the SOL you are saving into a Squads v4 vault that your own
 
 Breach alerts and your week. After a hack or leak, Rede says what happened, what to do and which fake messages to expect. New incidents are picked up from CoinGecko's news within the hour, and a big one on Solana, or one in an app on your phone, arrives as a notification. Once a week it shows what it checked and caught.
 
-Made for Seeker. Rede checks your Seeker Genesis Token on-chain, prices your SKR with CoinGecko, and marks any token in your wallet that pretends to be SKR. A Genesis Token or 1,000 SKR lets you report a scam site or wallet, and other people's checks then show the reports, Genesis Token holders and SKR wallets counted apart. A Genesis Token, or 1,000 SKR or more in your wallet, also gets you a Cool-off Vault with test SOL in it, even on a busy day.
+Made for Seeker. Rede checks your Seeker Genesis Token on-chain, prices your SKR with CoinGecko, and marks any token in your wallet that pretends to be SKR. A Genesis Token or 1,000 SKR lets you report a scam site or wallet, and other people's checks then show the reports, Genesis Token holders and SKR wallets counted apart. A Genesis Token also gets you a Cool-off Vault with test SOL in it, even on a busy day, and 1,000 SKR or more in your wallet moves you ahead of the shared daily limit.
 
 Message text, email text and screenshots stay on your phone. There are no accounts, ads or analytics.
 

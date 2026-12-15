@@ -120,7 +120,7 @@ fun GuardScreen(
             IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
             Text("Set up your guard", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 20.dp))
             Text(
-                "Rede steps in when a wallet opens at a risky moment. Your calls, apps and messages stay on this phone. Only a link’s site, a coin’s address or a quoted price is sent to be checked.",
+                "Rede steps in when a wallet opens at a risky moment. Your calls, apps and messages stay on this phone. Only a link’s site, a Solana address, or a coin with the price and date someone quoted is sent to be checked.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 6.dp),
@@ -137,7 +137,7 @@ fun GuardScreen(
                 Step(3, "Keep the guard running", "A quiet notification while it’s on.", guard.notifications, next = next == 3, optional = false) {
                     if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                Step(4, "Check chats and email", "Notification access. Messages stay on the phone.", guard.chats, next = next == 4, optional = false, more = "Rede reads chat and email apps only, spots pushy messages on this phone, and checks links, tokens and quoted profits against CoinGecko by itself. Only a site’s name, or a coin with its price, leaves the phone. Never the message.") {
+                Step(4, "Check chats and email", "Notification access. Messages stay on the phone.", guard.chats, next = next == 4, optional = false, more = "Rede reads chat and email apps only, spots pushy messages on this phone, and checks links, tokens and quoted profits against CoinGecko by itself. Only a link’s site, a Solana address, or a coin with the price and date someone quoted leaves the phone. Never the message.") {
                     open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 }
                 if (!guard.chats && Build.VERSION.SDK_INT >= 33 && guard.usageAccess) RestrictedSettingsHelp(step = 4)
@@ -332,7 +332,7 @@ private fun TrustedCard(guard: GuardStatus, onSave: (String, String) -> Unit, mo
     }
 }
 
-/** F3: remote-control apps that are installed right now. */
+/** Remote-control apps that are installed right now. */
 @Composable
 fun RemoteAccessCard(apps: Map<String, String>, modifier: Modifier = Modifier) {
     val context = LocalContext.current

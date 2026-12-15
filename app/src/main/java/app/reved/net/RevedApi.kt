@@ -45,7 +45,7 @@ class RevedApi(private val baseUrl: () -> String, private val checker: () -> Str
     /** A Seeker owner's report of a site or a Solana address as a scam; answers how many have reported it. */
     suspend fun report(target: String): Int = post("/v1/report", JSONObject().put("target", target)).getInt("reports")
 
-    /** F6: only the numbers read from a screenshot are sent, never the picture. */
+    /** Only the numbers read from a screenshot are sent, never the picture. */
     suspend fun claims(claims: List<ProfitClaim>): ClaimsResult {
         val arr = JSONArray()
         claims.forEach { c ->
@@ -64,10 +64,10 @@ class RevedApi(private val baseUrl: () -> String, private val checker: () -> Str
     }
 
 
-    // F8: the Cool-off Vault (Squads v4, devnet). The API builds and pays for each transaction;
+    // The Cool-off Vault (Squads v4, devnet). The API builds and pays for each transaction;
     // this phone signs it as a vault member.
 
-    /** F7: a Solana token someone is pushing, checked with CoinGecko's onchain data. */
+    /** A Solana token someone is pushing, checked with CoinGecko's onchain data. */
     /** A coin offered in a chat at the seller's price: only the ticker and that price are sent. */
     suspend fun offer(asset: String, priceUsd: Double, currency: String): OfferCheck =
         OfferCheck.from(get("/v1/offer?asset=${enc(asset)}&price=${enc(java.math.BigDecimal(priceUsd).round(java.math.MathContext(6)).toPlainString())}&currency=${enc(currency)}"))
@@ -265,12 +265,11 @@ data class SeekerStatus(
 
 /**
  * A vault the server just made. [grant] says whether it put free test SOL in: "genesis" (for a
- * Seeker Genesis Token holder), "allowance" (today's free allowance), "used" (this wallet had
- * its free SOL already) or "none_left" (today's allowance is gone).
+ * Seeker Genesis Token holder), "skr" (for a wallet holding 1,000 SKR), "allowance" (today's free
+ * allowance), "used" (this wallet had its free SOL already) or "none_left" (today's allowance is
+ * gone).
  */
-data class NewVault(val multisig: String, val grant: String) {
-    val funded get() = grant == "genesis" || grant == "allowance"
-}
+data class NewVault(val multisig: String, val grant: String)
 
 enum class Tone { Safe, Caution, Danger, Neutral }
 

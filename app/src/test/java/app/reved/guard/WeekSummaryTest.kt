@@ -21,9 +21,16 @@ class WeekSummaryTest {
         assertEquals(1, w.caught)
         assertEquals("Rede caught 1 thing this week", w.headline)
         assertEquals(
-            listOf("1 fake site in your messages", "1 pause before a wallet or vault payment", "2 links and screenshots checked against CoinGecko"),
+            listOf("1 fake site in your messages", "1 pause before a wallet or vault payment", "2 checks against CoinGecko"),
             w.lines,
         )
+    }
+
+    @Test
+    fun `a risky coin or wallet has its own bullet in the headline's count`() {
+        val w = WeekSummary.of(listOf(ProtectionEvent.TokenCaught to now, ProtectionEvent.PushyMessage to now), now)
+        assertEquals("Rede caught 2 things this week", w.headline)
+        assertEquals(listOf("1 risky coin or wallet", "1 pushy message"), w.caughtLines)
     }
 
     @Test

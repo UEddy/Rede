@@ -22,7 +22,7 @@ sealed interface Reason {
     /** A remote-control app was in use recently. */
     data class RemoteAccess(val app: String) : Reason
 
-    /** A chat message matched a pressure pattern (F2). */
+    /** A chat message matched a pressure pattern. */
     data class Chat(val app: String, val quote: String, val why: String = "") : Reason
 
     /** The person started a cool-off and it hasn't ended. */

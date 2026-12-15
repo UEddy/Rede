@@ -1,6 +1,6 @@
 /**
- * Counters and one-time keys that must hold across every Worker instance: sign-in nonces,
- * the withdrawal limit, and the free test SOL a new vault gets. In production one Durable
+ * What must hold across every Worker instance: sign-in nonces, the abuse limits, the free test
+ * SOL a new vault gets, Seeker owners' reports, vault lookups and breach headlines from the news. In production one Durable
  * Object keeps them; tests and the local Node server use the in-memory version.
  */
 export interface Ledger {

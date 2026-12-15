@@ -23,8 +23,8 @@ import java.util.Locale
 /**
  * Checks what arrives in your chats without you pasting anything: every link is compared with
  * the exchanges CoinGecko tracks, and every "profit" quoted in a message is compared with
- * CoinGecko's price history. Only a link's domain, or a coin with its price and date, leave the
- * phone; the message itself never does.
+ * CoinGecko's price history. Only a link's site, a Solana address, or a coin with the price and
+ * date someone quoted leaves the phone; the message itself never does.
  *
  * A link that imitates an exchange, or profits that never happened, raise a notification at once
  * and count as pressure, so opening a wallet in the next hour shows the warning.
@@ -70,7 +70,6 @@ object ChatScanner {
         else -> null
     }
 
-    /** The message's own price for the token it pushes, if far from CoinGecko's live price. */
     private val address = Regex("[1-9A-HJ-NP-Za-km-z]{32,44}")
 
     /**
@@ -82,6 +81,7 @@ object ChatScanner {
             PressureRules.mints(text).isNotEmpty() || ProfitClaims.offer(text) != null
         )
 
+    /** The message's own price for the token it pushes, if far from CoinGecko's live price. */
     fun tokenPriceGap(text: String, r: TokenCheck): String? {
         val live = r.priceUsd ?: return null
         val quoted = ProfitClaims.quotedUsdPrice(text) ?: return null
@@ -138,7 +138,7 @@ object ChatScanner {
             }
         }
 
-        // F7: a token pushed in the chat, checked with CoinGecko's onchain data.
+        // A token pushed in the chat, checked with CoinGecko's onchain data.
         for (mint in PressureRules.mints(text)) {
             if (!force && now - prefs.getLong("seen.$mint", 0) < RECHECK_MS || !allowed()) continue
             val r = runCatching { api.token(mint, store.currency ?: "usd") }.getOrNull() ?: run { failed = true; null } ?: continue

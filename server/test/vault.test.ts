@@ -72,7 +72,7 @@ function phoneSigns(p: { message: string }, k: Keypair) {
   return Buffer.from(ed25519.sign(Buffer.from(p.message, "base64"), k.secretKey.slice(0, 32))).toString("base64");
 }
 
-describe("cool-off vault on Squads v4 (F8)", () => {
+describe("cool-off vault on Squads v4", () => {
   let svm: LiteSVM;
   let chain: Chain;
   let payer: Keypair;

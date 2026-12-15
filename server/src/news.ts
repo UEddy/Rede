@@ -2,11 +2,11 @@
  * Breach alerts picked up from CoinGecko's news feed, so a hack reaches phones the same hour it's
  * reported instead of waiting for a hand-written alert. CoinGecko keeps only the latest 200
  * stories (a few hours), so the server reads the feed on a schedule (wrangler.toml crons) and
- * keeps what it finds in the ledger for three weeks.
+ * keeps what it finds in the ledger for three weeks (the 20 most recent incidents).
  *
  * Only headlines about a hack, breach, exploit or security flaw at a named crypto company or
- * project count. Market news, yearly loss tallies, arrests, and breaches outside crypto are left
- * out. Several outlets reporting one incident become one alert with several sources.
+ * project count. Market news, yearly loss tallies, arrests, rug pulls, and breaches outside crypto
+ * are left out. Several outlets reporting one incident become one alert with several sources.
  *
  * These alerts are headlines, not checked by hand: each says so and links the stories. The steps
  * are the ones that hold after any breach, since the scams that follow are the same.

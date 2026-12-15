@@ -6,7 +6,7 @@ import org.json.JSONArray
 
 /**
  * What Rede did for you, kept on the phone for five weeks: the weekly summary on Home and in a
- * Sunday notification. Only the kind of event and its time are stored, never a message or link.
+ * weekly notification. Only the kind of event and its time are stored, never a message or link.
  */
 enum class ProtectionEvent(val key: String) {
     LinkChecked("lc"), LinkCaught("lx"), ClaimsChecked("cc"), ClaimsCaught("cx"),
@@ -28,30 +28,33 @@ data class WeekSummary(val counts: Map<ProtectionEvent, Int>) {
             else -> "A quiet week. Nothing needed checking."
         }
 
-    /** One line per kind of thing that happened, most important first. */
-    val lines: List<String>
+    /** What Rede caught, one bullet each: these add up to the headline's count. */
+    val caughtLines: List<String>
         get() {
             val links = this[ProtectionEvent.LinkCaught]
             val claims = this[ProtectionEvent.ClaimsCaught]
+            val tokens = this[ProtectionEvent.TokenCaught]
             val pushy = this[ProtectionEvent.PushyMessage]
             return listOfNotNull(
                 "$links fake site${s(links)} in your messages".takeIf { links > 0 },
                 "$claims made-up profit${s(claims)}".takeIf { claims > 0 },
+                "$tokens risky coin${s(tokens)} or wallet${s(tokens)}".takeIf { tokens > 0 },
                 "$pushy pushy message${s(pushy)}".takeIf { pushy > 0 },
-                "$paused pause${s(paused)} before a wallet or vault payment".takeIf { paused > 0 },
-                "$checked link${s(checked)} and screenshot${s(checked)} checked against CoinGecko".takeIf { checked > 0 },
             )
         }
 
-    /** What Rede caught, one bullet each: these add up to the headline's count. */
-    val caughtLines: List<String>
-        get() = lines.filter { "pause" !in it && "checked against" !in it }
+    /** One line per kind of thing that happened, most important first. */
+    val lines: List<String>
+        get() = caughtLines + listOfNotNull(
+            "$paused pause${s(paused)} before a wallet or vault payment".takeIf { paused > 0 },
+            "$checked check${s(checked)} against CoinGecko".takeIf { checked > 0 },
+        )
 
     /** The quieter tally under the bullets. */
     val footer: String?
         get() = listOfNotNull(
             "$paused pause${s(paused)} before a payment".takeIf { paused > 0 },
-            "$checked link${s(checked)} and screenshot${s(checked)} checked".takeIf { checked > 0 },
+            "$checked check${s(checked)} against CoinGecko".takeIf { checked > 0 },
         ).joinToString(" · ").ifBlank { null }
 
     private fun s(n: Int) = if (n == 1) "" else "s"

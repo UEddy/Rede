@@ -29,8 +29,9 @@ import kotlinx.coroutines.launch
 import app.reved.vault.GuardianWatch
 
 /**
- * F1: watches for a wallet coming to the front while someone may be pushing you (a call, a
- * remote-control app, a pushy chat), and puts the warning over it. Runs only while the screen is on.
+ * Watches for a wallet coming to the front while someone may be pushing you (a call, a
+ * remote-control app, a pushy chat), and puts the warning over it. It checks the open app only
+ * while the screen is on, and follows calls always.
  */
 class GuardService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

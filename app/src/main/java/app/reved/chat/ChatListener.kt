@@ -19,12 +19,12 @@ import kotlinx.coroutines.launch
 import app.reved.guard.Packages
 
 /**
- * F2: reads notifications from chat and email apps only, runs [PressureRules] on the phone, and keeps the
+ * Reads notifications from chat and email apps only, runs [PressureRules] on the phone, and keeps the
  * latest match for an hour so opening a wallet shows the warning. [ChatScanner] checks links and
- * quoted profits automatically; only a link's domain or a coin's price and date leave the phone,
- * never the message.
+ * quoted profits automatically; only a link's site, a Solana address, or a coin with the price
+ * and date someone quoted leaves the phone, never the message.
  *
- * It also notices a remote-control app posting its "session active" notification (F3).
+ * It also notices a remote-control app posting its "session active" notification.
  */
 class ChatListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {

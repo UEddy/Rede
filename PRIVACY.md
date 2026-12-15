@@ -25,7 +25,7 @@ The server is the Rede API, which runs on Cloudflare Workers. It is the only ser
 | A signed sign-in message | You sign in with your wallet | To prove the wallet is yours. Rede never sees your keys |
 | Public keys (your wallet's, and your and your trusted person's Rede keys) and signed transactions | You use the Cool-off Vault | To build and send the vault's Solana transactions, and to tell a trusted person's phone when a withdrawal is waiting. Private keys never leave the phone |
 
-The server keeps no database of people. It caches CoinGecko answers for between a minute and a day (the list of exchanges for a day). To stop abuse of the free test SOL, it keeps a few counters in a Cloudflare Durable Object: whether a wallet (and a Seeker Genesis Token) already got its test SOL, for a year; how many test vaults were made today, in total, from each network address, by each Seeker Genesis Token and by SKR holders, and whether a wallet made one in the last 10 minutes; how many withdrawals a wallet started in the last hour; how many vault steps each network address sent in the last hour; which sites and Solana addresses Seeker owners reported as scams, for 90 days, with one keyed hash per reporting wallet or Genesis Token, and how many reports each made today; how many site, token, wallet, offer and profit checks came in the last 10 minutes, counted per signed-in wallet (with a shared cap per network address) or per network address when not signed in; and, for a year, which vaults name each trusted person's Rede key, so their phone can be told when a withdrawal is waiting, and which vaults each owner's wallet made, so a new phone can find them again. Wallet addresses, Rede keys, token addresses and network addresses in those counters are stored as keyed one-way hashes, never in the clear. Vault addresses are public on Solana already. Used sign-in codes are kept for 11 minutes so they can't be reused. There are no analytics, no ads, and no tracking.
+The server keeps no database of people. It caches CoinGecko answers for between a minute and a day (the list of exchanges for a day). It keeps a few records in a Cloudflare Durable Object: whether a wallet (and a Seeker Genesis Token) already got its test SOL, for a year; how many test vaults were made today, in total, from each network address, by each Seeker Genesis Token and by SKR holders, and whether a wallet made one in the last 10 minutes; how many withdrawals a wallet started in the last hour; how many vault steps each network address sent in the last hour; which sites and Solana addresses Seeker owners reported as scams, for 90 days, with one keyed hash per reporting wallet or Genesis Token, and how many reports each made today; how many site, token, wallet, offer and profit checks came in the last 10 minutes, counted per signed-in wallet (with a shared cap per network address) or per network address when not signed in; and, for a year, which vaults name each trusted person's Rede key, so their phone can be told when a withdrawal is waiting, and which vaults each owner's wallet made, so a new phone can find them again; and, for three weeks, breach headlines picked up from CoinGecko's news (no personal data). Wallet addresses, Rede keys, token addresses and network addresses in those counters are stored as keyed one-way hashes, never in the clear. Vault addresses are public on Solana already. Used sign-in codes are kept for 11 minutes so they can't be reused. There are no analytics, no ads, and no tracking.
 
 ## What Rede keeps on your phone
 
@@ -35,6 +35,7 @@ The server keeps no database of people. It caches CoinGecko answers for between 
 - A message whose check failed because the phone was offline, kept for up to an hour (at most 10) so the check can be tried again.
 - The last 12 things checked for you (the app, the site, token or coin, and the result), listed on the Check tab.
 - Which withdrawals from vaults you guard Rede already told you about, so it tells you once.
+- Which breach alerts it already told you about, when a remote-control app was last open, when your last call started and ended (never the number), and when you agreed to these terms.
 - A count of what Rede checked and caught in the last 35 days, used for the weekly summary. Only the kind of event and its time are kept, not the content.
 - The key that signs for your vault. It's encrypted with a key held in Android Keystore.
 
@@ -46,7 +47,7 @@ Uninstalling Rede deletes all of it.
 |---|---|
 | Notification access | To spot pressure and links in chat and email notifications |
 | Usage access | To see when a wallet app comes to the front |
-| Phone state | To tell whether a call is active |
+| Phone state (optional) | To notice calls on hold; without it, calls are noticed from the sound mode |
 | Display over other apps | To show the warning over your wallet |
 | Photos (optional) | To read new screenshots, pictures saved from chat apps and downloaded pictures. Camera folders are skipped |
 | Notifications | For warnings, breach alerts and the weekly summary |

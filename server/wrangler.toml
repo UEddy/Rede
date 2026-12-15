@@ -10,7 +10,7 @@ binding = "CF_VERSION_METADATA"
 [vars]
 SOLANA_RPC_MAINNET = "https://api.mainnet-beta.solana.com"
 SOLANA_RPC_DEVNET = "https://api.devnet.solana.com"
-SIWS_DOMAINS = "reved-api.eddyudotong.workers.dev,reved.pages.dev"
+SIWS_DOMAINS = "reved-api.eddyudotong.workers.dev"
 
 # The CoinGecko key is a secret, never a var:
 #   npx wrangler secret put COINGECKO_API_KEY
@@ -21,7 +21,7 @@ SIWS_DOMAINS = "reved-api.eddyudotong.workers.dev,reved.pages.dev"
 [triggers]
 crons = ["*/15 * * * *"]
 
-# One object keeps sign-in nonces, withdrawal limits and test SOL grants for every Worker instance.
+# One object keeps sign-in nonces, limits, test SOL grants, reports, vault lookups and news for every Worker instance.
 [[durable_objects.bindings]]
 name = "LEDGER"
 class_name = "Ledger"

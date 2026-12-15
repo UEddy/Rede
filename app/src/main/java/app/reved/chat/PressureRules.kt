@@ -1,7 +1,7 @@
 package app.reved.chat
 
 /**
- * F2: scam tactics in chat messages, read on the phone. No model, no network: every alert can say
+ * Scam tactics in chat messages, read on the phone. No model, no network: every alert can say
  * which tactic it saw, and the rules are measured against a labelled set of real scam scripts and
  * ordinary messages (app/src/test/resources/scams).
  *

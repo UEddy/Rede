@@ -5,14 +5,14 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
-    <!-- Pressure guard (F1, F3, F4). Each one is explained and asked for in the guard setup. -->
+    <!-- Pressure guard. Each one is explained and asked for in the guard setup. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-    <!-- Optional: read new screenshots and saved chat pictures on the phone (F6). -->
+    <!-- Optional: read new screenshots and saved chat pictures on the phone. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission
@@ -126,7 +126,7 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
-        <!-- F2: reads chat notifications on the phone only. Asked for in the guard setup. -->
+        <!-- Reads chat notifications on the phone only. Asked for in the guard setup. -->
         <service
             android:name=".chat.ChatListener"
             android:exported="true"

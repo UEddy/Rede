@@ -11,7 +11,7 @@ import {
 import * as multisig from "@sqds/multisig";
 
 /**
- * F8, the Cool-off Vault: the same pause as the guard, for savings, enforced on-chain.
+ * The Cool-off Vault: the same pause as the guard, for savings, enforced on-chain.
  *
  * Savings sit in a Squads v4 multisig on devnet with a time lock. Two members:
  *  - the owner (Rede on your phone): proposes, approves and executes withdrawals;

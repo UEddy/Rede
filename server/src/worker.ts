@@ -17,5 +17,5 @@ export default {
   },
 };
 
-// The Durable Object behind nonces, limits and test SOL grants (wrangler.toml).
+// The Durable Object behind nonces, limits, test SOL grants, reports, vault lookups and news (wrangler.toml).
 export { LedgerObject as Ledger } from "./ledger.js";

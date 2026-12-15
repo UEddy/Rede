@@ -1,6 +1,6 @@
 # Rede demo script (about 3 minutes)
 
-Record on a Seeker, or on any Android phone with Phantom or Solflare installed. The app has been tested end to end on an Android 17 phone with Phantom (see "Tested on a real phone" in the README). Three beats: a scam reaches the wallet, fake profits, and savings that can't be rushed. Spoken words are kept short on purpose: let the screens do the talking.
+Record on a Seeker, or on any Android phone with Phantom or Solflare installed. The app has been tested end to end on an Android 17 phone with Phantom (see "Tested on a real phone" in the README). Four beats: a scam reaches the wallet, fake profits, savings that can't be rushed, and breach alerts. Spoken words are kept short on purpose: let the screens do the talking.
 
 Before you start:
 
@@ -37,7 +37,7 @@ Each shot gives what to do, then what to say over it.
 
 **Say:** "Scammers show off profits. Rede reads new screenshots on the phone and checks them against CoinGecko's price history. SOL never traded at 182.40 that day. And next to the gain it claims, Rede shows how far SOL really moved since then."
 
-## 3. Savings that can't be rushed (1:40 to 2:50)
+## 3. Savings that can't be rushed (1:40 to 2:35)
 
 **Do:** Vault tab. Pick "2 min, to try it". Paste the second phone's Rede key as Ada's key, or leave it empty for a stand-in on this phone. Tap "Make my vault" and approve in your wallet. Show "Owner: Your wallet" and the value priced by CoinGecko.
 
@@ -46,6 +46,12 @@ Each shot gives what to do, then what to say over it.
 **Do:** Under "Take some out", tap "Start the wait" and approve it in your wallet. Tap "Send early": Solana runs the send as a dry run, with nothing to sign, and refuses. Then show Ada's phone (or the stand-in alert on this one): "A withdrawal is waiting". Cancel it there.
 
 **Say:** "I start a withdrawal. Sending it early? Solana refuses. Ada's phone was told by itself, and one tap from her cancels it."
+
+## 4. Breach alerts (2:35 to 2:50)
+
+**Do:** Home, then the Breach alerts card. Scroll past the newest alert, marked "On Solana", to SafePal, marked "On your phone" if SafePal is installed. Open it: what happened, what to do, the scam messages to expect.
+
+**Say:** "After a hack or a leak, the scam messages come next. Rede picks up new breaches from CoinGecko's news, tells me which ones touch my phone, and which fake messages to expect."
 
 ## Close (2:50 to 3:00)
 

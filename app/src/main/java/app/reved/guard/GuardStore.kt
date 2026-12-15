@@ -132,7 +132,7 @@ class GuardStore(context: Context) {
         get() = prefs.getString("apiBase", null)
         set(v) = prefs.edit { if (v == null) remove("apiBase") else putString("apiBase", v) }
 
-    /** The latest chat message that matched a pressure pattern (F2), kept on the phone for an hour. */
+    /** The latest chat message that matched a pressure pattern, kept on the phone for an hour. */
     var chatAt: Long
         get() = prefs.getLong("chatAt", 0)
         set(v) = prefs.edit { putLong("chatAt", v) }

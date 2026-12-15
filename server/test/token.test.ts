@@ -30,7 +30,7 @@ const routes: Route[] = [
 ];
 const cg = () => new CoinGecko({ allowPublicFallback: true, fetch: mockFetch(routes) });
 
-describe("checkToken (F7)", () => {
+describe("checkToken", () => {
   it("calls a minutes-old pump.fun token with almost no liquidity risky", async () => {
     const r = await checkToken(cg(), FRESH, "usd", AT);
     expect(r.verdict).toBe("risky");

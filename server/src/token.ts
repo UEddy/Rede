@@ -2,7 +2,7 @@ import { CoinGeckoError, type CoinGecko } from "./coingecko.js";
 import { isSolanaAddress } from "./wallet.js";
 
 /**
- * F7: is this token safe to buy? For a Solana token someone is pushing in a chat ("CA: …",
+ * Is this token safe to buy? For a Solana token someone is pushing in a chat ("CA: …",
  * a pump.fun link), reads CoinGecko's onchain data and says in plain words what a scammer
  * would rather you didn't see: how new its pools are, how little can be sold back, who holds
  * it, and whether its creator can still mint or freeze it.

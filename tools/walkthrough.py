@@ -172,9 +172,14 @@ class Video:
         big = ImageFont.truetype(FONT + "instrument_serif_regular.ttf", 200)
         w = dr.textlength("Rede", font=big)
         dr.text(((W - w) / 2, H / 2 - 170), "Rede", font=big, fill=WHITE)
-        small = ImageFont.truetype(FONT + "instrument_serif_italic.ttf", 70)
-        line = "Scams run on pressure."
-        w = dr.textlength(line, font=small)
+        line = "Real-time scam protection for Solana Seeker."
+        size = 70
+        while True:
+            small = ImageFont.truetype(FONT + "instrument_serif_italic.ttf", size)
+            w = dr.textlength(line, font=small)
+            if w <= W - 120:
+                break
+            size -= 2
         dr.text(((W - w) / 2, H / 2 + 60), line, font=small, fill=MINT)
         for i in range(n):
             self.emit(Image.blend(last, end, ease((i + 1) / n)))

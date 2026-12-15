@@ -5,7 +5,7 @@
     "ci": "npm run build",
     "test": "./gradlew test"
   },
-  "description": "Rede: real-time scam protection for Solana Seeker. Native Android app (Kotlin, Jetpack Compose, Seeker Connect), started from the kotlin-compose-minimal template.",
+  "description": "Rede: real-time scam protection for Solana Seeker. Native Android app (Kotlin, Jetpack Compose, Seeker Connect).",
   "displayName": "Rede",
   "keywords": [
     "android",

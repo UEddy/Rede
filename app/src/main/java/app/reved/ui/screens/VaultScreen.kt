@@ -81,7 +81,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import java.util.Locale
 
 /**
- * F8: the same pause as the guard, for savings, enforced on-chain. Every withdrawal waits, and
+ * The same pause as the guard, for savings, enforced on-chain. Every withdrawal waits, and
  * the trusted person can cancel it from their own phone.
  */
 @Composable

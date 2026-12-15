@@ -92,7 +92,7 @@ import app.reved.ui.theme.LocalVerdicts
 import app.reved.ui.theme.RevedTheme
 import kotlinx.coroutines.delay
 
-/** F4: the pause screen that appears over a wallet. Always dark, so it reads as a different moment. */
+/** The pause screen that appears over a wallet. Always dark, so it reads as a different moment. */
 class WarningActivity : ComponentActivity() {
     private val store by lazy { GuardStore(this) }
 

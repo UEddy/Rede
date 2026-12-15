@@ -10,7 +10,7 @@ Rede is a free app that looks for signs of scams on your phone. It reads chat an
 
 - **Not a guarantee.** Rede's checks are rules and public data. They miss some scams, and they sometimes flag ordinary messages. A warning means "look again", and no warning doesn't mean a site, token or person is safe.
 - **Not financial, legal or investment advice.** Prices, exchange lists and token data come from CoinGecko and Solana and can be late or wrong.
-- **Not a wallet or a bank.** Rede never holds your keys. Your wallet app signs what you approve. You are responsible for your wallet, your recovery phrase and what you sign.
+- **Not a wallet or a bank.** Rede never holds your wallet's keys, and your wallet app signs what you approve. If you choose a Rede key for the vault, it is made and kept on your phone only. You are responsible for your wallet, your recovery phrase and what you sign.
 - **Not a replacement for the police or your bank.** If you've lost money, contact your bank and report it to the police or your national fraud office.
 
 ## The Cool-off Vault

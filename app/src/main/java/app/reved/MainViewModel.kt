@@ -117,7 +117,7 @@ data class AppState(
     val checkPrefill: CheckPrefill? = null,
 )
 
-/** F8: the Cool-off Vault as the Vault tab shows it. */
+/** The Cool-off Vault as the Vault tab shows it. */
 data class VaultUi(
     /** Your vault, once made. */
     val multisig: String? = null,
@@ -141,7 +141,7 @@ data class VaultUi(
 
 data class CheckPrefill(val text: String, val mode: CheckMode = CheckMode.Site)
 
-/** F6: what Rede read from a screenshot and what CoinGecko's history says about it. */
+/** What Rede read from a screenshot and what CoinGecko's history says about it. */
 data class ScreenshotCheck(val read: List<ProfitClaim>, val result: ClaimsResult?, val source: String)
 
 /** What the guard setup and the Home card show. */
@@ -151,14 +151,14 @@ data class GuardStatus(
     val overlay: Boolean = false,
     val notifications: Boolean = false,
     val phone: Boolean = false,
-    /** Notification access for chat pressure (F2). */
+    /** Notification access for chat pressure. */
     val chats: Boolean = false,
     /** New screenshots and saved chat pictures are read automatically (photo access allowed). */
     val pictures: Boolean = false,
     /** The latest pushy message, as "App: quote", while it still counts. */
     val lastChat: String? = null,
     val wallets: List<String> = emptyList(),
-    /** Package → name of installed remote-control apps (F3). */
+    /** Package → name of installed remote-control apps. */
     val remoteAccess: Map<String, String> = emptyMap(),
     val trustedName: String = "",
     val trustedPhone: String = "",
@@ -659,7 +659,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { s -> s.copy(platform = r.fold({ Load.Ready(it) }, { Load.Failed(it.message ?: "Check failed.") })) }
     }
 
-    /** F6: read a shared or picked screenshot on the phone, then check its numbers. */
+    /** Read a shared or picked screenshot on the phone, then check its numbers. */
     fun checkScreenshot(uri: Uri) = checkPicture("your screenshot") { ScreenshotReader.read(getApplication(), uri) }
 
     /** The bundled example, so anyone can see the check work without a scam screenshot to hand. */
@@ -761,7 +761,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } ?: _state.update { if (it.alerts is Load.Ready) it else it.copy(alerts = Load.Failed("Couldn't load the latest alerts.")) }
     }
 
-    // F8: the Cool-off Vault.
+    // The Cool-off Vault.
 
 
     private fun updateVault(f: (VaultUi) -> VaultUi) = _state.update { it.copy(vault = f(it.vault)) }

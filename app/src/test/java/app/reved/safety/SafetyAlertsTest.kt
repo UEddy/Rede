@@ -20,7 +20,7 @@ class SafetyAlertsTest {
         )
         assertEquals(listOf("mine", "sol-1", "sol-2"), SafetyAlerts.toNotify(alerts, setOf("seen")).map { it.id })
         assertEquals(emptyList<String>(), SafetyAlerts.toNotify(listOf(alert("elsewhere")), emptySet()).map { it.id })
-        // From the news: a $155K exploit on Solana waits on the tab; a $5M one notifies.
+        // From the news: a $155K exploit on Solana waits on the Breach alerts screen; a $5M one notifies.
         val news = listOf(
             alert("small", solana = true, fromNews = true, loss = 155_000.0),
             alert("unknown", solana = true, fromNews = true),

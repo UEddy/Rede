@@ -457,7 +457,7 @@ private fun ReportRow(state: AppState, target: String, onReport: (String) -> Uni
     }
 }
 
-/** F7: a token someone is pushing, read from CoinGecko's onchain data, or a wallet someone wants paid. */
+/** A token someone is pushing, read from CoinGecko's onchain data, or a wallet someone wants paid. */
 @Composable
 internal fun TokenCard(r: TokenCheck, trusted: String = "") {
     val chip = when (r.verdict) {
@@ -679,7 +679,7 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolea
             )
             else -> {
                 Text(
-                    "${countUp(guard.scanCount)} checked so far. Only a link’s domain, a Solana address or a coin’s price and date left the phone.",
+                    "${countUp(guard.scanCount)} checked so far. Only a link’s site, a Solana address, or a coin with the price and date someone quoted left the phone.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

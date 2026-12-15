@@ -44,7 +44,7 @@ export interface Config {
   SIWS_DOMAINS?: string;
   /** Set by Cloudflare on each deploy (wrangler.toml [version_metadata]). */
   CF_VERSION_METADATA?: { id: string; timestamp: string };
-  /** Durable Object holding nonces, limits and test SOL grants (wrangler.toml). */
+  /** Durable Object holding nonces, limits, test SOL grants, reports, vault lookups and news (wrangler.toml). */
   LEDGER?: DoNamespace;
 }
 
@@ -60,7 +60,7 @@ export interface Deps {
   rateLimit?: number;
   /** Which deploy is running, so a push can be confirmed live. */
   version?: { id: string; deployedAt: string };
-  /** Solana devnet for the vault (F8). Defaults to JSON-RPC at rpcDevnet. */
+  /** Solana devnet for the vault. Defaults to JSON-RPC at rpcDevnet. */
   vaultChain?: Chain;
   /** Shared nonces and limits. Defaults to memory, which is per process. */
   ledger?: Ledger;
@@ -78,9 +78,8 @@ const GRANTS_PER_DAY = 25;
 const VAULTS_PER_DAY = 120;
 /**
  * Per network address, so one person making wallets in a loop can't use up the day's allowance
- * for everyone else.
+ * for everyone else. High enough that several people can share one office network.
  */
-/** Several judges or friends can share one office network. */
 const VAULTS_PER_IP_DAY = 6;
 const GRANTS_PER_IP_DAY = 3;
 /**
@@ -134,7 +133,7 @@ export function depsFromConfig(cfg: Config, fetchImpl: FetchLike = (i, init) => 
       ? `https://devnet.helius-rpc.com/?api-key=${cfg.HELIUS_API_KEY}`
       : cfg.SOLANA_RPC_DEVNET || "https://api.devnet.solana.com",
     sessionSecret: sessionSecret(cfg),
-    siwsDomains: (cfg.SIWS_DOMAINS || "reved-api.eddyudotong.workers.dev,reved.pages.dev").split(",").map((d) => d.trim()).filter(Boolean),
+    siwsDomains: (cfg.SIWS_DOMAINS || "reved-api.eddyudotong.workers.dev").split(",").map((d) => d.trim()).filter(Boolean),
     ledger: cfg.LEDGER ? durableLedger(cfg.LEDGER) : undefined,
     version: cfg.CF_VERSION_METADATA
       ? { id: cfg.CF_VERSION_METADATA.id, deployedAt: cfg.CF_VERSION_METADATA.timestamp }
@@ -236,6 +235,7 @@ export function createApp(deps: Deps) {
     new Response(icon, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
   app.get("/favicon.png", serveIcon);
   app.get("/favicon.ico", serveIcon);
+  // Only the local Node server answers here: on Cloudflare the static landing page serves "/".
   app.get("/", (c) =>
     c.html(
       `<!doctype html><meta charset="utf-8"><title>Rede</title><link rel="icon" href="/favicon.png">` +
@@ -244,7 +244,7 @@ export function createApp(deps: Deps) {
     ),
   );
 
-  // F8: the link a vault owner sends their trusted person. Chat apps don't open reved:// links,
+  // The link a vault owner sends their trusted person. Chat apps don't open reved:// links,
   // so this page hands over to the app with one tap.
   app.get("/v/:multisig", (c) => {
     const m = c.req.param("multisig");
@@ -254,7 +254,7 @@ export function createApp(deps: Deps) {
       `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rede vault</title>` +
         `<link rel="icon" href="/favicon.png"><body style="font-family:sans-serif;background:#F6F9F3;color:#13201A;padding:28px;max-width:520px;margin:auto">` +
         `<h1 style="font-weight:600">Someone trusts you with their savings</h1>` +
-        `<p>They started a withdrawal from their Rede cool-off vault. It waits before it can leave, and you can cancel it.</p>` +
+        `<p>They started a withdrawal from their Rede Cool-off Vault. It waits before it can leave, and you can cancel it.</p>` +
         `<p><b>Call them first.</b> If someone is pushing them to send or buy crypto, cancel it.</p>` +
         `<p><a href="${open}" style="display:inline-block;background:#1F6F4E;color:#fff;padding:16px 26px;border-radius:999px;text-decoration:none;font-weight:600">Open in Rede</a></p>` +
         `<p style="color:#5B6B62;font-size:14px">Vault ${m} on Solana devnet · <a href="https://explorer.solana.com/address/${m}?cluster=devnet">Explorer</a></p>`,
@@ -273,7 +273,7 @@ export function createApp(deps: Deps) {
   );
   app.get("/health", (c) => c.json({ ok: true, coingecko: deps.cg.mode, ...(deps.version ? { version: deps.version } : {}) }));
 
-  /** F9: Sign-In With Solana. The wallet proves who you are; you get a session token back. */
+  /** Sign-In With Solana. The wallet proves who you are; you get a session token back. */
   app.get("/v1/auth/nonce", async (c) => c.json(await issueNonce(deps.sessionSecret, now())));
 
   app.post("/v1/auth/siws", async (c) => {
@@ -291,7 +291,7 @@ export function createApp(deps: Deps) {
   });
 
   /**
-   * F8: the Cool-off Vault on Squads v4, devnet. The server builds and pays for each transaction;
+   * The Cool-off Vault on Squads v4, devnet. The server builds and pays for each transaction;
    * the phone signs as a vault member. See vault.ts.
    */
   const chain = deps.vaultChain ?? rpcChain(deps.rpcDevnet, deps.fetch as typeof fetch);
@@ -310,7 +310,7 @@ export function createApp(deps: Deps) {
     const p = await payer;
     // The address shows even when devnet can't be reached, so it can be funded.
     const lamports = await chain.balance(p.publicKey).catch(() => null);
-    return c.json({ cluster: "devnet", feePayer: p.publicKey.toBase58(), lamports, timeLock: DEMO_TIME_LOCK });
+    return c.json({ cluster: "devnet", feePayer: p.publicKey.toBase58(), lamports, waits: WAITS });
   }));
 
   /**
@@ -565,7 +565,7 @@ export function createApp(deps: Deps) {
     return c.json({ target: key, kind, reports: counts.genesis + counts.skr, reportsGenesis: counts.genesis, reportsSkr: counts.skr, by });
   });
 
-  /** F5: is this trading site a real exchange? */
+  /** Is this trading site a real exchange? */
   app.get("/v1/platform", async (c) => {
     const url = c.req.query("url")?.slice(0, 2048);
     if (!url) return c.json({ error: "Add ?url=" }, 400);
@@ -592,7 +592,7 @@ export function createApp(deps: Deps) {
     };
   };
 
-  /** F7: a Solana token someone is pushing. Is it safe to buy? */
+  /** A Solana token someone is pushing. Is it safe to buy? */
   app.get("/v1/token", async (c) => {
     const mint = (c.req.query("mint") ?? "").trim();
     if (!mint) return c.json({ error: "Add ?mint=" }, 400);
@@ -628,7 +628,7 @@ export function createApp(deps: Deps) {
     return c.json({ ...(await checkOffer(deps.cg, asset, price, currency)), attribution: ATTRIBUTION });
   });
 
-  /** F6: do the numbers on a profits screenshot match CoinGecko's price history? */
+  /** Do the numbers on a profits screenshot match CoinGecko's price history? */
   app.post("/v1/claims", async (c) => {
     const body = await c.req.json<{ claims?: Claim[] }>().catch(() => null);
     const claims = (body?.claims ?? []).filter((x) => x && typeof x.asset === "string" && x.asset.length <= 40);
@@ -641,7 +641,7 @@ export function createApp(deps: Deps) {
   });
 
   /**
-   * F4: what the scammer is asking you to risk, in your currency. Only for the wallet you signed
+   * What the scammer is asking you to risk, in your currency. Only for the wallet you signed
    * in with: the session from Sign-In With Solana must name the same address, so nobody can use
    * this API to look up someone else's wallet.
    */
@@ -652,8 +652,7 @@ export function createApp(deps: Deps) {
     if (!signedIn) return c.json({ error: "Sign in with your wallet first." }, 401);
     if (signedIn !== owner) return c.json({ error: "You can only value the wallet you signed in with." }, 403);
     const currency = await currencyOf(c.req.query("currency"));
-    const cluster = c.req.query("cluster") === "devnet" ? deps.rpcDevnet : deps.rpcMainnet;
-    const result = await walletValue(deps.cg, deps.fetch, cluster, owner, currency);
+    const result = await walletValue(deps.cg, deps.fetch, deps.rpcMainnet, owner, currency);
     return c.json({ ...result, attribution: ATTRIBUTION });
   });
 

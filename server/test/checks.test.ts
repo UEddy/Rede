@@ -186,7 +186,7 @@ describe("imitates", () => {
   });
 });
 
-describe("checkPlatform (F5)", () => {
+describe("checkPlatform", () => {
   it("knows every exchange CoinGecko tracks", () => {
     expect(registry.count).toBe(898);
     expect(registry.byDomain.get("coinbase.com")?.id).toBe("gdax");
@@ -321,7 +321,7 @@ describe("checkPlatform (F5)", () => {
   });
 });
 
-describe("checkClaim (F6)", () => {
+describe("checkClaim", () => {
   it("catches a price SOL never traded at", async () => {
     const { cg: c } = cg();
     const r = await checkClaim(c, { asset: "SOL", price: 312.4, date: "2026-12-02" }, RECORDED_AT);
@@ -408,7 +408,7 @@ describe("checkClaim (F6)", () => {
   });
 });
 
-describe("walletValue (F4)", () => {
+describe("walletValue", () => {
   const owner = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
   const rpc: Route = [
     /api\.mainnet-beta\.solana\.com/,
