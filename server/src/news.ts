@@ -54,15 +54,18 @@ const KINDS: [RegExp, string][] = [
 ];
 
 /**
- * Tallies, explainers, arrests and follow-ups to an older theft: news, but nothing to act on
- * today. Size words aren't here: "Bybit hacked for $1.5 billion in largest heist ever" is an
+ * Tallies, explainers, arrests, rug pulls and follow-ups to an older theft: news, but nothing to
+ * act on today (a rug pull is a token's makers walking off, not a breach of an app people use). Size words aren't here: "Bybit hacked for $1.5 billion in largest heist ever" is an
  * incident. A tally is the losses or thefts of a period ("hack losses hit $9 billion in 2026").
  */
 const NOT_AN_INCIDENT =
-  /\b(theft|thefts|losses|hacks|exploits) (hit|hits|top|tops|reach|reaches|total|totals|totaled|surge|surges|soar|soars|fell|fall|falls|drop|drops|rise|rises|rose|climb|climbs)\b|\bin 20\d\d\b|\bthis year\b|\bso far\b|\bquarter|\bmonthly\b|\bweekly\b|\bannual\b|\breports? (shows?|finds?)\b|\btop \d+|\bguide\b|\bhow to\b|\bexplained\b|\bwhat is\b|\blessons\b|\bquantum\b|\bprosecutor|\barrest|\bcharged\b|\bsentenced?\b|\bextradit|\bindict|\bcourt\b|\bDOJ\b|\bransomware\b|\bbounty\b|\brefund|\breimburs|\bcompensat|\brecover/i;
+  /\b(theft|thefts|losses|hacks|exploits) (hit|hits|top|tops|reach|reaches|total|totals|totaled|surge|surges|soar|soars|fell|fall|falls|drop|drops|rise|rises|rose|climb|climbs)\b|\bin 20\d\d\b|\bthis year\b|\bso far\b|\bquarter|\bmonthly\b|\bweekly\b|\bannual\b|\breports? (shows?|finds?)\b|\btop \d+|\bguide\b|\bhow to\b|\bexplained\b|\bwhat is\b|\blessons\b|\bquantum\b|\bprosecutor|\barrest|\bcharged\b|\bsentenced?\b|\bextradit|\bindict|\bcourt\b|\bDOJ\b|\bransomware\b|\brug[- ]?pull|\bbounty\b|\brefund|\breimburs|\bcompensat|\brecover/i;
 
-/** What the thief did next with money stolen earlier: "Binance hacker sells $38M in ETH". */
-const FOLLOW_UP = /\b(hackers?|attackers?|exploiters?|thie(f|ves))\b.*\b(sells?|sold|selling|launder\w*|bridges?|bridged|swaps?|swapped|moves?|moved|transfers?|transferred|returns?|returned)\b/i;
+/**
+ * What the thief did next with money stolen earlier: "Binance hacker sells $38M in ETH",
+ * "11,900 ETH of Binance stolen funds moved".
+ */
+const FOLLOW_UP = /\b(hackers?|attackers?|exploiters?|thie(f|ves)|stolen (funds|assets|crypto|coins|tokens))\b.*\b(sells?|sold|selling|launder\w*|bridges?|bridged|swaps?|swapped|moves?|moved|transfers?|transferred|returns?|returned)\b/i;
 
 /** Crypto at all: breaches at bookshops and payroll vendors are left out. */
 const CRYPTO =
@@ -89,7 +92,7 @@ const APPS: [RegExp, string, string[]][] = [
   [/\bbitget\b/i, "Bitget", ["com.bitget.exchange", "com.bitkeep.wallet"]],
   [/(?<!XRP )\bledger\b(?! labs)/i, "Ledger", ["com.ledger.live"]],
   [/\bsafepal\b/i, "SafePal", ["io.safepal.wallet"]],
-  [/\brobinhood\b/i, "Robinhood", ["com.robinhood.android"]],
+  [/\brobinhood\b(?! chain)/i, "Robinhood", ["com.robinhood.android"]],
 ];
 
 /**

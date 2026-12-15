@@ -44,9 +44,11 @@ describe("breaches from the news", () => {
     expect(lossOf("Hacker nets $5.2M from Hylo, $9.86M drained")).toBe(9.86e6);
     expect(lossOf("OmniPair V1 exploit drains $155K")).toBe(155_000);
     expect(lossOf("Lavarage hacked")).toBeNull();
+    // A chain named after a company isn't the company's app.
+    expect(storyOf(item("Exploiter drains $2M from a lending pool on Robinhood Chain"))!.packages).toEqual([]);
   });
 
-  it("leaves out tallies, arrests, follow-ups, other languages and breaches outside crypto", () => {
+  it("leaves out tallies, arrests, follow-ups, rug pulls, other languages and breaches outside crypto", () => {
     for (const [title, coins] of [
       ["BLEEPINGCOMPUTER: Barnes & Noble discloses data breach exposing customer info", []],
       ["Payroll and Financial Systems Offline In Multiple US States After Cyberattack Hits Vendor", []],
@@ -56,6 +58,8 @@ describe("breaches from the news", () => {
       ["Binance hacker selling ETH after October theft", ["ethereum"]],
       ["Binance Hacker Sold $38 Million in ETH, Lookonchain Says", []],
       ["PeckShield: Associated wallets of the Binance attacker transferred out 14,000 ETH", []],
+      ["Data: About 11,900 ETH of Binance stolen funds moved", ["ethereum"]],
+      ["Real World Assets rug pull drains $180,000 from Robinhood Chain pool in 14 minutes", []],
       ["Hylo offers 10% bounty to recover funds after $9.86M Solana exploit", ["solana"]],
       ["DOJ filings: Akira ransomware is Conti reborn, with five names and $400M in US ransoms", []],
       ["Bitcoin falls below $45K as tech sell-off spreads to Asia", ["bitcoin"]],
