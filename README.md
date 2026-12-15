@@ -16,7 +16,7 @@ Built for the Long Tail hackathon, Seeker Mobile Apps with CoinGecko Data track.
 
 No second phone, no real call and no SOL needed.
 
-1. **Install and sign in (15 s).** Open the APK link above on the phone, then tap **Sign in with your wallet**. Your wallet signs one message on mainnet; nothing is sent and no SOL is spent.
+1. **Install and sign in (15 s).** Open the APK link above on the phone. If Play Protect blocks the install, the download line above says how to get past it. Then tap **Sign in with your wallet**. Your wallet signs one message on mainnet; nothing is sent and no SOL is spent.
 2. **Check a scam site (10 s).** Tap the **Check** tab, paste `binance-support.net` and tap the arrow. Rede names the exchange it imitates, using CoinGecko's list of exchanges.
 3. **See the pause (35 s).** On **Home**, tap the **Pressure guard** card and allow steps 1 and 2 (usage access and display over other apps). If step 1 is greyed out, the screen shows how to turn on "Allow restricted settings". Tap **Switch the guard on and simulate a call** and open your wallet: a call on its own gets a light check you can pass at once. Back in Rede, tap **Try a sample scam message** and open the wallet again. This time Rede covers it with the full pause, quotes the message and names the exchange its link imitates, from CoinGecko's list. Each warning sign gets its own pause: a **Continue** for the call doesn't cover the message.
 
