@@ -40,6 +40,7 @@ const MAX_SIGS = 1000;
 const PAGES = 4;
 /** Latest transactions read for plain SOL payments, which CoinGecko's transfers leave out. */
 const SOL_TXS = 25;
+const SOL_TXS_SINGLY = 10;
 const MIN_USD = 1;
 const MIN_SOL_LAMPORTS = 10_000_000;
 const DAY = 86_400_000;
@@ -192,8 +193,13 @@ export async function checkWalletAddress(cg: CoinGecko, fetchImpl: FetchLike, rp
 
   // Plain SOL, which CoinGecko's transfers leave out: read from its latest transactions.
   const recent = sigs.filter((x) => (x.blockTime ?? 0) * 1000 >= since).slice(0, SOL_TXS);
-  const txs = await rpcBatch<Tx>(fetchImpl, rpcUrl, recent.map((x) => ["getTransaction", [x.signature, { encoding: "json", maxSupportedTransactionVersion: 0 }]]));
-  const solChecked = txs != null;
+  const txParams = (sig: string) => [sig, { encoding: "json", maxSupportedTransactionVersion: 0 }];
+  let txs = await rpcBatch<Tx>(fetchImpl, rpcUrl, recent.map((x) => ["getTransaction", txParams(x.signature)]));
+  if (txs == null) {
+    // Some nodes take no batches: ask for the latest few one by one instead.
+    txs = await Promise.all(recent.slice(0, SOL_TXS_SINGLY).map((x) => rpc<Tx>(fetchImpl, rpcUrl, "getTransaction", txParams(x.signature)).catch(() => null)));
+  }
+  const solChecked = recent.length === 0 || txs.some((t) => t != null);
   for (const p of solSenders(address, txs ?? [], since)) payers.add(p);
   payers.delete(address);
   const senders = payers.size;

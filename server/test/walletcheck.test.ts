@@ -21,8 +21,8 @@ interface Chain {
   account?: unknown;
   /** Wallets that each sent it 0.5 SOL in its latest transactions. */
   solPayers?: string[];
-  /** Answer batches with an error, as some nodes do. */
-  noBatch?: boolean;
+  /** Answer batches with an error, as some nodes do; "none" refuses single getTransaction calls too. */
+  noBatch?: boolean | "none";
 }
 
 /** A Solana node for one address, answering the calls the wallet check makes. */
@@ -43,6 +43,17 @@ const solana = (c: Chain, address = NEW_WALLET): Route => [
             : { blockTime: sig(i).blockTime, meta: { preBalances: [1e9], postBalances: [1e9] }, transaction: { message: { accountKeys: [address] } } },
         };
       });
+    }
+    if (body.method === "getTransaction") {
+      if (c.noBatch === "none") return new Response("{}", { status: 429 });
+      const i = Number(body.params[0].slice(3));
+      const payer = c.solPayers?.[i];
+      return {
+        jsonrpc: "2.0", id: 1,
+        result: payer
+          ? { blockTime: sig(i).blockTime, meta: { preBalances: [5e9, 0], postBalances: [4.5e9, 5e8] }, transaction: { message: { accountKeys: [payer, address] } } }
+          : { blockTime: sig(i).blockTime, meta: { preBalances: [1e9], postBalances: [1e9] }, transaction: { message: { accountKeys: [address] } } },
+      };
     }
     if (body.method === "getAccountInfo") return { jsonrpc: "2.0", id: 1, result: { value: c.account === undefined ? (c.count ? { executable: false, owner: "11111111111111111111111111111111", data: ["", "base64"] } : null) : c.account } };
     const before = body.params[1]?.before as string | undefined;
@@ -98,6 +109,14 @@ describe("checkWalletAddress", () => {
     const r = await checkWalletAddress(cg, f, RPC, NEW_WALLET, NOW);
     expect(r.solChecked).toBe(true);
     expect(r.senders).toBe(6);
+    expect(r.verdict).toBe("wallet_risky");
+  });
+
+  it("asks for transactions one by one when the node takes no batches", async () => {
+    const { cg, f } = setup([solana({ count: 12, ageDays: 10, solPayers: ["A1", "A2", "A3", "A4", "A5"], noBatch: true }), [/\/wallets\/\w+\/transfers/, () => ({ data: [] })], [/\/wallets\/\w+\/pnl/, () => noTrading]]);
+    const r = await checkWalletAddress(cg, f, RPC, NEW_WALLET, NOW);
+    expect(r.solChecked).toBe(true);
+    expect(r.senders).toBe(5);
     expect(r.verdict).toBe("wallet_risky");
   });
 
@@ -169,7 +188,7 @@ describe("checkWalletAddress", () => {
   });
 
   it("still answers from Solana when CoinGecko's wallet data is out, and says when SOL wasn't read", async () => {
-    const { cg, f } = setup([solana({ count: 3, ageDays: 2, noBatch: true }), [/\/wallets\//, status(500)]]);
+    const { cg, f } = setup([solana({ count: 3, ageDays: 2, noBatch: "none" }), [/\/wallets\//, status(500)]]);
     const r = await checkWalletAddress(cg, f, RPC, NEW_WALLET, NOW);
     expect(r.verdict).toBe("wallet_caution");
     expect(r.headline).toBe("This wallet is only 2 days old.");
