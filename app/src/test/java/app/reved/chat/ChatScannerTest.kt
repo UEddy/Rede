@@ -50,4 +50,14 @@ class ChatScannerTest {
         assertEquals(true, wallet.copy(verdict = "wallet_risky").risky)
         assertEquals(false, TokenCheck("7xKX", "caution", "Young coin", "GRO", "Grow", emptyList()).isWallet)
     }
+
+    @Test
+    fun onlyLinksAddressesAndOffersCanBeChecked() {
+        assertEquals(true, ChatScanner.checkable("binance-support.net"))
+        assertEquals(true, ChatScanner.checkable("JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4"))
+        assertEquals(true, ChatScanner.checkable("Selling SKR at $0.006 each, OTC, 50k minimum"))
+        // A slow scam's friendly line: nothing for Check to look at.
+        assertEquals(false, ChatScanner.checkable("My uncle works at a trading firm, he taught me a lot about crypto"))
+        assertEquals(false, ChatScanner.checkable(null))
+    }
 }

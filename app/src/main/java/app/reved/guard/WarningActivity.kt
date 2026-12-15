@@ -158,6 +158,8 @@ class WarningActivity : ComponentActivity() {
                 }
                 BackHandler { goHome() }
                 WarningScreen(
+                    // A message with no link, address or offer leaves Check nothing to look at.
+                    canCheck = reasons.none { it is Reason.Chat } || ChatScanner.checkable(store.chatTarget),
                     seenBefore = store.passedKinds.containsAll(GuardRules.kinds(reasons)),
                     sent = sent,
                     wallet = wallet,
@@ -226,6 +228,7 @@ fun WarningScreen(
     clock: () -> Long = System::currentTimeMillis,
     sent: Load<SentCheck> = Load.Idle,
     seenBefore: Boolean = false,
+    canCheck: Boolean = true,
 ) {
     // A call with nothing else wrong gets a lighter check: amber, one tap of haptics, its own words.
     // Calling it out as loudly as a scam message would teach people to tap through both.
@@ -423,7 +426,7 @@ fun WarningScreen(
                     modifier = if (short) Modifier.height(48.dp) else Modifier,
                 )
                 Spacer(Modifier.height(8.dp))
-                SecondaryButton("Check what they sent me", Icons.Rounded.TravelExplore, onCheck, height = if (short) 48.dp else 52.dp)
+                if (canCheck) SecondaryButton("Check what they sent me", Icons.Rounded.TravelExplore, onCheck, height = if (short) 48.dp else 52.dp)
                 if (coolOff == null) {
                     // A quieter third choice: one filled, one outlined, then this.
                     TextButton(onClick = onCoolOff, modifier = Modifier.fillMaxWidth().padding(top = 2.dp)) {

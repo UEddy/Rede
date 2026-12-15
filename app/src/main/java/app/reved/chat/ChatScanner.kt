@@ -68,6 +68,17 @@ object ChatScanner {
     }
 
     /** The message's own price for the token it pushes, if far from CoinGecko's live price. */
+    private val address = Regex("[1-9A-HJ-NP-Za-km-z]{32,44}")
+
+    /**
+     * Whether Check can do anything with what a message sent: a link, a Solana address or a price
+     * offer. A slow scam's friendly line has none of these, so there is nothing to check.
+     */
+    fun checkable(text: String?): Boolean = text != null && (
+        address.matches(text.trim()) || PressureRules.target(text) != null ||
+            PressureRules.mints(text).isNotEmpty() || ProfitClaims.offer(text) != null
+        )
+
     fun tokenPriceGap(text: String, r: TokenCheck): String? {
         val live = r.priceUsd ?: return null
         val quoted = ProfitClaims.quotedUsdPrice(text) ?: return null
@@ -236,7 +247,7 @@ object ChatScanner {
         val open = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_CHECK)
-            .putExtra(MainActivity.EXTRA_CHECK, check)
+            .apply { if (checkable(check)) putExtra(MainActivity.EXTRA_CHECK, check) }
         val pending = PendingIntent.getActivity(context, check.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(context, GuardService.CHANNEL_WARNING)
             .setSmallIcon(R.drawable.ic_guard)

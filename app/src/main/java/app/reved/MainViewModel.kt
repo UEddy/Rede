@@ -393,7 +393,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** "Check what they sent me": opens Check with the link from the pushy message, and runs it. */
     fun checkFromChat() {
-        val target = guardStore.chatTarget?.takeIf { System.currentTimeMillis() - guardStore.chatAt < GuardRules.CHAT_WINDOW_MS } ?: return
+        val target = guardStore.chatTarget?.takeIf { System.currentTimeMillis() - guardStore.chatAt < GuardRules.CHAT_WINDOW_MS && ChatScanner.checkable(it) } ?: return
         _state.update { it.copy(checkPrefill = CheckPrefill(target)) }
         checkPlatform(target)
     }
