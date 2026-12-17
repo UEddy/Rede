@@ -312,25 +312,18 @@ fun WarningScreen(
                     // With a coin or link card below, the reasons do the explaining: keep this to a line.
                     when {
                         coolOff != null -> AnnotatedString("You opened $wallet. It stays locked until the timer ends, however urgent anyone says it is.")
-                        // With a coin card on screen, the amount at risk folds into this line instead of a card of its own.
                         // The amount at risk always folds into this line, never a card of its own.
                         stake is Load.Ready -> buildAnnotatedString {
-                            append("You opened $wallet, with ")
+                            append("You opened $wallet with ")
                             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)) { append(formatMoney(stake.value.total, stake.value.currency)) }
-                            append(" in it")
-                            // A Seeker owner's SKR is often most of it, and fake airdrops go after exactly that.
-                            stake.value.skrValue?.takeIf { it >= 1 && stake.value.total > 0 }?.let { v ->
-                                append(", ")
-                                append(formatMoney(v, stake.value.currency))
-                                append(" of that in SKR")
-                            }
+                            append(" in it.")
                             append(
-                                if (sent !is Load.Idle || short) ". Once it’s sent, nobody can reverse it."
-                                else ". Real banks, exchanges and support teams never need you to send or buy crypto while they wait.",
+                                if (sent !is Load.Idle || short) " Once it’s sent, nobody can reverse it."
+                                else " No real bank or support team needs you to send crypto while they wait.",
                             )
                         }
                         sent !is Load.Idle -> AnnotatedString("You opened $wallet. Nobody real rushes you to buy.")
-                        else -> AnnotatedString("You opened $wallet. Real banks, exchanges and support teams never need you to send or buy crypto while they wait.")
+                        else -> AnnotatedString("You opened $wallet. No real bank or support team needs you to send crypto while they wait.")
                     },
                     style = if (short || sent !is Load.Idle) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -419,7 +412,8 @@ fun WarningScreen(
           }
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = 4.dp)) {
                 PrimaryButton(
-                    if (trustedName.isNotBlank()) "Call $trustedName" else "Call someone you trust",
+                    // The name alone means nothing to someone who set it up weeks ago: say who it is.
+                    if (trustedName.isNotBlank()) "Call $trustedName, your trusted person" else "Call someone you trust",
                     onClick = onCallTrusted,
                     icon = Icons.Rounded.Call,
                     // Small phones get slimmer buttons so the reasons keep their room.

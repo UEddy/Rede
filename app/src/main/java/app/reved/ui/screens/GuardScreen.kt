@@ -120,7 +120,7 @@ fun GuardScreen(
             IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
             Text("Set up your guard", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 20.dp))
             Text(
-                "Rede steps in when a wallet opens at a risky moment. Your calls, apps and messages stay on this phone. Only a link’s site, a Solana address, or a coin with the price and date someone quoted is sent to be checked.",
+                "Rede steps in when a wallet opens at a risky moment. Your calls, apps and messages stay on this phone.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 6.dp),

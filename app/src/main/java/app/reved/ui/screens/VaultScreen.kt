@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.FilledTonalButton
@@ -180,7 +181,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
         Text("Savings pressure can’t reach", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(
-            "A Squads vault your wallet owns, on devnet, with 0.05 free test SOL while today’s allowance lasts. Nobody can skip the wait, Rede included.",
+            "A Squads vault on devnet that your wallet owns, with free test SOL. Nobody can skip the wait, Rede included.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -199,17 +200,28 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
                 )
             }
         }
+        // Optional, so it stays folded: without a key, a stand-in on this phone plays the part.
+        var addTrusted by rememberSaveable { mutableStateOf(friendKey.isNotEmpty()) }
+        Spacer(Modifier.height(6.dp))
+        if (!addTrusted) {
+            TextButton(onClick = { addTrusted = true }, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                Icon(Icons.Rounded.PersonAdd, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Add your trusted person (optional)")
+            }
+        } else {
+            Spacer(Modifier.height(4.dp))
+            OutlinedTextField(
+                value = friendKey,
+                onValueChange = { friendKey = it.trim() },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Their Rede key") },
+                supportingText = { Text("From the bottom of their Vault tab. They can stop any withdrawal, and can’t be removed without their say.") },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
+            )
+        }
         Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-            value = friendKey,
-            onValueChange = { friendKey = it.trim() },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Trusted person’s key (optional)") },
-            supportingText = { Text("They’ll find it at the bottom of their Vault tab. They can stop any withdrawal, and nobody can remove them without their say, so pick someone who’ll let a fair one through. Leave it empty to try a stand-in.") },
-            singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
-        )
-        Spacer(Modifier.height(14.dp))
         PrimaryButton(
             if (state.signedIn) "Make my vault" else "Sign in to make a vault",
             onClick = { onCreate(friendKey, false, wait) },
@@ -217,7 +229,7 @@ private fun CreateCard(state: AppState, trusted: String, onCreate: (String, Bool
             icon = Icons.Rounded.Lock,
         )
         Text(
-            "Holding a Seeker Genesis Token or 1,000 SKR moves you ahead of the daily limit.",
+            "With a Seeker Genesis Token or 1,000 SKR, you skip the shared daily limit.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 10.dp),
@@ -362,7 +374,7 @@ private fun WithdrawalCard(
                 Spacer(Modifier.height(8.dp))
                 Text(countdown(left), style = MaterialTheme.typography.displayMedium)
                 Text(
-                    "Squads won’t release it before then. If someone is pushing you, this is the time to call $trusted.",
+                    "Squads holds it until then. If someone is pushing you, call $trusted.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(12.dp))
@@ -504,7 +516,7 @@ private fun HowItWorks(myKey: String?) {
         Eyebrow("Be someone’s trusted person")
         Spacer(Modifier.height(6.dp))
         Text(
-            "Send them your Rede key. When they start a withdrawal, this phone tells you, and you can cancel it here before the wait ends.",
+            "Send someone your Rede key. If they start a withdrawal, this phone tells you, and you can cancel it.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

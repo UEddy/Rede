@@ -162,7 +162,7 @@ fun CheckScreen(
         Text("Reality check", style = MaterialTheme.typography.displaySmall)
         Spacer(Modifier.height(6.dp))
         Text(
-            "Paste a link, a coin, a wallet or an offer, or choose a profits screenshot.",
+            "Check what someone sent you.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -513,7 +513,7 @@ private fun ScreenshotPicker(onScreenshot: (Uri) -> Unit, onSample: () -> Unit, 
             Text("Shown someone’s profits?", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Fake platforms show made-up gains to get you to deposit. Choose one and Rede checks its prices against CoinGecko’s real history.",
+                "Rede checks its prices against CoinGecko’s real history.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -662,7 +662,7 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolea
         when {
             !guard.autoChecks -> {
                 Text(
-                    "Rede can read chat and email notifications on this phone and check the links, coins and profits they bring.",
+                    "Rede checks the links, coins and profits in your chat and email notifications.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -673,13 +673,13 @@ private fun AutoChecks(guard: GuardStatus, onTurnOn: () -> Unit, compact: Boolea
                 }
             }
             guard.scans.isEmpty() -> Text(
-                "Nothing to check yet. When a message or a screenshot brings a link, a Solana address or a profit claim, the result shows here.",
+                "Nothing yet. Links, coins and profit claims from your messages show up here.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             else -> {
                 Text(
-                    "${countUp(guard.scanCount)} checked so far. Only a link’s site, a Solana address, or a coin with the price and date someone quoted left the phone.",
+                    "${countUp(guard.scanCount)} checked so far. Your messages stay on this phone.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
